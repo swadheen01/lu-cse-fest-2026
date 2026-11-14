@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <!-- Glowing Amber Aura on Hover -->
+  <circle cx="18" cy="18" r="16" fill="#F5A623" opacity="0.16" />
+
+  <g transform="rotate(-22 18 18)">
+    <!-- Outer Contour & Subtle Drop Shadow -->
+    <path d="M12.8 7.5 C12.8 5.5, 15 4, 18 4 C21 4, 23.2 5.5, 23.2 7.5 L23.5 20.5 C23.5 26, 21 30, 18 30 C15 30, 12.5 26, 12.5 20.5 Z" fill="#0C0E14" />
+    
+    <!-- Mouse Chassis / Body Shell with Golden Hover Stroke -->
+    <path d="M13 7.5 C13 5.8, 15.2 4.4, 18 4.4 C20.8 4.4, 23 5.8, 23 7.5 L23.2 20.5 C23.2 25.6, 20.8 29.2, 18 29.2 C15.2 29.2, 12.8 25.6, 12.8 20.5 Z" fill="#181F2C" stroke="#F5A623" stroke-width="1.3" />
+    
+    <!-- Primary Left Button Subplate (Active Click Tip) -->
+    <path d="M13.2 8 C13.2 6.2, 15.2 4.8, 17.5 4.8 L17.5 14.5 L13.2 14.5 Z" fill="#2D3B54" opacity="0.75" />
+    
+    <!-- Button Dividing Seam -->
+    <line x1="18" y1="4.4" x2="18" y2="15.2" stroke="#0F121A" stroke-width="0.9" />
+    <line x1="13" y1="15.2" x2="23" y2="15.2" stroke="#0F121A" stroke-width="0.7" opacity="0.7" />
+
+    <!-- Ergonomic Palm Arc Reflection -->
+    <path d="M21.6 17 C22 20, 20.8 25.5, 18 27.5" stroke="#FFFFFF" stroke-width="0.9" stroke-linecap="round" opacity="0.5" />
+
+    <!-- Center Scroll Wheel Well -->
+    <rect x="16.4" y="7.2" width="3.2" height="7" rx="1.6" fill="#0F121A" stroke="#F5A623" stroke-width="0.8" />
+    
+    <!-- Glowing Bright Gold Scroll Wheel Roller -->
+    <rect x="17" y="8.2" width="2" height="5" rx="1" fill="#FBBF24" />
+    <line x1="17" y1="10" x2="19" y2="10" stroke="#78350F" stroke-width="0.5" />
+    <line x1="17" y1="11.5" x2="19" y2="11.5" stroke="#78350F" stroke-width="0.5" />
+    
+    <!-- Gold Cyber Status Dot -->
+    <circle cx="18" cy="18.5" r="1" fill="#F5A623" />
+  </g>
+</svg>

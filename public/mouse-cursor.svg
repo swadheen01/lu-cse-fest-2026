@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- Sleek Modern Ergonomic Wireless Computer Mouse (No Cable) -->
+  <g transform="rotate(-22 16 16)">
+    <!-- Outer Contour & Subtle Drop Shadow -->
+    <path d="M10.8 5.5 C10.8 3.5, 13 2, 16 2 C19 2, 21.2 3.5, 21.2 5.5 L21.5 18.5 C21.5 24, 19 28, 16 28 C13 28, 10.5 24, 10.5 18.5 Z" fill="#0C0E14" />
+    
+    <!-- Mouse Chassis / Body Shell -->
+    <path d="M11 5.5 C11 3.8, 13.2 2.4, 16 2.4 C18.8 2.4, 21 3.8, 21 5.5 L21.2 18.5 C21.2 23.6, 18.8 27.2, 16 27.2 C13.2 27.2, 10.8 23.6, 10.8 18.5 Z" fill="#1E2330" stroke="#475569" stroke-width="0.9" />
+    
+    <!-- Primary Left Button Subplate (Active Click Tip) -->
+    <path d="M11.2 6 C11.2 4.2, 13.2 2.8, 15.5 2.8 L15.5 12.5 L11.2 12.5 Z" fill="#283042" opacity="0.6" />
+    
+    <!-- Button Dividing Seam -->
+    <line x1="16" y1="2.4" x2="16" y2="13.2" stroke="#0F121A" stroke-width="0.9" />
+    <line x1="11" y1="13.2" x2="21" y2="13.2" stroke="#0F121A" stroke-width="0.7" opacity="0.7" />
+
+    <!-- Ergonomic Palm Arc Reflection -->
+    <path d="M19.6 15 C20 18, 18.8 23.5, 16 25.5" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round" opacity="0.3" />
+
+    <!-- Center Scroll Wheel Well -->
+    <rect x="14.4" y="5.2" width="3.2" height="7" rx="1.6" fill="#0F121A" stroke="#1E2430" stroke-width="0.5" />
+    
+    <!-- Iconic Amber Gold Scroll Wheel Roller -->
+    <rect x="15" y="6.2" width="2" height="5" rx="1" fill="#F5A623" />
+    <line x1="15" y1="8" x2="17" y2="8" stroke="#92400E" stroke-width="0.5" />
+    <line x1="15" y1="9.5" x2="17" y2="9.5" stroke="#92400E" stroke-width="0.5" />
+    
+    <!-- Cyan Cyber LED Status Dot -->
+    <circle cx="16" cy="16.5" r="0.85" fill="#38BDF8" />
+  </g>
+</svg>
