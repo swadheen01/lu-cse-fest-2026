@@ -1,189 +1,103 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SEGMENTS, Segment } from '@/lib/data';
-import { ArrowRight, Trophy, Users, Calendar, Clock, DollarSign, ExternalLink } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { useContent } from './ContentProvider';
+import SectionHeading from './ui/SectionHeading';
+import SegmentRegisterButton from './SegmentRegisterButton';
+import { CATEGORY_META, segmentFee, segmentHref, type SegmentCategory } from '@/lib/data';
 
-type FilterKey = 'all' | 'national' | 'divisional' | 'esports' | 'outdoor';
-
-const FILTERS: { key: FilterKey; label: string; count: number }[] = [
-  { key: 'all', label: 'All Segments', count: 6 },
-  { key: 'national', label: 'National IUPC', count: 1 },
-  { key: 'divisional', label: 'Poster Presentation', count: 1 },
-  { key: 'esports', label: 'Divisional E-Sports', count: 3 },
-  { key: 'outdoor', label: 'Outdoor Games', count: 1 },
-];
+type FilterKey = 'all' | SegmentCategory;
 
 export default function SegmentsGrid() {
-  const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
+  const content = useContent();
+  const segments = content.segments;
+  const [active, setActive] = useState<FilterKey>('all');
 
-  const filtered =
-    activeFilter === 'all'
-      ? SEGMENTS
-      : SEGMENTS.filter((s) => s.category === activeFilter);
+  const filters = useMemo(() => {
+    const cats = Array.from(new Set(segments.map((s) => s.category)));
+    return [
+      { key: 'all' as FilterKey, label: 'All', count: segments.length },
+      ...cats.map((c) => ({ key: c as FilterKey, label: CATEGORY_META[c].label, count: segments.filter((s) => s.category === c).length })),
+    ];
+  }, [segments]);
+
+  const filtered = active === 'all' ? segments : segments.filter((s) => s.category === active);
 
   return (
-    <section id="segments" className="relative w-full py-20 bg-[#0D0F1A] overflow-hidden">
-      {/* Background glow */}
-      <div
-        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[500px] opacity-10 blur-[150px]"
-        style={{ background: '#F5A623' }}
-      />
+    <section id="segments" className="relative w-full py-24 bg-[#0D0F1A] overflow-hidden">
+      <div className="pointer-events-none absolute top-1/3 left-1/2 -translate-x-1/2 w-[900px] h-[500px] opacity-10 blur-[160px]" style={{ background: '#F5A623' }} />
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section header */}
-        <div className="mb-14 text-center">
-          <p className="text-[#38BDF8] uppercase tracking-widest text-xs font-semibold mb-2 font-mono">
-            Compete & Triumph
-          </p>
-          <h2 className="text-4xl sm:text-5xl font-black text-white font-display">
-            Official Fest <span className="text-[#F5A623]">Segments</span>
-          </h2>
-          <div className="mx-auto mt-4 h-1 w-16 bg-gradient-to-r from-[#F5A623] to-[#E8431A] rounded-full" />
-          <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-slate-400 leading-relaxed">
-            National algorithmic supremacy, divisional academic research presentations, high-adrenaline esports, and campus athletic games.
-          </p>
+        <SectionHeading
+          eyebrow={`${segments.length} Segments`}
+          title={<>Official Fest <span className="lux-gold">Segments</span></>}
+        />
+
+        <div className="mt-10 mb-12 flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Filter segments">
+          {filters.map((f) => (
+            <button
+              key={f.key}
+              role="tab"
+              aria-selected={active === f.key}
+              onClick={() => setActive(f.key)}
+              className={`px-4 py-2 rounded-full text-xs font-mono font-bold tracking-wider transition-all ${
+                active === f.key ? 'btn-lux' : 'btn-ghost'
+              }`}
+            >
+              {f.label} <span className="opacity-60">{f.count}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Filter tabs */}
-        <div className="mb-12 flex flex-wrap items-center justify-center gap-2.5">
-          {FILTERS.map((f) => {
-            const isActive = activeFilter === f.key;
-            return (
-              <button
-                key={f.key}
-                onClick={() => setActiveFilter(f.key)}
-                className={`px-5 py-2.5 rounded-full text-xs font-mono font-bold transition-all duration-300 ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#F5A623] to-[#E8431A] text-[#0D0F1A] shadow-[0_0_20px_rgba(245,166,35,0.4)] scale-105'
-                    : 'bg-[#161D2E] text-slate-400 border border-slate-800 hover:border-slate-700 hover:text-white'
-                }`}
-              >
-                {f.label} ({f.count})
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Segments grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((segment) => {
-            const isNational = segment.category === 'national';
-            const isEsports = segment.category === 'esports';
-            const isOutdoor = segment.category === 'outdoor';
-
-            return (
-              <div
-                key={segment.slug}
-                className={`relative rounded-3xl p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border ${
-                  segment.isFlagship
-                    ? 'border-[#F5A623]/60 bg-gradient-to-b from-[#1A2238] to-[#111827] shadow-[0_10px_35px_rgba(245,166,35,0.15)] md:col-span-2 lg:col-span-2'
-                    : 'border-slate-800 bg-[#161D2E] hover:border-[#F5A623]/40'
-                }`}
-              >
-                {/* Glowing top line accent */}
-                <div
-                  className={`absolute top-0 left-0 right-0 h-1 rounded-t-3xl ${
-                    segment.isFlagship
-                      ? 'bg-gradient-to-r from-[#F5A623] via-[#E8431A] to-[#38BDF8]'
-                      : isNational
-                      ? 'bg-[#38BDF8]'
-                      : isEsports
-                      ? 'bg-[#A855F7]'
-                      : isOutdoor
-                      ? 'bg-[#10B981]'
-                      : 'bg-[#F5A623]'
-                  }`}
-                />
-
-                <div>
-                  {/* Category badge + Flagship indicator */}
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span className="text-3xl">{segment.emoji}</span>
-                    <div className="flex items-center gap-1.5">
-                      {segment.isFlagship && (
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F5A623]/20 text-[#F5A623] border border-[#F5A623]/40">
-                          ★ Flagship
-                        </span>
-                      )}
-                      <span
-                        className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                          isNational
-                            ? 'badge-national'
-                            : isEsports
-                            ? 'badge-gaming'
-                            : isOutdoor
-                            ? 'badge-intra'
-                            : 'badge-national'
-                        }`}
-                      >
-                        {segment.categoryLabel}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Title & Tagline */}
-                  <h3 className="text-xl sm:text-2xl font-black text-white font-display mb-1">
-                    {segment.title}
-                  </h3>
-                  <p className="text-xs font-mono font-semibold text-[#F5A623] italic mb-3">
-                    &ldquo;{segment.tagline}&rdquo;
-                  </p>
-
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
-                    {segment.description}
-                  </p>
-
-                  {/* Key Metadata Strip: Fee + Deadline + Team Size */}
-                  <div className="grid grid-cols-2 gap-2 mb-5 p-3 rounded-2xl bg-[#0D0F1A]/80 border border-slate-800 text-xs font-mono">
-                    <div>
-                      <span className="text-slate-500 block text-[10px] uppercase">Reg Fee</span>
-                      <strong className="text-[#F5A623]">{segment.entryFee}</strong>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block text-[10px] uppercase">Deadline</span>
-                      <strong className="text-[#38BDF8]">{segment.regDeadline}</strong>
-                    </div>
-                    <div className="col-span-2 pt-1.5 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-slate-500 text-[10px] uppercase">Team Size</span>
-                      <span className="text-slate-300">{segment.teamSize}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer: Prize Pool & Action Buttons */}
-                <div className="pt-4 border-t border-slate-800/80">
-                  <div className="flex items-center justify-between mb-4">
-                    <div>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">
-                        Prize Pool
-                      </span>
-                      <span className="text-xl font-black font-mono text-[#F5A623] text-glow-gold">
-                        {segment.prizePool}
-                      </span>
-                    </div>
-
-                    <Link
-                      href={segment.slug === 'iupc' ? '/iupc' : `/events/${segment.slug}`}
-                      className="text-xs font-mono font-semibold text-slate-300 hover:text-[#38BDF8] transition-colors flex items-center gap-1"
-                    >
-                      Rules & Overview →
-                    </Link>
-                  </div>
-
-                  {/* Direct Registration Link */}
-                  <Link
-                    href={segment.registerLink}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-bold font-mono tracking-wider uppercase text-[#0D0F1A] bg-gradient-to-r from-[#F5A623] to-[#E8431A] hover:scale-[1.02] transition-all shadow-md"
-                  >
-                    <span>Register for {segment.shortTitle}</span>
-                    <ArrowRight size={14} className="stroke-[3]" />
-                  </Link>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((s) => (
+            <article
+              key={s.slug}
+              className={`lux-card lux-hover rounded-3xl sm:rounded-[28px] p-5 sm:p-7 flex flex-col ${s.isFlagship ? 'md:col-span-2 lg:col-span-2' : ''}`}
+              style={{ ['--lux-accent' as string]: s.accent }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style={{ background: `${s.accent}14`, boxShadow: `inset 0 0 0 1px ${s.accent}33` }}>
+                  {s.emoji}
+                </span>
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  {s.isFlagship && (
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#F5A623]/15 text-[#F5A623]">★ Flagship</span>
+                  )}
+                  {!(s.isFlagship && /flagship/i.test(s.categoryLabel)) && (
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: s.accent, background: `${s.accent}14` }}>
+                      {s.categoryLabel}
+                    </span>
+                  )}
                 </div>
               </div>
-            );
-          })}
+
+              <h3 className={`mt-5 sm:mt-6 font-black text-white font-display leading-tight ${s.isFlagship ? 'text-2xl sm:text-4xl' : 'text-xl sm:text-2xl'}`}>
+                {s.isFlagship ? s.title : s.shortTitle}
+              </h3>
+              {s.tagline && <p className="mt-2 text-sm text-slate-400">{s.tagline}</p>}
+
+              <dl className="mt-5 sm:mt-6 grid grid-cols-2 gap-2.5">
+                <div className="lux-spec"><dt>Fee</dt><dd className="font-mono">{segmentFee(content, s)}</dd></div>
+                <div className="lux-spec"><dt>Team</dt><dd>{s.teamSize}</dd></div>
+              </dl>
+
+              <div className="mt-auto pt-5 sm:pt-6 flex flex-wrap items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">Prize Pool</span>
+                  <span className="text-xl sm:text-2xl font-black font-mono lux-gold whitespace-nowrap">{s.prizePool}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link href={segmentHref(s)} aria-label={`${s.shortTitle} details`} className="btn-ghost w-11 h-11 rounded-xl flex items-center justify-center">
+                    <ArrowUpRight size={17} />
+                  </Link>
+                  <SegmentRegisterButton segment={s} />
+                </div>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

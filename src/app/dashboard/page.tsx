@@ -35,7 +35,7 @@ function DashboardContent() {
   const [team, setTeam] = useState({
     id: urlTeamId,
     teamName: 'Null Pointers',
-    segment: 'National IUPC',
+    segment: 'IUPC',
     university: 'Shahjalal University of Science & Technology',
     status: 'confirmed' as 'prereg' | 'shortlist' | 'payment_pending' | 'confirmed',
     contestants: [
@@ -81,7 +81,7 @@ function DashboardContent() {
   };
 
   return (
-    <div className="min-h-screen py-16 px-4" style={{ background: '#0D0F1A' }}>
+    <div className="min-h-screen pt-32 pb-16 px-4 bg-[#0D0F1A]">
       <div className="max-w-4xl mx-auto space-y-10">
         {/* ── Top Bar & Search ── */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-800">
@@ -135,7 +135,7 @@ function DashboardContent() {
               },
               {
                 step: '3. Payment Verified',
-                desc: '৳500 received',
+                desc: 'BDT 5,000 / 6,000 received',
                 active: team.status === 'confirmed',
                 done: team.status === 'confirmed',
               },

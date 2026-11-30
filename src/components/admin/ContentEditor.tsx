@@ -1,0 +1,544 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertCircle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  ExternalLink,
+  KeyRound,
+  Loader2,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+} from 'lucide-react';
+import {
+  blankSegment,
+  slugify,
+  segmentHref,
+  type Segment,
+  type SiteContent,
+  type SegmentCategory,
+  type RegistrationMode,
+  type RegistrationStatus,
+} from '@/lib/data';
+
+// Segments with hand-built pages: their slug must not change.
+const LOCKED_SLUGS = new Set(['iupc', 'poster-presentation', 'pubg-mobile', 'fifa', 'efootball']);
+const KEY_STORAGE = 'lu-admin-api-key';
+
+type Section = 'fest' | 'segments' | 'timeline' | 'marquee' | 'shuttle';
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'fest', label: 'Fest & IUPC' },
+  { id: 'segments', label: 'Segments' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'marquee', label: 'Marquee' },
+  { id: 'shuttle', label: 'Shuttle' },
+];
+
+// ── Small form primitives ───────────────────────────────────────────────────
+const inputCls =
+  'w-full px-3 py-2 rounded-lg bg-[#0D0F1A] border border-slate-700 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/15';
+
+function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">{label}</span>
+      {children}
+      {hint && <span className="block mt-1 text-[10px] text-slate-500">{hint}</span>}
+    </label>
+  );
+}
+
+function Text({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+  return <input {...rest} value={value} onChange={(e) => onChange(e.target.value)} className={`${inputCls} ${rest.className ?? ''}`} />;
+}
+
+function Num({ value, onChange, min = 0, max }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
+  return <input type="number" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${inputCls} font-mono`} />;
+}
+
+function Select<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value as T)} className={inputCls}>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  );
+}
+
+function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative w-10 h-6 rounded-full transition-colors ${checked ? 'bg-[#F5A623]' : 'bg-slate-700'}`}
+      >
+        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+      </button>
+      <span className="text-xs text-slate-300">{label}</span>
+    </label>
+  );
+}
+
+function Card({ title, children, actions }: { title: string; children: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl p-5 bg-[#111827] border border-slate-800">
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h3 className="text-sm font-bold text-white font-display">{title}</h3>
+        {actions}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const iconBtn = 'p-1.5 rounded-md border border-slate-700 text-slate-400 hover:text-[#F5A623] hover:border-[#F5A623] disabled:opacity-30 disabled:hover:text-slate-400 disabled:hover:border-slate-700';
+
+function move<T>(list: T[], from: number, to: number): T[] {
+  if (to < 0 || to >= list.length) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+// ── Main editor ─────────────────────────────────────────────────────────────
+export default function ContentEditor() {
+  const [saved, setSaved] = useState<SiteContent | null>(null);
+  const [draft, setDraft] = useState<SiteContent | null>(null);
+  const [section, setSection] = useState<Section>('segments');
+  const [selected, setSelected] = useState(0);
+  const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'ok' | 'error'; msg?: string }>({ kind: 'idle' });
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [apiKey, setApiKey] = useState(() => {
+    try { return sessionStorage.getItem(KEY_STORAGE) ?? ''; } catch { return ''; }
+  });
+  const [needsKey, setNeedsKey] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetch('/api/admin/content', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data: SiteContent) => {
+        setSaved(data);
+        setDraft(structuredClone(data));
+        setLoadError(null);
+      })
+      .catch((e: Error) => setLoadError(e.message));
+  }, []);
+
+  useEffect(load, [load]);
+
+  const dirty = useMemo(() => !!draft && !!saved && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const update = (fn: (d: SiteContent) => void) =>
+    setDraft((d) => {
+      if (!d) return d;
+      const next = structuredClone(d);
+      fn(next);
+      return next;
+    });
+
+  const save = async () => {
+    if (!draft) return;
+    setStatus({ kind: 'saving' });
+    try {
+      const res = await fetch('/api/admin/content', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'x-admin-key': apiKey } : {}) },
+        body: JSON.stringify(draft),
+      });
+      const data = await res.json();
+      if (res.status === 401 || res.status === 503) {
+        setNeedsKey(true);
+        setStatus({ kind: 'error', msg: data.error ?? 'Admin key required.' });
+        return;
+      }
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+      setSaved(data);
+      setDraft(structuredClone(data));
+      setNeedsKey(false);
+      try { if (apiKey) sessionStorage.setItem(KEY_STORAGE, apiKey); } catch { /* ignore */ }
+      setStatus({ kind: 'ok', msg: 'Saved — the public site updates on next page load.' });
+    } catch (e) {
+      setStatus({ kind: 'error', msg: e instanceof Error ? e.message : 'Save failed.' });
+    }
+  };
+
+  if (loadError) {
+    return (
+      <div className="rounded-2xl p-8 border border-[#E8431A]/40 bg-[#E8431A]/10 text-sm text-[#FCA5A5]">
+        Could not load site content ({loadError}). <button onClick={load} className="underline">Retry</button>
+      </div>
+    );
+  }
+  if (!draft) {
+    return (
+      <div className="flex items-center gap-3 text-sm text-slate-400 font-mono"><Loader2 size={16} className="animate-spin" /> Loading content…</div>
+    );
+  }
+
+  const seg = draft.segments[selected];
+
+  return (
+    <div className="space-y-5">
+      {/* ── Save bar ── */}
+      <div className="sticky top-[64px] lg:top-[72px] z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#0D0F1A]/95 backdrop-blur-xl border-b border-slate-800 flex flex-wrap items-center gap-3">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+          {SECTIONS.map((s) => (
+            <button
+              key={s.id}
+              onClick={() => setSection(s.id)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold ${section === s.id ? 'bg-[#F5A623] text-[#0D0F1A]' : 'bg-[#161D2E] text-slate-300 border border-slate-800 hover:border-slate-600'}`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          {status.kind === 'ok' && <span className="hidden md:flex items-center gap-1.5 text-xs text-[#10B981]"><CheckCircle2 size={14} /> {status.msg}</span>}
+          {status.kind === 'error' && <span className="flex items-center gap-1.5 text-xs text-[#FCA5A5]"><AlertCircle size={14} /> {status.msg}</span>}
+          {dirty && <span className="text-[11px] font-mono text-[#F5A623]">Unsaved changes</span>}
+          <button onClick={() => saved && setDraft(structuredClone(saved))} disabled={!dirty} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 disabled:opacity-40">
+            <RotateCcw size={13} /> Discard
+          </button>
+          <button onClick={save} disabled={!dirty || status.kind === 'saving'} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-mono font-bold text-[#0D0F1A] disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#F5A623,#E8431A)' }}>
+            {status.kind === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save & Publish
+          </button>
+        </div>
+        {needsKey && (
+          <div className="w-full flex flex-wrap items-center gap-2 pt-2">
+            <KeyRound size={14} className="text-[#F5A623]" />
+            <span className="text-xs text-slate-400">Enter the server <code className="font-mono text-[#F5A623]">ADMIN_API_KEY</code> to publish:</span>
+            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className={`${inputCls} max-w-xs`} placeholder="Admin API key" />
+          </div>
+        )}
+      </div>
+
+      {saved?.updatedAt && <p className="text-[11px] font-mono text-slate-500">Last published {new Date(saved.updatedAt).toLocaleString()}</p>}
+
+      {/* ── Fest & IUPC ── */}
+      {section === 'fest' && (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <Card title="Fest Details">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Fest name"><Text value={draft.fest.name} onChange={(v) => update((d) => { d.fest.name = v; })} /></Field>
+              <Field label="Year"><Num value={draft.fest.year} min={2000} max={2100} onChange={(v) => update((d) => { d.fest.year = v; })} /></Field>
+              <Field label="Tagline" className="sm:col-span-2"><Text value={draft.fest.tagline} onChange={(v) => update((d) => { d.fest.tagline = v; })} /></Field>
+              <Field label="Dates label" hint="Shown in hero & menus"><Text value={draft.fest.datesLabel} onChange={(v) => update((d) => { d.fest.datesLabel = v; })} /></Field>
+              <Field label="Countdown target" hint="ISO date-time, e.g. 2027-01-29T09:00:00+06:00"><Text value={draft.fest.festDateISO} onChange={(v) => update((d) => { d.fest.festDateISO = v; })} className="font-mono" /></Field>
+              <Field label="Venue name"><Text value={draft.fest.venueName} onChange={(v) => update((d) => { d.fest.venueName = v; })} /></Field>
+              <Field label="Venue address"><Text value={draft.fest.venueAddress} onChange={(v) => update((d) => { d.fest.venueAddress = v; })} /></Field>
+            </div>
+          </Card>
+          <Card title="Headline Numbers">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Field label="Total prize pool" hint="BDT only, e.g. BDT 3,00,000"><Text value={draft.fest.totalPrizePool} onChange={(v) => update((d) => { d.fest.totalPrizePool = v; })} className="font-mono" /></Field>
+              <Field label="Universities"><Text value={draft.fest.universities} onChange={(v) => update((d) => { d.fest.universities = v; })} /></Field>
+              <Field label="Participants"><Text value={draft.fest.participants} onChange={(v) => update((d) => { d.fest.participants = v; })} /></Field>
+            </div>
+          </Card>
+          <Card title="IUPC Settings">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Fee without coach (BDT)"><Num value={draft.iupc.feeWithoutCoach} onChange={(v) => update((d) => { d.iupc.feeWithoutCoach = v; })} /></Field>
+              <Field label="Fee with coach (BDT)"><Num value={draft.iupc.feeWithCoach} onChange={(v) => update((d) => { d.iupc.feeWithCoach = v; })} /></Field>
+              <Field label="Active phase" hint="Which registration button is enabled">
+                <Select
+                  value={draft.iupc.activePhase}
+                  onChange={(v) => update((d) => { d.iupc.activePhase = v; })}
+                  options={[{ value: 'prereg', label: 'Phase 1 — Pre-Registration' }, { value: 'registration', label: 'Phase 2 — Registration & Payment' }]}
+                />
+              </Field>
+              <Field label="Shortlist / Phase 2 date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
+              <Field label="Powered by (sponsor)"><Text value={draft.iupc.poweredBy} onChange={(v) => update((d) => { d.iupc.poweredBy = v; })} /></Field>
+              <Field label="Online judge / platform"><Text value={draft.iupc.judge} onChange={(v) => update((d) => { d.iupc.judge = v; })} /></Field>
+            </div>
+            <div className="mt-5 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Pre-registration guidelines (page 1)</span>
+                <AddBtn onClick={() => update((d) => { d.iupc.guidelines.push(''); })} />
+              </div>
+              <div className="space-y-2">
+                {draft.iupc.guidelines.map((g, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Text value={g} onChange={(v) => update((d) => { d.iupc.guidelines[i] = v; })} />
+                    <RowActions i={i} len={draft.iupc.guidelines.length} onMove={(to) => update((d) => { d.iupc.guidelines = move(d.iupc.guidelines, i, to); })} onRemove={() => update((d) => { d.iupc.guidelines.splice(i, 1); })} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+          <Card title="Contact & Social">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Field label="Email"><Text type="email" value={draft.fest.contactEmail} onChange={(v) => update((d) => { d.fest.contactEmail = v; })} /></Field>
+              <Field label="Phone"><Text value={draft.fest.contactPhone} onChange={(v) => update((d) => { d.fest.contactPhone = v; })} /></Field>
+              <Field label="Facebook URL"><Text value={draft.fest.socials.facebook} onChange={(v) => update((d) => { d.fest.socials.facebook = v; })} /></Field>
+              <Field label="Discord URL"><Text value={draft.fest.socials.discord} onChange={(v) => update((d) => { d.fest.socials.discord = v; })} /></Field>
+              <Field label="Instagram URL" className="sm:col-span-2"><Text value={draft.fest.socials.instagram} onChange={(v) => update((d) => { d.fest.socials.instagram = v; })} /></Field>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ── Segments ── */}
+      {section === 'segments' && (
+        <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-5">
+          <div className="space-y-2">
+            {draft.segments.map((s, i) => (
+              <div
+                key={`${s.slug}-${i}`}
+                className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer ${i === selected ? 'border-[#F5A623]/60 bg-[#F5A623]/[0.07]' : 'border-slate-800 bg-[#111827] hover:border-slate-700'}`}
+                onClick={() => { setSelected(i); setConfirmDelete(null); }}
+              >
+                <span className="text-lg">{s.emoji}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold text-white truncate">{s.shortTitle || s.title}</span>
+                  <span className="block text-[10px] font-mono text-slate-500 truncate">/{s.slug}</span>
+                </span>
+                <button type="button" aria-label="Move up" className={iconBtn} disabled={i === 0} onClick={(e) => { e.stopPropagation(); update((d) => { d.segments = move(d.segments, i, i - 1); }); setSelected(i - 1); }}>
+                  <ArrowUp size={12} />
+                </button>
+                <button type="button" aria-label="Move down" className={iconBtn} disabled={i === draft.segments.length - 1} onClick={(e) => { e.stopPropagation(); update((d) => { d.segments = move(d.segments, i, i + 1); }); setSelected(i + 1); }}>
+                  <ArrowDown size={12} />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                const taken = new Set(draft.segments.map((s) => s.slug));
+                let n = 1;
+                let slug = 'new-segment';
+                while (taken.has(slug)) slug = `new-segment-${++n}`;
+                update((d) => { d.segments.push({ ...blankSegment(), slug }); });
+                setSelected(draft.segments.length);
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl border border-dashed border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623]"
+            >
+              <Plus size={14} /> Add segment
+            </button>
+          </div>
+
+          {seg && <SegmentForm key={selected} seg={seg} onChange={(fn) => update((d) => fn(d.segments[selected]))} slugTaken={(slug) => draft.segments.some((s, i) => i !== selected && s.slug === slug)} onDelete={
+            seg.slug === 'iupc' ? undefined : () => {
+              if (confirmDelete !== seg.slug) { setConfirmDelete(seg.slug); return; }
+              update((d) => { d.segments.splice(selected, 1); });
+              setSelected(Math.max(0, selected - 1));
+              setConfirmDelete(null);
+            }
+          } confirmingDelete={confirmDelete === seg.slug} />}
+        </div>
+      )}
+
+      {/* ── Timeline ── */}
+      {section === 'timeline' && (
+        <Card title="Master Timeline" actions={<AddBtn onClick={() => update((d) => { d.timeline.push({ date: '', title: '', description: '' }); })} />}>
+          <div className="space-y-2.5">
+            {draft.timeline.map((t, i) => (
+              <div key={i} className="grid grid-cols-1 md:grid-cols-[140px_1fr_1.4fr_auto] gap-2 items-start p-3 rounded-xl border border-slate-800 bg-[#0D0F1A]/50">
+                <Text value={t.date} placeholder="Jan 15, 2027" onChange={(v) => update((d) => { d.timeline[i].date = v; })} className="font-mono" />
+                <Text value={t.title} placeholder="Title" onChange={(v) => update((d) => { d.timeline[i].title = v; })} />
+                <Text value={t.description} placeholder="Short description" onChange={(v) => update((d) => { d.timeline[i].description = v; })} />
+                <RowActions i={i} len={draft.timeline.length} onMove={(to) => update((d) => { d.timeline = move(d.timeline, i, to); })} onRemove={() => update((d) => { d.timeline.splice(i, 1); })} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-slate-500">The last two items are styled as Day 1 and Day 2 (Grand Finale).</p>
+        </Card>
+      )}
+
+      {/* ── Marquee ── */}
+      {section === 'marquee' && (
+        <Card title="Announcement Ticker" actions={<AddBtn onClick={() => update((d) => { d.marquee.push(''); })} />}>
+          <div className="space-y-2">
+            {draft.marquee.map((m, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <Text value={m} onChange={(v) => update((d) => { d.marquee[i] = v; })} placeholder="🏆 Announcement text" />
+                <RowActions i={i} len={draft.marquee.length} onMove={(to) => update((d) => { d.marquee = move(d.marquee, i, to); })} onRemove={() => update((d) => { d.marquee.splice(i, 1); })} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* ── Shuttle ── */}
+      {section === 'shuttle' && (
+        <Card title="Shuttle Timetable" actions={<AddBtn onClick={() => update((d) => { d.shuttle.push({ from: '', time: '', note: '' }); })} />}>
+          <div className="space-y-2">
+            {draft.shuttle.map((s, i) => (
+              <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_120px_1fr_auto] gap-2 items-start">
+                <Text value={s.from} placeholder="Pickup point" onChange={(v) => update((d) => { d.shuttle[i].from = v; })} />
+                <Text value={s.time} placeholder="7:00 AM" onChange={(v) => update((d) => { d.shuttle[i].time = v; })} className="font-mono" />
+                <Text value={s.note} placeholder="Note (optional)" onChange={(v) => update((d) => { d.shuttle[i].note = v; })} />
+                <RowActions i={i} len={draft.shuttle.length} onMove={(to) => update((d) => { d.shuttle = move(d.shuttle, i, to); })} onRemove={() => update((d) => { d.shuttle.splice(i, 1); })} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function AddBtn({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623]">
+      <Plus size={13} /> Add
+    </button>
+  );
+}
+
+function RowActions({ i, len, onMove, onRemove }: { i: number; len: number; onMove: (to: number) => void; onRemove: () => void }) {
+  return (
+    <div className="flex items-center gap-1 shrink-0">
+      <button type="button" aria-label="Move up" className={iconBtn} disabled={i === 0} onClick={() => onMove(i - 1)}><ArrowUp size={12} /></button>
+      <button type="button" aria-label="Move down" className={iconBtn} disabled={i === len - 1} onClick={() => onMove(i + 1)}><ArrowDown size={12} /></button>
+      <button type="button" aria-label="Remove" className={`${iconBtn} hover:!text-[#E8431A] hover:!border-[#E8431A]`} onClick={onRemove}><Trash2 size={12} /></button>
+    </div>
+  );
+}
+
+// ── Segment form ────────────────────────────────────────────────────────────
+function SegmentForm({
+  seg,
+  onChange,
+  onDelete,
+  confirmingDelete,
+  slugTaken,
+}: {
+  seg: Segment;
+  onChange: (fn: (s: Segment) => void) => void;
+  onDelete?: () => void;
+  confirmingDelete: boolean;
+  slugTaken: (slug: string) => boolean;
+}) {
+  const locked = LOCKED_SLUGS.has(seg.slug);
+  const set = <K extends keyof Segment>(k: K, v: Segment[K]) => onChange((s) => { s[k] = v; });
+
+  return (
+    <div className="space-y-5">
+      <Card
+        title="Identity"
+        actions={
+          <div className="flex items-center gap-2">
+            <Link href={segmentHref(seg)} target="_blank" className="inline-flex items-center gap-1 text-[11px] font-mono text-[#38BDF8] hover:underline">
+              View <ExternalLink size={11} />
+            </Link>
+            {onDelete && (
+              <button type="button" onClick={onDelete} className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold border ${confirmingDelete ? 'bg-[#E8431A] text-white border-[#E8431A]' : 'border-[#E8431A]/40 text-[#E8431A]'}`}>
+                <Trash2 size={12} /> {confirmingDelete ? 'Click again to delete' : 'Delete'}
+              </button>
+            )}
+          </div>
+        }
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <Field label="Full title" className="sm:col-span-2"><Text value={seg.title} onChange={(v) => set('title', v)} /></Field>
+          <Field label="Short title"><Text value={seg.shortTitle} onChange={(v) => set('shortTitle', v)} /></Field>
+          <Field label="URL slug" hint={locked ? 'Locked — this segment has a dedicated page' : slugTaken(seg.slug) ? '⚠ Already used by another segment' : `/events/${seg.slug}`}>
+            <Text value={seg.slug} disabled={locked} onChange={(v) => set('slug', slugify(v))} className="font-mono disabled:opacity-50" />
+          </Field>
+          <Field label="Navbar label"><Text value={seg.navLabel} maxLength={16} onChange={(v) => set('navLabel', v.toUpperCase())} className="font-mono" /></Field>
+          <Field label="Emoji"><Text value={seg.emoji} maxLength={8} onChange={(v) => set('emoji', v)} /></Field>
+          <Field label="Category">
+            <Select<SegmentCategory>
+              value={seg.category}
+              onChange={(v) => set('category', v)}
+              options={[{ value: 'national', label: 'National' }, { value: 'divisional', label: 'Divisional' }, { value: 'esports', label: 'E-Sports' }, { value: 'festival', label: 'Festival' }]}
+            />
+          </Field>
+          <Field label="Category label"><Text value={seg.categoryLabel} onChange={(v) => set('categoryLabel', v)} /></Field>
+          <Field label="Accent colour">
+            <div className="flex items-center gap-2">
+              <input type="color" value={seg.accent} onChange={(e) => set('accent', e.target.value)} className="w-10 h-9 rounded-lg bg-transparent border border-slate-700" aria-label="Accent colour" />
+              <Text value={seg.accent} onChange={(v) => set('accent', v)} className="font-mono" />
+            </div>
+          </Field>
+          <Field label="Tagline" className="sm:col-span-2 lg:col-span-3"><Text value={seg.tagline} onChange={(v) => set('tagline', v)} /></Field>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-5">
+          <Toggle checked={seg.showInNav} onChange={(v) => set('showInNav', v)} label="Show in navbar" />
+          <Toggle checked={seg.isFlagship} onChange={(v) => set('isFlagship', v)} label="Flagship (large card)" />
+        </div>
+      </Card>
+
+      <Card title="Schedule & Registration">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <Field label="Date"><Text value={seg.date} onChange={(v) => set('date', v)} /></Field>
+          <Field label="Time"><Text value={seg.time} onChange={(v) => set('time', v)} /></Field>
+          <Field label="Venue"><Text value={seg.venue} onChange={(v) => set('venue', v)} /></Field>
+          <Field label="Team size (display)"><Text value={seg.teamSize} onChange={(v) => set('teamSize', v)} /></Field>
+          <Field label="Min members"><Num value={seg.minMembers} min={1} max={20} onChange={(v) => set('minMembers', v)} /></Field>
+          <Field label="Max members"><Num value={seg.maxMembers} min={1} max={20} onChange={(v) => set('maxMembers', v)} /></Field>
+          <Field label="Entry fee" hint={seg.slug === 'iupc' ? 'IUPC fee is set in Fest & IUPC' : 'BDT only, e.g. BDT 500 / team'}>
+            <Text value={seg.entryFee} disabled={seg.slug === 'iupc'} onChange={(v) => set('entryFee', v)} className="font-mono disabled:opacity-50" />
+          </Field>
+          <Field label="Registration deadline"><Text value={seg.regDeadline} onChange={(v) => set('regDeadline', v)} /></Field>
+          <Field label="bKash / Nagad number" hint="Leave empty for no online payment"><Text value={seg.paymentNumber} onChange={(v) => set('paymentNumber', v)} className="font-mono" /></Field>
+          <Field label="Registration mode">
+            <Select<RegistrationMode> value={seg.registrationMode} onChange={(v) => set('registrationMode', v)} options={[{ value: 'online', label: 'Online form' }, { value: 'onsite', label: 'On-site only' }, { value: 'none', label: 'No registration' }]} />
+          </Field>
+          <Field label="Registration status">
+            <Select<RegistrationStatus> value={seg.registrationStatus} onChange={(v) => set('registrationStatus', v)} options={[{ value: 'open', label: 'Open' }, { value: 'upcoming', label: 'Coming soon' }, { value: 'closed', label: 'Closed' }]} />
+          </Field>
+        </div>
+        <div className="mt-4 p-3 rounded-xl border border-[#38BDF8]/25 bg-[#38BDF8]/[0.05]">
+          <Toggle checked={seg.showTeams} onChange={(v) => set('showTeams', v)} label="Publish registered team list on the website" />
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            Off = hidden everywhere (the API returns nothing). On = shown {seg.slug === 'iupc' ? 'as a large section on the IUPC Hub' : 'on this segment’s page'}. Only Team name, Institution and Status are shown.
+          </p>
+        </div>
+      </Card>
+
+      <Card
+        title="Prizes"
+        actions={<AddBtn onClick={() => onChange((s) => { s.prizes.push({ position: '', amount: 'BDT ' }); })} />}
+      >
+        <Field label="Total prize pool" className="max-w-xs mb-4"><Text value={seg.prizePool} onChange={(v) => set('prizePool', v)} className="font-mono" /></Field>
+        {seg.prizes.length === 0 && <p className="text-xs text-slate-500">No breakdown — the page will show only the total.</p>}
+        <div className="space-y-2">
+          {seg.prizes.map((p, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="w-6 text-center text-[11px] font-mono text-slate-500">{i + 1}</span>
+              <Text value={p.position} placeholder="Champion" onChange={(v) => onChange((s) => { s.prizes[i].position = v; })} />
+              <Text value={p.amount} placeholder="BDT 5,000" onChange={(v) => onChange((s) => { s.prizes[i].amount = v; })} className="font-mono max-w-[160px]" />
+              <RowActions i={i} len={seg.prizes.length} onMove={(to) => onChange((s) => { s.prizes = move(s.prizes, i, to); })} onRemove={() => onChange((s) => { s.prizes.splice(i, 1); })} />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Key Facts" actions={<AddBtn onClick={() => onChange((s) => { s.highlights.push(''); })} />}>
+        {seg.highlights.length === 0 && <p className="text-xs text-slate-500">Short one-line facts shown on the segment page (keep it concise).</p>}
+        <div className="space-y-2">
+          {seg.highlights.map((h, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Text value={h} onChange={(v) => onChange((s) => { s.highlights[i] = v; })} placeholder="e.g. Top 16 players compete at the venue." />
+              <RowActions i={i} len={seg.highlights.length} onMove={(to) => onChange((s) => { s.highlights = move(s.highlights, i, to); })} onRemove={() => onChange((s) => { s.highlights.splice(i, 1); })} />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Coordinator">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Name"><Text value={seg.coordinator.name} onChange={(v) => onChange((s) => { s.coordinator.name = v; })} /></Field>
+          <Field label="Phone"><Text value={seg.coordinator.phone} onChange={(v) => onChange((s) => { s.coordinator.phone = v; })} /></Field>
+        </div>
+      </Card>
+    </div>
+  );
+}

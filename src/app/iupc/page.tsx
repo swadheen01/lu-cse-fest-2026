@@ -1,67 +1,19 @@
 'use client'
 
-import { useState } from 'react'
-import Link from 'next/link'
-import { ChevronRight, Trophy, Users, Server, Clock, Download, Search, CheckCircle2, AlertCircle, Clock3, FileText } from 'lucide-react'
-
-// ── Types ────────────────────────────────────────────────────────────────────
-
-interface Team {
-  rank: number
-  teamName: string
-  university: string
-  coach: string
-  status: 'confirmed' | 'pending' | 'shortlist' | 'prereg'
-}
-
-// ── Data ─────────────────────────────────────────────────────────────────────
-
-const PRIZE_TIERS = [
-  { position: 'Champion', amount: '৳ 1,00,000', icon: '🥇', highlight: true },
-  { position: '1st Runner-Up', amount: '৳ 60,000', icon: '🥈', highlight: false },
-  { position: '2nd Runner-Up', amount: '৳ 40,000', icon: '🥉', highlight: false },
-  { position: 'Top Sylhet Division Team', amount: '৳ 15,000', icon: '🏅', highlight: false },
-  { position: 'Top LU Team', amount: '৳ 10,000', icon: '🎓', highlight: false },
-  { position: 'First to Solve', amount: '৳ 5,000', icon: '⚡', highlight: false },
-]
-
-const IUPC_TIMELINE = [
-  { date: 'Jan 15', label: 'Pre-Reg Deadline', desc: 'Final date to submit team pre-registration forms.' },
-  { date: 'Jan 18', label: 'Slot Publication', desc: 'Confirmed slots & university quota published online.' },
-  { date: 'Jan 22', label: 'Payment Deadline', desc: 'All confirmed teams must pay ৳500 to lock slot.' },
-  { date: 'Jan 29', label: 'Mock Contest', desc: 'Practice run on DOMjudge (3:00 PM) — all confirmed teams.' },
-  { date: 'Jan 30', label: 'Main Contest 🎉', desc: '5-hour on-site IUPC. 9:00 AM – 2:00 PM.' },
-]
+import { Server, Download } from 'lucide-react'
+import { getSegment, iupcFees, PRIZE_ICONS } from '@/lib/data'
+import { useContent } from '@/components/ContentProvider'
+import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
+import RegisteredTeams from '@/components/RegisteredTeams'
 
 const CONTEST_ENV = {
   languages: [
     { name: 'C++20 / C++23', compiler: 'GCC 13', notes: 'Recommended' },
-    { name: 'Java 17',       compiler: 'OpenJDK 17', notes: '' },
-    { name: 'Python 3.11',   compiler: 'CPython 3.11', notes: '' },
-    { name: 'Kotlin',        compiler: 'Kotlin 1.9', notes: '' },
+    { name: 'Java 17', compiler: 'OpenJDK 17', notes: '' },
+    { name: 'Python 3.11', compiler: 'CPython 3.11', notes: '' },
+    { name: 'Kotlin', compiler: 'Kotlin 1.9', notes: '' },
   ],
   ides: ['VS Code', 'CLion', 'Code::Blocks'],
-  judge: 'DOMjudge',
-}
-
-const SAMPLE_TEAMS: Team[] = [
-  { rank: 1,  teamName: 'Null Pointers',       university: 'SUST',                   coach: 'Dr. Ahsan',   status: 'confirmed' },
-  { rank: 2,  teamName: 'Bit Wizards',          university: 'KUET',                   coach: 'Prof. Reza',  status: 'confirmed' },
-  { rank: 3,  teamName: 'Segfault Kings',       university: 'RUET',                   coach: 'Mr. Hasan',   status: 'confirmed' },
-  { rank: 4,  teamName: 'Green Delta Coders',   university: 'DU',                     coach: 'Dr. Karim',   status: 'confirmed' },
-  { rank: 5,  teamName: 'Team Compiler',        university: 'Leading University',     coach: 'Mr. Rafiq',   status: 'confirmed' },
-  { rank: 6,  teamName: 'Stack Overflow FC',    university: 'BUET',                   coach: 'Prof. Islam', status: 'pending'   },
-  { rank: 7,  teamName: 'Runtime Errors',       university: 'NSU',                    coach: 'Dr. Nayeem',  status: 'pending'   },
-  { rank: 8,  teamName: 'HashTag Hunters',      university: 'IUT',                    coach: 'Mr. Zahir',   status: 'shortlist' },
-  { rank: 9,  teamName: 'Infinite Loop Gang',   university: 'JU',                     coach: 'Prof. Bari',  status: 'shortlist' },
-  { rank: 10, teamName: 'Binary Bandits',       university: 'CU',                     coach: 'Mr. Sohag',   status: 'prereg'    },
-]
-
-const STATUS_META: Record<Team['status'], { label: string; cls: string; icon: React.ReactNode }> = {
-  confirmed:  { label: 'Confirmed',   cls: 'status-confirmed', icon: <CheckCircle2 size={12} /> },
-  pending:    { label: 'Pending',     cls: 'status-pending',   icon: <AlertCircle  size={12} /> },
-  shortlist:  { label: 'Shortlisted', cls: 'status-shortlist', icon: <Clock3       size={12} /> },
-  prereg:     { label: 'Pre-Reg',     cls: 'status-prereg',    icon: <FileText     size={12} /> },
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -79,24 +31,27 @@ function SectionHeader({ title, subtitle }: { title: string; subtitle?: string }
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function IUPCPage() {
-  const [query, setQuery] = useState('')
-
-  const filtered = SAMPLE_TEAMS.filter(
-    (t) =>
-      t.teamName.toLowerCase().includes(query.toLowerCase()) ||
-      t.university.toLowerCase().includes(query.toLowerCase()),
-  )
-
+  const content = useContent()
+  const iupc = getSegment(content, 'iupc')
+  const fees = iupcFees(content)
+  const IUPC_PRIZE_POOL = iupc?.prizePool ?? ''
+  const PRIZE_TIERS = (iupc?.prizes ?? []).map((p, i) => ({
+    ...p,
+    icon: PRIZE_ICONS[i] ?? '🏅',
+    highlight: i === 0,
+  }))
+  const IUPC_TIMELINE = [
+    { date: 'Jan 15', label: 'Pre-Registration Deadline', desc: 'Free team pre-registration closes.' },
+    { date: content.iupc.slotPublication, label: 'Shortlist Published', desc: 'Registration (Phase 2) opens.' },
+    { date: 'Jan 22', label: 'Payment Deadline', desc: `${fees.withoutCoachLabel} without coach · ${fees.withCoachLabel} with coach.` },
+    { date: 'Jan 29', label: 'Mock Contest', desc: `Practice run on ${content.iupc.judge}.` },
+    { date: 'Jan 30', label: 'Main Contest', desc: iupc?.time ?? '' },
+  ]
   return (
-    <div className="min-h-screen" style={{ background: '#0D0F1A' }}>
+    <div className="min-h-screen bg-[#0D0F1A]">
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <section
-        className="relative flex flex-col items-center justify-center text-center px-4 py-28 overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(ellipse 80% 60% at 50% 0%, rgba(30,75,174,0.35) 0%, transparent 70%), #0D0F1A',
-        }}
-      >
+      {/* Theme-aware backgrounds (classes have light-mode overrides in globals.css) */}
+      <section className="relative flex flex-col items-center justify-center text-center px-4 pt-36 pb-24 overflow-hidden hero-gradient">
         {/* Decorative orbs */}
         <div className="absolute top-10 left-1/4 w-72 h-72 rounded-full blur-3xl opacity-20"
           style={{ background: '#1E4BAE' }} />
@@ -104,37 +59,42 @@ export default function IUPCPage() {
           style={{ background: '#38BDF8' }} />
 
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1E4BAE]/50 text-[#38BDF8] text-xs font-mono mb-6">
-          💻 National Inter-University Programming Contest
+          💻 Inter-University Programming Contest
         </span>
         <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-tight">
-          National{' '}
           <span style={{ color: '#F5A623' }}>IUPC Hub</span>
         </h1>
-        <p className="text-slate-300 text-lg sm:text-xl max-w-2xl mb-6">
-          5 Hours. Pure Code. No Limits. — The flagship competitive programming contest of LU CSE FEST 2027.
+        <p className="text-slate-300 text-lg sm:text-xl max-w-2xl mb-4">
+          {iupc?.tagline}
         </p>
-        <div className="flex flex-wrap gap-3 justify-center text-sm">
-          <span className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            📅 January 30, 2027
+        {content.iupc.poweredBy && (
+          <p className="mb-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
+            Powered by <strong className="text-[#38BDF8] font-bold tracking-wide">{content.iupc.poweredBy}</strong>
+            <span className="text-slate-600">·</span>
+            Judged on <strong className="text-white font-bold">{content.iupc.judge}</strong>
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-2 w-full max-w-sm sm:max-w-none sm:w-auto sm:flex sm:flex-wrap sm:gap-3 justify-center text-xs sm:text-sm">
+          <span className="px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            📅 {iupc?.date}
           </span>
-          <span className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            ⏱ 9:00 AM – 2:00 PM
+          <span className="px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            ⏱ {iupc?.time}
           </span>
-          <span className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            👥 3 Members / Team
+          <span className="col-span-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            👥 {iupc?.teamSize}
           </span>
-          <span className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            💰 ৳ 500 Entry Fee
+          <span className="col-span-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            💰 {fees.withoutCoachLabel} w/o coach · {fees.withCoachLabel} with coach
+          </span>
+          <span className="col-span-2 px-4 py-2 rounded-lg border border-[#F5A623]/50 text-[#F5A623] font-mono">
+            🏆 Prize Pool {IUPC_PRIZE_POOL}
           </span>
         </div>
-        <div className="mt-8 flex gap-4 flex-wrap justify-center">
-          <Link
-            href="/register"
-            className="px-7 py-3 rounded-lg font-semibold transition-all hover:scale-105"
-            style={{ background: '#F5A623', color: '#0D0F1A' }}
-          >
-            Register Now →
-          </Link>
+        <div className="mt-8 w-full flex justify-center">
+          <IupcRegistrationButtons align="center" />
+        </div>
+        <div className="mt-4 flex gap-4 flex-wrap justify-center">
           <a
             href="#"
             className="px-7 py-3 rounded-lg font-semibold border transition-all hover:bg-[#F5A623]/10"
@@ -143,88 +103,44 @@ export default function IUPCPage() {
             <Download size={16} className="inline mr-2" />
             Rulebook
           </a>
+          {iupc?.showTeams && (
+            <a href="#teams" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
+              View Registered Teams ↓
+            </a>
+          )}
         </div>
       </section>
 
+      {/* ── Registered Teams — large showcase, only when published by admin ── */}
+      {iupc?.showTeams && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+          <RegisteredTeams segment="iupc" variant="showcase" />
+        </div>
+      )}
+
       {/* ── Main Content ──────────────────────────────────────────────────── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 sm:space-y-24">
 
         {/* ── Prize Breakdown ──────────────────────────────────────────── */}
         <section>
           <SectionHeader
             title="Prize Breakdown"
-            subtitle="Total prize pool of ৳ 2,30,000+ across all tiers."
+            subtitle={`Total prize pool of ${IUPC_PRIZE_POOL} across all tiers.`}
           />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {PRIZE_TIERS.map((tier) => (
               <div
                 key={tier.position}
-                className={`rounded-xl p-5 border transition-all hover:-translate-y-1 ${
-                  tier.highlight
-                    ? 'border-[#F5A623]/60 bg-[#F5A623]/5'
-                    : 'border-slate-700/60 bg-[#111827]'
-                }`}
+                className={`lux-card lux-hover rounded-2xl p-4 sm:p-5 ${tier.highlight ? 'col-span-2 lg:col-span-1' : ''}`}
+                style={{ ['--lux-accent' as string]: tier.highlight ? '#F5A623' : '#38BDF8' }}
               >
-                <div className="text-3xl mb-3">{tier.icon}</div>
-                <p className="text-slate-400 text-sm mb-1">{tier.position}</p>
-                <p
-                  className="font-display text-2xl font-bold font-mono"
-                  style={{ color: tier.highlight ? '#F5A623' : '#38BDF8' }}
-                >
+                <div className="text-2xl sm:text-3xl mb-2 sm:mb-3">{tier.icon}</div>
+                <p className="text-slate-400 text-xs sm:text-sm mb-1">{tier.position}</p>
+                <p className={`font-bold font-mono whitespace-nowrap ${tier.highlight ? 'lux-gold text-2xl' : 'text-white text-lg sm:text-2xl'}`}>
                   {tier.amount}
                 </p>
               </div>
             ))}
-          </div>
-        </section>
-
-        {/* ── Slot Allocation ───────────────────────────────────────────── */}
-        <section>
-          <SectionHeader
-            title="Slot Allocation"
-            subtitle="How university quotas and merit-based slots work."
-          />
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="rounded-xl p-6 border border-slate-700/60 bg-[#111827] md:col-span-2">
-              <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
-                <Users size={18} style={{ color: '#F5A623' }} />
-                Quota System
-              </h3>
-              <ul className="space-y-3 text-slate-300 text-sm">
-                <li className="flex gap-3">
-                  <ChevronRight size={16} className="mt-0.5 shrink-0" style={{ color: '#F5A623' }} />
-                  Every participating university receives <strong className="text-white">1–2 guaranteed slots</strong>, regardless of merit, to ensure fair representation.
-                </li>
-                <li className="flex gap-3">
-                  <ChevronRight size={16} className="mt-0.5 shrink-0" style={{ color: '#F5A623' }} />
-                  Universities may submit multiple teams. Additional slots beyond the guaranteed quota are awarded strictly on <strong className="text-white">merit</strong> (pre-registration performance / ICPC/Codeforces ratings).
-                </li>
-                <li className="flex gap-3">
-                  <ChevronRight size={16} className="mt-0.5 shrink-0" style={{ color: '#F5A623' }} />
-                  <strong className="text-white">Leading University</strong> receives a minimum of 3 home-team slots.
-                </li>
-                <li className="flex gap-3">
-                  <ChevronRight size={16} className="mt-0.5 shrink-0" style={{ color: '#F5A623' }} />
-                  Total contest capacity: <strong className="text-white">~80 teams</strong>. Slot publication date: <strong className="text-white">January 18, 2027</strong>.
-                </li>
-              </ul>
-            </div>
-            <div className="rounded-xl p-6 border border-[#1E4BAE]/40 bg-[#1E4BAE]/5 flex flex-col gap-4">
-              <div>
-                <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Guaranteed Slots</p>
-                <p className="font-display text-4xl font-black text-white font-mono">1–2</p>
-                <p className="text-slate-400 text-sm">per university</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Total Capacity</p>
-                <p className="font-display text-4xl font-black text-white font-mono">~80</p>
-                <p className="text-slate-400 text-sm">teams</p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Slot Decision</p>
-                <p className="font-display text-2xl font-black" style={{ color: '#F5A623' }}>Jan 18</p>
-              </div>
-            </div>
           </div>
         </section>
 
@@ -234,8 +150,8 @@ export default function IUPCPage() {
             title="Contest Environment"
             subtitle="Official tools, languages, and judge platform."
           />
-          <div className="rounded-xl border border-slate-700/60 bg-[#111827] overflow-hidden">
-            <div className="grid grid-cols-3 text-xs font-semibold uppercase tracking-widest text-slate-400 bg-[#0D0F1A] px-6 py-3 border-b border-slate-700/60">
+          <div className="lux-card rounded-2xl overflow-hidden" style={{ ['--lux-accent' as string]: '#38BDF8' }}>
+            <div className="grid grid-cols-3 text-xs font-semibold uppercase tracking-widest text-slate-400 px-6 py-3 border-b border-white/[0.06]">
               <span>Language</span>
               <span>Compiler / Runtime</span>
               <span>Notes</span>
@@ -243,11 +159,11 @@ export default function IUPCPage() {
             {CONTEST_ENV.languages.map((lang, i) => (
               <div
                 key={lang.name}
-                className={`grid grid-cols-3 px-6 py-4 text-sm ${i % 2 === 1 ? 'bg-[#0D0F1A]/40' : ''}`}
+                className={`grid grid-cols-3 px-6 py-4 text-sm border-b border-white/[0.04] last:border-0 ${i % 2 === 1 ? 'lux-zebra' : ''}`}
               >
                 <span className="text-white font-mono font-semibold">{lang.name}</span>
                 <span className="text-slate-300 font-mono">{lang.compiler}</span>
-                <span className={lang.notes ? 'font-semibold' : 'text-slate-500'} style={{ color: lang.notes ? '#F5A623' : undefined }}>
+                <span className={lang.notes ? 'font-semibold text-[#F5A623]' : 'text-slate-500'}>
                   {lang.notes || '—'}
                 </span>
               </div>
@@ -255,14 +171,14 @@ export default function IUPCPage() {
           </div>
 
           <div className="mt-6 grid sm:grid-cols-2 gap-4">
-            <div className="rounded-xl p-5 border border-slate-700/60 bg-[#111827]">
-              <Server size={20} style={{ color: '#38BDF8' }} className="mb-3" />
-              <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Judge Platform</p>
-              <p className="text-white font-semibold text-lg">DOMjudge</p>
-              <p className="text-slate-400 text-sm mt-1">Industry-standard ICPC judge. Submissions auto-graded in real-time.</p>
+            <div className="lux-card rounded-2xl p-5" style={{ ['--lux-accent' as string]: '#38BDF8' }}>
+              <Server size={20} className="mb-3 text-[#38BDF8]" />
+              <p className="text-xs text-slate-400 uppercase tracking-wider mb-1">Online Judge</p>
+              <p className="text-white font-semibold text-lg">{content.iupc.judge}</p>
+              <p className="text-slate-400 text-sm mt-1">Official contest platform. Submissions are judged in real time.</p>
             </div>
-            <div className="rounded-xl p-5 border border-slate-700/60 bg-[#111827]">
-              <Server size={20} style={{ color: '#38BDF8' }} className="mb-3" />
+            <div className="lux-card rounded-2xl p-5" style={{ ['--lux-accent' as string]: '#38BDF8' }}>
+              <Server size={20} className="mb-3 text-[#38BDF8]" />
               <p className="text-xs text-slate-400 uppercase tracking-wider mb-2">Allowed IDEs</p>
               <div className="flex flex-wrap gap-2">
                 {CONTEST_ENV.ides.map((ide) => (
@@ -286,11 +202,8 @@ export default function IUPCPage() {
                 <div key={item.date} className="relative flex gap-6 pl-8">
                   {/* Dot */}
                   <div
-                    className="absolute left-0 top-1 w-3 h-3 rounded-full border-2 -translate-x-1/2"
-                    style={{
-                      borderColor: i === IUPC_TIMELINE.length - 1 ? '#F5A623' : '#38BDF8',
-                      background: '#0D0F1A',
-                    }}
+                    className="absolute left-0 top-1 w-3 h-3 rounded-full border-2 -translate-x-1/2 bg-[var(--bg-primary)]"
+                    style={{ borderColor: i === IUPC_TIMELINE.length - 1 ? '#F5A623' : '#38BDF8' }}
                   />
                   <div>
                     <span className="font-mono text-xs text-slate-400">{item.date}, 2027</span>
@@ -301,67 +214,6 @@ export default function IUPCPage() {
               ))}
             </div>
           </div>
-        </section>
-
-        {/* ── Live Registered Teams ─────────────────────────────────────── */}
-        <section>
-          <SectionHeader
-            title="Registered Teams"
-            subtitle="Demo data — live registration data will appear here after launch."
-          />
-
-          {/* Search bar */}
-          <div className="relative mb-6 max-w-md">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by team name or university…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-700 bg-[#111827] text-slate-200 placeholder-slate-500 text-sm focus:outline-none focus:border-[#F5A623]/60 transition-colors"
-            />
-          </div>
-
-          <div className="rounded-xl border border-slate-700/60 overflow-hidden">
-            <div className="grid grid-cols-12 text-xs font-semibold uppercase tracking-widest text-slate-400 bg-[#0A0C16] px-6 py-3 border-b border-slate-700/60">
-              <span className="col-span-1">#</span>
-              <span className="col-span-3">Team Name</span>
-              <span className="col-span-4">University</span>
-              <span className="col-span-2">Coach</span>
-              <span className="col-span-2">Status</span>
-            </div>
-            {filtered.length === 0 ? (
-              <div className="px-6 py-10 text-center text-slate-500 text-sm">
-                No teams match your search.
-              </div>
-            ) : (
-              filtered.map((team, i) => {
-                const meta = STATUS_META[team.status]
-                return (
-                  <div
-                    key={team.rank}
-                    className={`grid grid-cols-12 px-6 py-4 text-sm items-center ${
-                      i % 2 === 1 ? 'bg-[#0D0F1A]/60' : ''
-                    } hover:bg-[#1E4BAE]/10 transition-colors`}
-                  >
-                    <span className="col-span-1 font-mono text-slate-400">{team.rank}</span>
-                    <span className="col-span-3 text-white font-medium">{team.teamName}</span>
-                    <span className="col-span-4 text-slate-300">{team.university}</span>
-                    <span className="col-span-2 text-slate-400 text-xs">{team.coach}</span>
-                    <span className="col-span-2">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${meta.cls}`}>
-                        {meta.icon}
-                        {meta.label}
-                      </span>
-                    </span>
-                  </div>
-                )
-              })
-            )}
-          </div>
-          <p className="mt-3 text-slate-500 text-xs">
-            Showing {filtered.length} of {SAMPLE_TEAMS.length} demo entries.
-          </p>
         </section>
 
         {/* ── Rulebook CTA ──────────────────────────────────────────────── */}

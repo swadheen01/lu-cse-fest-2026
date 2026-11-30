@@ -2,8 +2,9 @@ import HeroSection from '@/components/HeroSection';
 import MarqueeTicker from '@/components/MarqueeTicker';
 import StatsSection from '@/components/StatsSection';
 import FlagshipSpotlight from '@/components/FlagshipSpotlight';
-import FeaturedArenas from '@/components/FeaturedArenas';
+import SegmentsGrid from '@/components/SegmentsGrid';
 import TimelineSection from '@/components/TimelineSection';
+import PreviousEventsSection from '@/components/PreviousEventsSection';
 import SponsorsSection from '@/components/SponsorsSection';
 import VenueSection from '@/components/VenueSection';
 
@@ -14,8 +15,9 @@ export default function HomePage() {
       <MarqueeTicker />
       <StatsSection />
       <FlagshipSpotlight />
-      <FeaturedArenas />
+      <SegmentsGrid />
       <TimelineSection />
+      <PreviousEventsSection />
       <SponsorsSection />
       <VenueSection />
     </div>

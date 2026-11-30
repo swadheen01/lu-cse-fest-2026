@@ -1,0 +1,60 @@
+# Google Sheets registration backend — setup
+
+Every registration form on the site posts to `/api/register`, which appends a row to a Google Sheet.
+The registered-team lists on the site read from the same sheet through `/api/teams`.
+The browser never sees the sheet URL or the secret.
+
+```
+Form → /api/register (Next.js server) → Apps Script Web App → Google Sheet (one tab per segment)
+Team list ← /api/teams (Next.js server, cached 60 s) ← Apps Script Web App ← Google Sheet
+```
+
+## 1. Create the spreadsheet
+1. Sign in to the Google account that should own the data (ideally a shared LUCC account).
+2. Create a new Google Sheet, e.g. **LU CSE FEST 2027 — Registrations**.
+   Tabs are created automatically per segment (`iupc`, `poster-presentation`, `fifa`, `efootball`, …) on the first registration.
+
+## 2. Add the script
+1. In the sheet: **Extensions → Apps Script**.
+2. Delete the sample code, paste everything from [`Code.gs`](./Code.gs), and click **Save**.
+3. **Project Settings (⚙) → Script properties → Add script property**
+   - Property: `SHARED_SECRET`
+   - Value: a long random string (e.g. run `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+
+## 3. Deploy as a Web App
+1. **Deploy → New deployment → ⚙ Select type → Web app**.
+2. Description: `registrations v1`
+   - **Execute as:** Me
+   - **Who has access:** Anyone
+3. Click **Deploy**, approve the permission prompts (Advanced → Go to project → Allow).
+4. Copy the **Web app URL** (ends with `/exec`).
+
+> "Anyone" is required so the website's server can call it without a Google login. Requests without the correct `SHARED_SECRET` are rejected, and the GET endpoint only returns Team ID, Team Name, Institution, Status and Submitted At — never phones or emails.
+
+## 4. Connect the website
+Create `.env.local` in the project root (see `.env.example`):
+
+```
+GOOGLE_SHEETS_WEBAPP_URL=https://script.google.com/macros/s/XXXXXXXX/exec
+GOOGLE_SHEETS_SECRET=<same value as SHARED_SECRET>
+```
+
+Restart `npm run dev` (or set the same variables on your hosting provider and redeploy).
+
+## 5. Test
+1. Open `/register/iupc`, complete all 6 steps, submit.
+2. A new `iupc` tab should appear in the sheet with the row.
+3. Open `/iupc#teams` — the team appears within ~1 minute.
+
+## Managing registrations in the sheet
+- **Status column:** edit it directly (e.g. `Pre-Registered` → `Shortlisted` → `Payment Pending` → `Confirmed`, or `Rejected`). The public list shows it with colour-coding within ~1 minute.
+- **Hide a team publicly:** delete its row (or move it to another tab).
+- **Duplicates:** the script refuses a second registration with the same Team Name + Institution in the same segment.
+- Don't rename the `Team ID`, `Team Name`, `Institution`, `Status` or `Submitted At` headers — the public list depends on them. Other columns can be reordered or added freely.
+
+## Updating the script later
+After editing `Code.gs`: **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The URL stays the same.
+
+## Without configuration
+- `next dev`: submissions succeed but are **not stored** (a warning is logged in the terminal).
+- Production: submissions return an error asking participants to contact the organisers — configure before opening registration.

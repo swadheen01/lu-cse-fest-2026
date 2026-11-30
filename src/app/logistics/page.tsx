@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, MapPin, Phone, Mail, Bus, Hotel, HelpCircle } from 'lucide-react'
-import { SHUTTLE_SCHEDULE } from '@/lib/data'
+import { useContent } from '@/components/ContentProvider'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -25,28 +25,28 @@ const HOTELS: HotelInfo[] = [
   {
     name: 'Hotel Al-Hamra',
     distance: '~2.5 km from LU',
-    priceRange: '৳ 1,200 – ৳ 2,500 / night',
+    priceRange: 'BDT 1,200 – BDT 2,500 / night',
     phone: '+880 821-000001',
     note: 'Budget-friendly, A/C rooms available. Mention "LU CSE FEST" for group rate.',
   },
   {
     name: 'Hotel Surma',
     distance: '~3 km from LU',
-    priceRange: '৳ 1,500 – ৳ 3,000 / night',
+    priceRange: 'BDT 1,500 – BDT 3,000 / night',
     phone: '+880 821-000002',
     note: 'Central location, easy shuttle access. Early booking recommended.',
   },
   {
     name: 'Rose View Hotel',
     distance: '~4 km from LU',
-    priceRange: '৳ 2,500 – ৳ 5,000 / night',
+    priceRange: 'BDT 2,500 – BDT 5,000 / night',
     phone: '+880 821-000003',
     note: 'Premium option, conference facilities. Direct transport to LU on Fest day.',
   },
   {
     name: 'Hotel Noorjahan Grand',
     distance: '~5 km from LU',
-    priceRange: '৳ 3,000 – ৳ 6,000 / night',
+    priceRange: 'BDT 3,000 – BDT 6,000 / night',
     phone: '+880 821-000004',
     note: 'Located near Ambarkhana. Pool & restaurant on-site.',
   },
@@ -55,7 +55,7 @@ const HOTELS: HotelInfo[] = [
 const FAQS: FAQ[] = [
   {
     q: 'How do I get to Leading University from Sylhet city?',
-    a: 'Leading University is located at Ragib Nagar, South Surma, Sylhet. From Sylhet city centre (Ambarkhana), you can take a CNG auto-rickshaw (~30 min, ৳80–120) or use the official CSE FEST shuttle service starting at 7:00 AM. Uber/Pathao are also available from the city.',
+    a: 'Leading University is located at Ragib Nagar, South Surma, Sylhet. From Sylhet city centre (Ambarkhana), you can take a CNG auto-rickshaw (~30 min, BDT 80–120) or use the official CSE FEST shuttle service starting at 7:00 AM. Uber/Pathao are also available from the city.',
   },
   {
     q: 'Is accommodation provided for outstation teams?',
@@ -115,20 +115,15 @@ function FAQItem({ faq, isOpen, onToggle }: { faq: FAQ; isOpen: boolean; onToggl
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LogisticsPage() {
+  const SHUTTLE_SCHEDULE = useContent().shuttle
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
   const toggleFaq = (i: number) => setOpenFaq(openFaq === i ? null : i)
 
   return (
-    <div className="min-h-screen" style={{ background: '#0D0F1A' }}>
+    <div className="min-h-screen bg-[#0D0F1A]">
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <section
-        className="relative flex flex-col items-center justify-center text-center px-4 py-24 overflow-hidden"
-        style={{
-          background:
-            'radial-gradient(ellipse 70% 50% at 50% 0%, rgba(245,166,35,0.12) 0%, transparent 70%), #0D0F1A',
-        }}
-      >
+      <section className="relative flex flex-col items-center justify-center text-center px-4 pt-36 pb-20 overflow-hidden hero-gradient">
         <div className="absolute top-8 right-1/4 w-64 h-64 rounded-full blur-3xl opacity-10"
           style={{ background: '#F5A623' }} />
         <div className="absolute bottom-0 left-1/4 w-48 h-48 rounded-full blur-3xl opacity-10"
@@ -139,7 +134,7 @@ export default function LogisticsPage() {
         </span>
         <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-tight">
           Logistics &{' '}
-          <span style={{ color: '#F5A623' }}>Travel Guide</span>
+          <span className="lux-gold">Travel Guide</span>
         </h1>
         <p className="text-slate-300 text-lg max-w-xl">
           Everything you need to plan your trip to LU CSE FEST 2027 — shuttles, accommodation, maps, and FAQs.
@@ -229,7 +224,7 @@ export default function LogisticsPage() {
               <a href="mailto:csefest@lu.ac.bd" className="underline" style={{ color: '#38BDF8' }}>
                 csefest@lu.ac.bd
               </a>{' '}
-              with your team size and dates — we'll coordinate with hotels on your behalf.
+              with your team size and dates — we&apos;ll coordinate with hotels on your behalf.
             </p>
           </div>
         </section>
@@ -288,7 +283,7 @@ export default function LogisticsPage() {
           <div className="mt-8 rounded-xl p-5 border border-slate-700/60 bg-[#111827] flex gap-3 items-start">
             <HelpCircle size={18} style={{ color: '#F5A623' }} className="shrink-0 mt-0.5" />
             <p className="text-slate-300 text-sm">
-              Didn't find your answer?{' '}
+              Didn&apos;t find your answer?{' '}
               <a href="mailto:csefest@lu.ac.bd" className="underline" style={{ color: '#F5A623' }}>
                 csefest@lu.ac.bd
               </a>{' '}

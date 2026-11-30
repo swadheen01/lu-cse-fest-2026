@@ -3,18 +3,18 @@ import { ArrowRight, Layers, Sparkles, Trophy, Calendar, DollarSign, ExternalLin
 
 const ARENA_TRACKS = [
   {
-    title: 'National IUPC',
-    category: 'National Level Flagship',
+    title: 'IUPC',
+    category: 'Flagship',
     badgeClass: 'badge-national',
     emoji: '💻',
     tagline: '5 Hours. Pure Code. No Limits.',
-    desc: 'The premier national contest for competitive programmers across 50+ universities in Bangladesh. Judged real-time on DOMjudge.',
-    fee: '৳ 500 / team',
+    desc: 'The premier national contest for competitive programmers across 50+ universities in Bangladesh. Judged real-time on Toph.',
+    fee: 'BDT 5,000 – 6,000 / team',
     deadline: 'Jan 15, 2027',
-    prize: '৳ 2,00,000+',
+    prize: 'BDT 1,24,000',
     accentColor: '#F5A623',
     link: '/iupc',
-    regLink: '/register?segment=iupc',
+    regLink: '/register/iupc',
     highlight: true,
   },
   {
@@ -24,12 +24,12 @@ const ARENA_TRACKS = [
     emoji: '📊',
     tagline: 'Research. Innovate. Communicate.',
     desc: 'Showcase innovative academic research, software architectures, IoT prototypes, and engineering solutions before an expert faculty panel.',
-    fee: '৳ 300 / team',
+    fee: 'BDT 300 / team',
     deadline: 'Jan 20, 2027',
-    prize: '৳ 40,000+',
+    prize: 'BDT 40,000+',
     accentColor: '#38BDF8',
     link: '/events/poster-presentation',
-    regLink: '/register?segment=poster-presentation',
+    regLink: '/register/poster-presentation',
     highlight: false,
   },
   {
@@ -39,12 +39,12 @@ const ARENA_TRACKS = [
     emoji: '🎮',
     tagline: 'Drop In. Skill Out. Lift The Cup.',
     desc: 'Three premier competitive esports titles: PUBG Mobile squad battle royale, 1v1 console FIFA, and mobile eFootball knockout showdowns.',
-    fee: '৳ 100 – ৳ 400',
+    fee: 'BDT 100 – BDT 400',
     deadline: 'Jan 22, 2027',
-    prize: '৳ 70,000+',
+    prize: 'BDT 70,000+',
     accentColor: '#A855F7',
     link: '/events',
-    regLink: '/register?segment=pubg-mobile',
+    regLink: '/register/pubg-mobile',
     highlight: false,
   },
   {
@@ -54,12 +54,12 @@ const ARENA_TRACKS = [
     emoji: '🏃',
     tagline: 'Sprint. Compete. Celebrate.',
     desc: 'Exciting outdoor field sports and athletic competitions on Leading University’s scenic permanent green campus in Ragib Nagar.',
-    fee: '৳ 200 / team',
+    fee: 'BDT 200 / team',
     deadline: 'Jan 24, 2027',
-    prize: '৳ 25,000+',
+    prize: 'BDT 25,000+',
     accentColor: '#10B981',
     link: '/events/outdoor-games',
-    regLink: '/register?segment=outdoor-games',
+    regLink: '/register/outdoor-games',
     highlight: false,
   },
 ];
@@ -84,7 +84,7 @@ export default function FeaturedArenas() {
           </h2>
           <div className="mx-auto mt-4 h-1 w-16 bg-gradient-to-r from-[#F5A623] to-[#E8431A] rounded-full" />
           <p className="mt-4 text-sm sm:text-base text-slate-400 max-w-xl mx-auto leading-relaxed">
-            From the high-stakes National IUPC and academic research exhibitions to thrilling divisional esports and outdoor campus sports.
+            From the high-stakes IUPC and academic research exhibitions to thrilling divisional esports and outdoor campus sports.
           </p>
         </div>
 
@@ -118,11 +118,8 @@ export default function FeaturedArenas() {
                 <h3 className="text-2xl sm:text-3xl font-black text-white font-display mb-2">
                   {track.title}
                 </h3>
-                <p className="text-sm font-semibold italic text-[#F5A623] mb-4">
+                <p className="text-sm font-semibold italic text-[#F5A623] mb-5">
                   &ldquo;{track.tagline}&rdquo;
-                </p>
-                <p className="text-sm text-slate-300 leading-relaxed mb-6">
-                  {track.desc}
                 </p>
 
                 {/* Quick Info Badges: Fee + Deadline */}

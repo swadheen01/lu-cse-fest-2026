@@ -1,0 +1,268 @@
+# CLAUDE.md — Master Project Blueprint & Architecture Context
+> **Project:** LU CSE FEST 2027 Official Web Platform  
+> **Host:** Department of Computer Science & Engineering, Leading University (LU), Sylhet, Bangladesh  
+> **Organized by:** Leading University Computer Club (LUCC)  
+> **Flagship Event:** Inter-University Programming Contest (IUPC) — Powered by Phitron, judged on Toph  
+> **Current Tech Stack:** Next.js 15+ (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons  
+> **Target Production URL:** https://lucsefest.com (or official university subdomain)  
+> **Local Dev Port:** `http://localhost:3000`
+
+---
+
+## 1. Executive Summary & Fest Identity
+
+LU CSE FEST is the flagship national-level technology festival of Sylhet division, hosted on the permanent green campus of Leading University at **Ragib Nagar, South Surma, Sylhet**. 
+
+The festival draws structural and engineering inspiration from:
+1. **BUET CSE Fest** (`buetcsefest2026.com`) — developer precision, clean monospace typography, terminal typing effects, and rigorous contest standards.
+2. **MU CSE Fest** (`mucsefest.com`) — high-energy festival atmosphere, live countdown timers, infinite marquee announcements, local shuttle schedules, and QR-based participant passes.
+
+### Core Identity & Slogans
+- **Event Name:** LU CSE FEST 2027
+- **Tagline:** *"Where Sylhet Codes."* / *"Code. Compete. Celebrate at LU CSE Fest."*
+- **Total Prize Pool:** `BDT 3,00,000` (all segments combined)
+- **Total Segments:** 7 (1 National Flagship, 1 Divisional Poster, 4 E-Sports incl. FIFA Open Challenge, 1 Festival Arena) — admin can add more
+- **Fest Dates:** January 29–30, 2027 (Day 1: Pre-Fest, Mock Contest & E-Sports; Day 2: Main IUPC & Award Gala)
+- **Official Currency Format:** **BDT ONLY** (e.g., `BDT 2,00,000` or `500 BDT`). **STRICT RULE:** Never use the Taka symbol `৳` anywhere in the project.
+
+---
+
+## 2. Visual Theme & Design Language: "Surma Dusk" × "Blue Voltage"
+
+The visual identity is derived directly from the official **LU CSE FEST** logo (featuring Royal Blue, Amber Gold, and Red-Orange with celebratory human figures and mouse cursor glyphs):
+
+### Theme Palette (Dark Mode Primary with Light Mode Support)
+| Token Name | Hex Code | Purpose |
+| :--- | :--- | :--- |
+| **Surma Midnight** | `#0D0F1A` | Deep obsidian background (`--bg-primary`) |
+| **Twilight Navy** | `#111827` | Surface / card container backdrop (`--bg-surface`) |
+| **Surma Card** | `#161D2E` | Card surface & elevated navigation pill backdrop |
+| **Surma Border** | `rgba(255,255,255,0.08)` / `#1E2D4A` | Subtle border and card outline |
+| **Surma Gold** | `#F5A623` | Primary warm accent (from official logo), button gradients |
+| **Dusk Amber / Orange** | `#E8431A` | Secondary high-urgency accent (from official logo), badge highlights |
+| **LU Royal Blue** | `#1E4BAE` / `#2D63D4` | Institutional trust, academic heritage, primary theme tone |
+| **River Cyan** | `#38BDF8` | Neon tech pulse, circuit line nodes, glowing timeline bus |
+| **Emerald Green** | `#10B981` | Success states, research badges, skill development tags |
+| **Electric Purple** | `#A855F7` | Gaming arena highlights, media tags |
+
+### Typography Hierarchy
+- **Display Headings:** `Space Grotesk` / `Syne` / `Clash Display` — bold, modern, editorial tech headings.
+- **Body Text:** `Outfit` / `Inter` / `Plus Jakarta Sans` — high readability across all devices.
+- **Numbers, Fees & Timelines:** `JetBrains Mono` (`--font-mono`) — high-tech pulse for statistics, timers, and quotas.
+
+### Logo & Theme Switching Rules
+- Dual logo system: `/logo-dark.png` (for dark backgrounds) and `/logo-light.png` (for light backgrounds).
+- Styled via `.logo-dark-theme` and `.logo-light-theme` in `globals.css` for instant zero-flicker CSS swaps.
+- **Strict Rule:** The logo must float freely with soft ambient glow — **never enclose the logo in an ugly square border or white box**.
+- Browser Tab & Link Favicon: Multi-resolution `favicon.ico`, 512×512 `icon.png`, and `apple-touch-icon.png` in `/public` and `/src/app/` with full Open Graph and Twitter metadata in `layout.tsx`.
+
+---
+
+## 3. Strict User Design Directives & Non-Negotiable Rules
+
+These rules were explicitly mandated during user review and must **never be broken**:
+
+1. **BDT Only:** Never use `৳` (Taka symbol). Always format money as `BDT 2,00,000` or `500 BDT`.
+2. **Dedicated Segment Registration Pages:** Every segment must have its own isolated registration page under `/register/<segment-slug>` (e.g., `/register/iupc`, `/register/poster-presentation`, etc.). Never merge them into one confusing form.
+3. **Keep Segment Pages Simple & Concise:** No massive walls of text or bloated "About this segment" paragraphs. Keep event pages clean, punchy, and modern (quick specs, dates, prize breakdown, rules, coordinator, register CTA).
+4. **Navbar Dimensions & Proportions:**
+   - Balanced height: `h-[72px]` (4.5rem). Not bulky (96px was too thick), and not razor-thin.
+   - Center navigation capsule is shifted slightly to the right (`ml-auto mr-2 xl:mr-5`) to give generous room to the brand title on the left.
+   - The Register button was removed from the header bar (cleaner aesthetic); the header retains the Theme Toggle and the "Others Menu" drawer button.
+   - **`E-FOOTBALL` Must Remain on a Single Line:** Uses Unicode Non-Breaking Hyphen (`\u2011`), `whitespace-nowrap`, and `shrink-0` so browsers cannot break it across two lines.
+5. **Hero CTA:** The primary homepage hero button is "Register for Segments" and links to `/register` (common registration hub for all segments), not just IUPC.
+6. **Master Timeline:** Engineered as a compact circuit-graph (`py-12`, `space-y-3.5`) with central glowing nodes (`01`–`08`) and a gradient bus line (`#38BDF8` $\rightarrow$ `#F5A623` $\rightarrow$ `#E8431A`).
+7. **Previous Events Section:** Built as a 3D Coverflow perspective auto-slider right below the timeline with infinite circular looping, real-time mouse drag/touch swipe gestures, and a full-screen image lightbox modal.
+
+---
+
+## 4. Complete Sitemap & Route Architecture
+
+| Route | Primary Component / File | Purpose & Key Features |
+| :--- | :--- | :--- |
+| `/` | `src/app/page.tsx` | **Homepage:** Hero, Marquee, Stats, Flagship IUPC Spotlight, Segments Grid, Compact Circuit Timeline, LUCC Previous Events Slider, Sponsors, Venue/Map, FAQ, Footer. |
+| `/iupc` | `src/app/iupc/page.tsx` | **Dedicated IUPC Flagship Hub:** Prize tiers (BDT 200k+), DOMjudge environment specs, slot allocation rules, syllabus PDF download, searchable registered teams table. |
+| `/events` | `src/app/events/page.tsx` | **All Segments Catalog:** Filterable list of all 6 festival tracks with category badges (`National`, `Divisional`, `E-Sports`, `Outdoor`). |
+| `/events/[slug]` | `src/app/events/[slug]/page.tsx` | **Dynamic Segment Detail Page:** Clean, punchy specs, fees, venue, rules, coordinator contact, and direct link to `/register/[slug]`. |
+| `/register` | `src/app/register/page.tsx` | **Central Registration Directory:** Cards for all 6 arenas directing users to their dedicated registration page. |
+| `/register/iupc` | `src/app/register/iupc/page.tsx` | **National IUPC Registration:** 3 Contestants + 1 Coach, Student IDs, T-shirt sizes, Codeforces/Vjudge handles, bKash/Nagad fee flow. |
+| `/register/poster-presentation` | `src/app/register/poster-presentation/page.tsx` | **Poster Registration:** 1–3 members, research abstract, domain, university/college, supervisor details. |
+| `/register/pubg-mobile` | `src/app/register/pubg-mobile/page.tsx` | **PUBG Squad Registration:** 4 players + 1 sub, in-game character IDs (UID) & IGNs, squad captain contact. |
+| `/register/fifa` | `src/app/register/fifa/page.tsx` | **FIFA 1v1 Registration:** Solo console/PC entry, platform preference, controller preference. |
+| `/register/efootball` | `src/app/register/efootball/page.tsx` | **eFootball 1v1 Registration:** Solo mobile tournament, eFootball User ID, device specs. |
+| `/register/outdoor-games` | `src/app/register/outdoor-games/page.tsx` | **Outdoor Games Registration:** 1–5 athletes, event selection (Sprint, Tug of War, Target Kick). |
+| `/dashboard` | `src/app/dashboard/page.tsx` | **Team Portal & QR Pass:** Look up team ID (e.g., `LU27-IUPC-4821`), track live approval status, view digital QR admit card, simulate volunteer check-in. |
+| `/logistics` | `src/app/logistics/page.tsx` | **Logistics & Travel Guide:** LU Shuttle bus timetable (Ambarkhana $\rightarrow$ Campus), hotel guide for out-of-town teams, interactive Google Map. |
+| `/volunteer` | `src/app/volunteer/page.tsx` | **Volunteer & Campus Ambassador Hub:** Applications for LU student committees (Food, Logistics, Lab, Media, Reception) and national Campus Ambassadors. |
+| `/admin/login` | `src/app/admin/(auth)/login/page.tsx` | **Admin Sign In.** Temporary client-side auth (`src/lib/adminAuth.ts`); demo account shown on page. |
+| `/admin/register` | `src/app/admin/(auth)/register/page.tsx` | **Admin Account Creation.** Requires committee invite code (`ADMIN_INVITE_CODE`). |
+| `/admin` | `src/app/admin/(panel)/page.tsx` | **Admin Dashboard (guarded):** Overview stats, Teams (filter/search/status update/CSV export), Payments (verify TrxIDs), Volunteers. Data layer in `src/lib/adminData.ts`. Public Navbar/Footer are hidden on `/admin/*`. **Backend pending:** replace `adminAuth.ts`/`adminData.ts` internals with Supabase and guard routes server-side via `proxy.ts`. |
+
+---
+
+## 5. Segments & Editable Content System
+
+**Source of truth for segment facts:** the official info sheets in `/info/*.jpeg`. Do not invent rules, splits or venues beyond them — keep segment pages to specs, prizes, short "Key Facts", coordinator and a register button.
+
+### How content works (admin-editable)
+- **Model & defaults:** `src/lib/data.ts` (`SiteContent`, `Segment`, `DEFAULT_CONTENT`, helpers like `segmentFee`, `iupcFees`).
+- **Live values:** stored as JSON in the Google Sheet's hidden `_site_content` tab (Apps Script `setContent`/`getContent`), written by **Admin → Site Content** via `PUT /api/admin/content` and read on the server by `src/lib/content/store.ts` (`getSiteContent`, cached ~1 h with tag `site-content`). Input is sanitised by `src/lib/content/normalize.ts`. If nothing is saved yet, `DEFAULT_CONTENT` is used — after changing defaults in code, re-save from the admin editor (saved content overrides defaults).
+- **Reading content:** Server Components → `await getSiteContent()`. Client Components → `useContent()` from `src/components/ContentProvider.tsx` (provided in `layout.tsx`). Never hard-code fees, prizes, dates or segment lists in components.
+- **Publishing:** saving calls `revalidatePath('/', 'layout')`, so pages regenerate on next visit.
+- **Auth for writes:** set `ADMIN_API_KEY` in `.env.local` / Worker secrets; the editor asks for it. Without it, writes work only under `next dev`.
+- **Admin can edit:** fest details, dates/countdown, total prize pool, stats, contacts & socials, IUPC fees & active phase, every segment field (titles, nav label/visibility, category, accent, schedule, team size/min/max, fee, deadline, registration mode & status, payment number, prize pool & breakdown, key facts, coordinator), add/delete/reorder segments, timeline, marquee, shuttle timetable.
+- **Registration pages:** hand-built forms for `iupc`, `poster-presentation`, `pubg-mobile`, `efootball`; `fifa` and every other/new segment use `SegmentRegistrationForm` (via `/register/[slug]`), which respects mode (`online`/`onsite`/`none`) and status (`open`/`upcoming`/`closed`).
+
+**Naming rule:** never call it "National IUPC" — use only "IUPC" or "Inter-University Programming Contest". IUPC sponsor/judge are admin-editable (iupc.poweredBy = Phitron, iupc.judge = Toph).
+
+### Current segments (from info sheets)
+| Segment | Slug | Fee | Team | Prize Pool |
+| :--- | :--- | :--- | :--- | :--- |
+| IUPC (Flagship) | `iupc` | BDT 5,000 (no coach) / BDT 6,000 (with coach), after shortlisting | 3 (+1 coach optional) | BDT 1,49,000 — Champion 50,000 · 1st RU 30,000 · 2nd RU 20,000 · 3rd–10th 7,000 each |
+| Divisional Poster Presentation | `poster-presentation` | BDT 1,000 / team | Max 3 | BDT 10,000 — 5,000 · 3,000 · 2,000 · Topic TBA |
+| Divisional FIFA Tournament | `fifa` | BDT 500 / team | 5 members | BDT 15,000 |
+| E-Football Tournament | `efootball` | BDT 100 / person | Individual | BDT 15,000 |
+| FIFA Open Challenge (new) | `fifa-open-challenge` | BDT 250 / person, on-site | Individual | BDT 5,000 · top 16 compete at venue |
+| Festival Arena (was Outdoor Games) | `festival-arena` | TBA | Open | Activities TBA |
+| PUBG Mobile (not in info sheets — confirm with committee) | `pubg-mobile` | BDT 400 / squad | 4 (+1 sub) | BDT 35,000 |
+
+`/register/outdoor-games` and `/events/outdoor-games` redirect to Festival Arena.
+
+---
+
+## 6. Key Components Guide
+
+All reusable UI components reside in `src/components/`:
+
+- **`Navbar.tsx`:** Sticky glassmorphism header (`h-[72px]`). Includes brand identity with 2027 badge, horizontal capsule links, dark/light theme toggle, and slide-over "Others Menu" drawer.
+- **`HeroSection.tsx`:** Surma dusk glowing gradient backdrop, typewriter tagline, live countdown timer to Jan 29, 2027, free-floating logo, and primary CTA to `/register`.
+- **`MarqueeTicker.tsx`:** Infinite scrolling banner with glowing separator dots displaying prize pools, dates, and live status.
+- **`StatsSection.tsx`:** Stat tiles (total prize pool, universities, segment count, participants) — all from content.
+- **`FlagshipSpotlight.tsx`:** High-impact showcase card dedicated exclusively to the National IUPC.
+- **`SegmentsGrid.tsx` & `FeaturedArenas.tsx`:** Filterable segment showcase with category pills and direct links to details/registration.
+- **`TimelineSection.tsx`:** Compact circuit-style timeline with glowing central bus line connecting stages 01 through 08.
+- **`PreviousEventsSection.tsx`:** 3D Coverflow auto-slider showcasing hallmark memories from past LUCC events. Supports infinite circular loop (12-item dual clone), live mouse drag and touch swipe tracking, and click-to-view lightbox modal.
+- **`SponsorsSection.tsx`:** Partner tier grid (Title Sponsor, Gold, Tech Partner Toph, Club Partner LUCC).
+- **`VenueSection.tsx`:** Interactive Google Map embed of Leading University campus, transportation summary, and FAQ accordion.
+- **`Footer.tsx`:** Quick sitemap, social media links, university address, and "Built by LU CSE Tech Team" badge.
+- **`ThemeToggle.tsx` & `ThemeProvider.tsx`:** Handles system/dark/light mode persistence via `localStorage` and `data-theme` attribute on `<html>`.
+
+---
+
+## 7. Registration & Verification Workflow
+
+### 0. Storage: Google Sheets (current backend)
+- All forms call `submitRegistration()` (`src/lib/registration.ts`) → `POST /api/register` → Apps Script Web App (`google-apps-script/Code.gs`) → one sheet tab per segment slug. Server decides `Status` (IUPC `Pre-Registered`, paid `Payment Pending`, else `Registered`); duplicate Team Name + Institution per segment is refused; honeypot + basic rate limit.
+- Public team lists: `<RegisteredTeams segment>` → `GET /api/teams` → only Team ID / Team Name / Institution / Status / Submitted At (never phone/email). Cached 60 s, tag-revalidated on each new registration. Committee edits the **Status** column in the sheet.
+- Env: `GOOGLE_SHEETS_WEBAPP_URL`, `GOOGLE_SHEETS_SECRET` (see `.env.example`, setup in `google-apps-script/README.md`). Unconfigured: dev accepts but does not store; production refuses.
+- **IUPC pre-registration** (`/register/iupc`, `src/components/iupc/IupcPreRegForm.tsx`) is a 6-step form: 1 Guidelines (admin-editable `iupc.guidelines`) · 2 University & Team · 3 Coach (with/without; name, designation, optional profile link) · 4–6 Member 1–3 (full name, WhatsApp, email, T-shirt, Codeforces handle). Draft auto-saves to localStorage.
+
+### 1. Two-Phase National IUPC State Machine
+Unlike casual segments, national IUPC registrations must go through a four-stage qualification lifecycle:
+1. **`prereg` (Pre-Registered):** Team submits university, coach, and member details. No payment required yet.
+2. **`shortlist` (Slot Allocated):** Executive committee reviews university quotas and publishes the shortlisted teams.
+3. **`payment_pending`:** Shortlisted teams receive payment instructions to confirm their slot by paying `BDT 5,000` (without coach) or `BDT 6,000` (with coach).
+4. **`confirmed`:** Payment transaction ID (bKash/Nagad) verified by committee. Slot is locked; digital admit card generated.
+
+### 2. Instant Segments (Poster, E-Sports, Outdoor)
+Participants submit member/squad details, make payment via bKash/Nagad merchant or personal numbers, enter the Transaction ID (TrxID) and sender number, and immediately receive their confirmed Team ID.
+
+### 3. QR Digital Pass & Check-In System (`/dashboard`)
+- Each team receives a cryptographically verifiable QR pass on `/dashboard?teamId=<ID>`.
+- Registration desk volunteers scan the QR code to:
+  1. Verify identity and admit team to the campus.
+  2. Mark T-shirt distribution as collected.
+  3. Mark food/lunch packet as claimed.
+- Includes a clean `@media print` print view for physical admit card printing.
+
+---
+
+## 8. Backend & Database Roadmap (Supabase Integration)
+
+When implementing the full production backend, use **Supabase (PostgreSQL)** following this architecture:
+
+### 1. Database Schema
+```sql
+-- 1. Teams Table
+CREATE TABLE teams (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  team_id VARCHAR(32) UNIQUE NOT NULL, -- e.g. LU27-IUPC-4821
+  segment_slug VARCHAR(64) NOT NULL,
+  team_name VARCHAR(128) NOT NULL,
+  institution VARCHAR(255) NOT NULL,
+  status VARCHAR(32) DEFAULT 'prereg', -- prereg, shortlist, payment_pending, confirmed, rejected
+  coach_name VARCHAR(128),
+  coach_email VARCHAR(128),
+  coach_phone VARCHAR(32),
+  leader_name VARCHAR(128) NOT NULL,
+  leader_email VARCHAR(128) NOT NULL,
+  leader_phone VARCHAR(32) NOT NULL,
+  payment_method VARCHAR(32), -- bkash, nagad
+  payment_trx_id VARCHAR(64),
+  payment_sender VARCHAR(32),
+  payment_slip_url TEXT,
+  hall_room VARCHAR(64),
+  checked_in BOOLEAN DEFAULT FALSE,
+  tshirt_issued BOOLEAN DEFAULT FALSE,
+  food_issued BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 2. Team Members Table
+CREATE TABLE team_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
+  full_name VARCHAR(128) NOT NULL,
+  student_id VARCHAR(64) NOT NULL,
+  email VARCHAR(128),
+  phone VARCHAR(32),
+  tshirt_size VARCHAR(8) NOT NULL, -- S, M, L, XL, XXL
+  cf_handle VARCHAR(64),
+  vjudge_handle VARCHAR(64),
+  ign VARCHAR(64), -- For E-Sports
+  role VARCHAR(32) DEFAULT 'member'
+);
+
+-- 3. Volunteers & Campus Ambassadors
+CREATE TABLE volunteers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  applicant_type VARCHAR(32) NOT NULL, -- 'lu_volunteer' or 'campus_ambassador'
+  full_name VARCHAR(128) NOT NULL,
+  student_id VARCHAR(64),
+  institution VARCHAR(255) NOT NULL,
+  department VARCHAR(128),
+  batch_or_semester VARCHAR(64),
+  email VARCHAR(128) NOT NULL,
+  phone VARCHAR(32) NOT NULL,
+  committee_preference VARCHAR(64),
+  past_experience TEXT,
+  status VARCHAR(32) DEFAULT 'pending'
+);
+```
+
+### 2. Next Backend Milestones
+1. Connect `@supabase/supabase-js` and configure environment variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+2. Implement server actions or API route handlers in `src/app/api/register/route.ts` for form submission.
+3. Configure Supabase Storage bucket `payment-receipts` for screenshot uploads.
+4. Build the Volunteer Scanner view (`/admin/scanner`) using a lightweight browser camera QR reader (`html5-qrcode`).
+5. Connect DOMjudge public API or live scoreboard iframe during Day 2 contest hours.
+
+---
+
+## 9. Developer Commands & Environment Standards
+
+- **Start Dev Server:** `npm run dev` (runs on `http://localhost:3000`)
+- **Typecheck Code:** `npx tsc --noEmit`
+- **Lint Codebase:** `npm run lint`
+- **Build Production:** `npm run build`
+- **Hosting: Cloudflare Workers** via OpenNext (`@opennextjs/cloudflare`, config in `open-next.config.ts` + `wrangler.jsonc`). Live: `https://lu-cse-fest.contactwith-swadheen.workers.dev`.
+  - Deploy: `npm run deploy` (needs `npx wrangler login`). Local Workers preview: `npm run preview` (reads `.dev.vars`).
+  - Cache: KV `NEXT_INC_CACHE_KV` (incremental cache) + D1 `NEXT_TAG_CACHE_D1` (tag cache) + memory queue — all free-plan, no R2.
+  - Secrets on the Worker (set via `npx wrangler secret put` / `secret bulk`): `GOOGLE_SHEETS_WEBAPP_URL`, `GOOGLE_SHEETS_SECRET`, `ADMIN_API_KEY`.
+  - No writable disk on Workers: never use `node:fs` for runtime data. Site content lives in the Google Sheet (`_site_content` tab); images are served unoptimized (`images.unoptimized`).
+- **Git Policy:** Local git commits are permitted. **DO NOT push to remote repositories (`git push`) unless explicitly instructed by the user.**
+- **Code Cleanliness:** Always ensure responsive design (tested across mobile 375px, tablet 768px, desktop 1280px+), full dark/light theme support, and accessible ARIA attributes.

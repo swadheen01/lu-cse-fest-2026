@@ -32,7 +32,7 @@ const COMMITTEES = [
     name: 'Lab & System Support',
     icon: Cpu,
     color: '#10B981',
-    desc: 'Setup contest machines, network routing, DOMjudge terminals, power backups, and technical helpdesk.',
+    desc: 'Setup contest machines, network routing, contest terminals, power backups, and technical helpdesk.',
   },
   {
     name: 'Media & Documentation',
@@ -92,7 +92,7 @@ export default function VolunteerPage() {
   };
 
   return (
-    <div className="min-h-screen py-16 px-4" style={{ background: '#0D0F1A' }}>
+    <div className="min-h-screen pt-32 pb-16 px-4 bg-[#0D0F1A]">
       <div className="max-w-5xl mx-auto">
         {/* ── Page Hero ── */}
         <div className="text-center mb-12">

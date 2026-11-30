@@ -1,0 +1,101 @@
+// Server-only Google Sheets client (talks to the Apps Script Web App in google-apps-script/Code.gs).
+
+const WEBAPP_URL = process.env.GOOGLE_SHEETS_WEBAPP_URL;
+const SECRET = process.env.GOOGLE_SHEETS_SECRET;
+
+export const sheetsConfigured = () => !!WEBAPP_URL && !!SECRET;
+
+/** Cache tag for a segment's public team list (revalidated after each registration). */
+export const teamsTag = (segment: string) => `teams-${segment}`;
+
+export interface PublicTeam {
+  id: string;
+  teamName: string;
+  institution: string;
+  status: string;
+  submittedAt: string;
+}
+
+type AppendResult = { ok: true } | { ok: false; error: string };
+
+export async function appendRegistration(
+  segment: string,
+  row: Record<string, string>,
+  dedupe: string[] = ['Team Name', 'Institution'],
+): Promise<AppendResult> {
+  if (!WEBAPP_URL || !SECRET) return { ok: false, error: 'not_configured' };
+  // Apps Script answers POST with a 302 to the result; fetch follows it.
+  const res = await fetch(WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: SECRET, segment, row, dedupe }),
+    redirect: 'follow',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) return { ok: false, error: `sheets_http_${res.status}` };
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+  if (!data?.ok) return { ok: false, error: data?.error ?? 'sheets_error' };
+  return { ok: true };
+}
+
+export const CONTENT_TAG = 'site-content';
+
+/** Read the admin-edited site content JSON (null if never saved). */
+export async function getContentJson(opts: { fresh?: boolean } = {}): Promise<unknown | null> {
+  if (!WEBAPP_URL || !SECRET) return null;
+  const url = new URL(WEBAPP_URL);
+  url.searchParams.set('secret', SECRET);
+  url.searchParams.set('action', 'getContent');
+  const res = await fetch(url, {
+    redirect: 'follow',
+    signal: AbortSignal.timeout(15_000),
+    ...(opts.fresh ? { cache: 'no-store' as const } : { next: { revalidate: 3600, tags: [CONTENT_TAG] } }),
+  });
+  if (!res.ok) throw new Error(`sheets_http_${res.status}`);
+  const data = (await res.json()) as { ok: boolean; error?: string; content?: string | null };
+  if (!data.ok) throw new Error(data.error ?? 'sheets_error');
+  return data.content ? JSON.parse(data.content) : null;
+}
+
+/** Save the admin-edited site content JSON. */
+export async function setContentJson(content: unknown): Promise<void> {
+  if (!WEBAPP_URL || !SECRET) throw new Error('Google Sheets is not configured (GOOGLE_SHEETS_WEBAPP_URL / GOOGLE_SHEETS_SECRET).');
+  const res = await fetch(WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: SECRET, action: 'setContent', content: JSON.stringify(content) }),
+    redirect: 'follow',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`sheets_http_${res.status}`);
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+  if (!data?.ok) {
+    // An older Code.gs (without setContent) treats this as a malformed registration
+    if (data?.error === 'bad_request') throw new Error('Apps Script is out of date — paste the latest Code.gs and redeploy as a new version.');
+    throw new Error(data?.error ?? 'Unexpected response from Google Sheets.');
+  }
+}
+
+export async function listTeams(segment: string): Promise<PublicTeam[]> {
+  if (!WEBAPP_URL || !SECRET) return [];
+  const url = new URL(WEBAPP_URL);
+  url.searchParams.set('secret', SECRET);
+  url.searchParams.set('segment', segment);
+  const res = await fetch(url, {
+    redirect: 'follow',
+    next: { revalidate: 60, tags: [teamsTag(segment)] },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`sheets_http_${res.status}`);
+  const data = (await res.json()) as { ok: boolean; error?: string; teams?: Record<string, string>[] };
+  if (!data.ok) throw new Error(data.error ?? 'sheets_error');
+  return (data.teams ?? []).map((t) => ({
+    id: t['Team ID'] ?? '',
+    teamName: t['Team Name'] ?? '',
+    institution: t['Institution'] ?? '',
+    status: t['Status'] ?? '',
+    submittedAt: t['Submitted At'] ?? '',
+  }));
+}

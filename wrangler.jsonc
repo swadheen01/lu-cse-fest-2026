@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lu-cse-fest",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference used by OpenNext for background revalidation (must match "name")
+    { "binding": "WORKER_SELF_REFERENCE", "service": "lu-cse-fest" }
+  ],
+  "kv_namespaces": [
+    // Incremental cache (cached pages + fetch results)
+    { "binding": "NEXT_INC_CACHE_KV", "id": "ab476e6ceea54dc9853cf9e004b849e0" }
+  ],
+  "d1_databases": [
+    // Tag cache for revalidateTag / revalidatePath
+    { "binding": "NEXT_TAG_CACHE_D1", "database_name": "lu-cse-fest-tag-cache", "database_id": "2bfcbef9-dfa2-4898-8975-76211bfa8e14" }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (set with `npx wrangler secret put <NAME>`, never commit):
+  //   GOOGLE_SHEETS_WEBAPP_URL, GOOGLE_SHEETS_SECRET, ADMIN_API_KEY
+}

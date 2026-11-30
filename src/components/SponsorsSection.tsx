@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Mail, Sparkles, Handshake, ExternalLink } from 'lucide-react';
+import { getSiteContent } from '@/lib/content/store';
 
 const SPONSOR_TIERS = [
   {
@@ -10,17 +11,17 @@ const SPONSOR_TIERS = [
     color: '#F5A623',
   },
   {
-    tier: 'Powered By',
-    status: 'Available',
-    desc: 'Co-branding across digital streams, promotional reels, and contest problem setter acknowledgments.',
-    badge: '1 Slot Remaining',
+    tier: 'IUPC Powered By',
+    status: 'Phitron',
+    desc: 'Official "Powered by" partner of the IUPC.',
+    badge: 'Confirmed',
     color: '#38BDF8',
   },
   {
     tier: 'Technical & Platform Partner',
     partners: [
-      { name: 'Toph.co', role: 'Online Judge & Contest Hosting', icon: '💻' },
-      { name: 'BAPS', role: 'Judging Advisory & Review', icon: '🏆' },
+      { name: 'Toph', role: 'IUPC Online Judge', icon: '💻' },
+      { name: 'Phitron', role: 'IUPC Problem Setters', icon: '🏆' },
     ],
   },
   {
@@ -32,9 +33,12 @@ const SPONSOR_TIERS = [
   },
 ];
 
-export default function SponsorsSection() {
+export default async function SponsorsSection() {
+  const { iupc } = await getSiteContent();
+  const poweredBy = iupc.poweredBy || 'Your Brand';
+  const judge = iupc.judge || 'Online Judge';
   return (
-    <section className="relative py-24 px-4 overflow-hidden" style={{ background: '#111827' }}>
+    <section className="relative py-24 px-4 overflow-hidden bg-[#0B0D17]">
       {/* Background radial glow */}
       <div
         className="pointer-events-none absolute inset-0"
@@ -88,7 +92,7 @@ export default function SponsorsSection() {
                   Your Brand as Title Sponsor
                 </h3>
                 <p className="text-[#94A3B8] text-sm leading-relaxed mb-6">
-                  Position your brand at the summit of Sylhet's largest national tech festival with reach across 50+ universities, 1000+ student engineers, and 100k+ digital impressions.
+                  Position your brand at the summit of Sylhet&apos;s largest national tech festival with reach across 50+ universities, 1000+ student engineers, and 100k+ digital impressions.
                 </p>
               </div>
               <a
@@ -107,28 +111,28 @@ export default function SponsorsSection() {
               className="rounded-2xl p-8 border border-dashed border-[#38BDF8]/40 bg-[#0D0F1A]/80 flex flex-col justify-between relative overflow-hidden group hover:border-[#38BDF8] transition-all"
             >
               <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30">
-                Powered By
+                IUPC Powered By
               </div>
               <div>
                 <div className="w-12 h-12 rounded-xl bg-[#38BDF8]/10 border border-[#38BDF8]/30 flex items-center justify-center text-[#38BDF8] mb-6">
                   <Handshake size={24} />
                 </div>
                 <h3
-                  className="text-2xl font-bold text-white mb-2"
+                  className="text-3xl font-black text-white mb-2"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Powered By Partner
+                  {poweredBy}
                 </h3>
                 <p className="text-[#94A3B8] text-sm leading-relaxed mb-6">
-                  Co-sponsor key technical segments like the 24H Hackathon, CTF Cyber Security Arena, or the AI/DL Sprint. High visibility with technical talent.
+                  Official &ldquo;Powered by&rdquo; partner of the IUPC at LU CSE FEST 2027.
                 </p>
               </div>
-              <a
-                href="mailto:csefest@lu.ac.bd?subject=Powered%20By%20Sponsorship%20-%20LU%20CSE%20FEST%202027"
+              <Link
+                href="/iupc"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold border border-[#38BDF8]/40 text-[#38BDF8] hover:bg-[#38BDF8]/10 transition-all"
               >
-                <Mail size={16} /> Inquire Powered By Slot
-              </a>
+                IUPC <ExternalLink size={14} />
+              </Link>
             </div>
           </div>
 
@@ -142,13 +146,13 @@ export default function SponsorsSection() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
                   <span className="text-2xl mb-2">💻</span>
-                  <h4 className="text-white font-bold text-sm">Toph.co</h4>
-                  <p className="text-slate-400 text-xs mt-1">Judging Infrastructure</p>
+                  <h4 className="text-white font-bold text-sm">{judge}</h4>
+                  <p className="text-slate-400 text-xs mt-1">IUPC Online Judge</p>
                 </div>
                 <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
                   <span className="text-2xl mb-2">🏆</span>
-                  <h4 className="text-white font-bold text-sm">BAPS</h4>
-                  <p className="text-slate-400 text-xs mt-1">Problem Setter Advisory</p>
+                  <h4 className="text-white font-bold text-sm">{poweredBy}</h4>
+                  <p className="text-slate-400 text-xs mt-1">IUPC Problem Setters</p>
                 </div>
               </div>
             </div>

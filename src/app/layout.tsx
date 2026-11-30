@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { Syne, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, Outfit, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SplashScreen from "@/components/SplashScreen";
-import CustomCursor from "@/components/CustomCursor";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ContentProvider } from "@/components/ContentProvider";
+import Toaster from "@/components/Toaster";
+import { getSiteContent } from "@/lib/content/store";
 
-const syne = Syne({
+const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const outfit = Outfit({
   variable: "--font-body",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700", "800"],
@@ -29,40 +31,65 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: "LU CSE FEST 2027 | Leading University, Sylhet",
   description:
-    "LU CSE FEST 2027 — Sylhet's biggest inter-university tech carnival. IUPC, Hackathon, Robotics, CTF, AI/DL Sprint, ICT Olympiad, and more. Hosted by Leading University, Ragib Nagar, Sylhet.",
+    "LU CSE FEST 2027 — Sylhet's biggest inter-university tech carnival. IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027 at Leading University, Ragib Nagar, Sylhet.",
   keywords: [
     "LU CSE FEST",
     "Leading University",
     "IUPC",
-    "Hackathon",
-    "Robotics",
-    "CTF",
+    "Poster Presentation",
+    "E-Sports",
+    "PUBG Mobile",
     "Sylhet",
     "tech fest",
   ],
   authors: [{ name: "LU CSE Tech Team" }],
+  // Tab icons come from src/app/favicon.ico, icon.png and apple-icon.png
+  // (white-text logo so it stays visible on dark browser tabs).
   openGraph: {
     title: "LU CSE FEST 2027 | Leading University, Sylhet",
     description:
-      "Sylhet's grandest inter-university tech carnival — National IUPC, Divisional Poster Presentation, E-Sports & Outdoor Games. January 29–30, 2027.",
+      "Sylhet's grandest inter-university tech carnival — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
     url: "https://csefest.lu.ac.bd",
     siteName: "LU CSE FEST 2027",
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: "/logo-transparent.png",
+        width: 1008,
+        height: 672,
+        alt: "LU CSE FEST 2027 Official Logo",
+      },
+      {
+        url: "/icon.png",
+        width: 512,
+        height: 512,
+        alt: "LU CSE FEST 2027 Icon",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LU CSE FEST 2027 | Leading University, Sylhet",
+    description:
+      "Sylhet's grandest inter-university tech carnival — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
+    images: ["/logo-transparent.png"],
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const content = await getSiteContent();
   return (
     <html
       lang="en"
-      className={`${syne.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -76,11 +103,13 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col font-sans transition-colors duration-200">
         <ThemeProvider>
-          <CustomCursor />
-          <SplashScreen />
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <ContentProvider value={content}>
+            <SplashScreen />
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <Toaster />
+          </ContentProvider>
         </ThemeProvider>
       </body>
     </html>

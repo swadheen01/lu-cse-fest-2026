@@ -66,7 +66,7 @@ export default function VenueSection() {
                 <div className="p-4 rounded-2xl border border-slate-800 bg-[#111827]">
                   <p className="text-xs text-slate-400">From Ambarkhana</p>
                   <p className="text-white font-bold font-mono text-sm mt-0.5">~25–35 min</p>
-                  <p className="text-[11px] text-[#F5A623]">CNG ৳80–120</p>
+                  <p className="text-[11px] text-[#F5A623]">CNG BDT 80–120</p>
                 </div>
                 <div className="p-4 rounded-2xl border border-slate-800 bg-[#111827]">
                   <p className="text-xs text-slate-400">Railway Station</p>

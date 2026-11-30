@@ -3,15 +3,14 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, Sparkles, Code2, MapPin, Calendar, Flame } from 'lucide-react';
+import { ArrowRight, ChevronDown, MapPin, Calendar, Flame } from 'lucide-react';
+import { useContent } from './ContentProvider';
 
 const TAGLINES = [
-  'Where Sylhet Codes.',
-  'Sylhet’s Grandest Tech Carnival.',
-  'Innovate • Compete • Dominate.',
+  'Code. Compete. Celebrate at LU CSE Fest.',
+  'The Ultimate Battleground for Tech Minds.',
+  'Empowering Innovation, Algorithms & Esports.',
 ];
-
-const TARGET_DATE = new Date('2027-01-29T09:00:00+06:00');
 
 interface TimeLeft {
   days: number;
@@ -20,8 +19,8 @@ interface TimeLeft {
   seconds: number;
 }
 
-function getTimeLeft(): TimeLeft {
-  const diff = TARGET_DATE.getTime() - Date.now();
+function getTimeLeft(target: number): TimeLeft {
+  const diff = (Number.isFinite(target) ? target : 0) - Date.now();
   if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -35,8 +34,10 @@ function pad(n: number) {
 }
 
 export default function HeroSection() {
+  const { fest } = useContent();
+  const target = new Date(fest.festDateISO).getTime();
   const [taglineIndex, setTaglineIndex] = useState(0);
-  const [displayed, setDisplayed] = useState('Where Sylhet Codes.');
+  const [displayed, setDisplayed] = useState('Code. Compete. Celebrate at LU CSE Fest.');
   const [typing, setTyping] = useState(true);
 
   // Initialize with realistic countdown for SSR, hydrated dynamically on client
@@ -71,12 +72,12 @@ export default function HeroSection() {
 
   // Real-time countdown timer
   useEffect(() => {
-    setTimeLeft(getTimeLeft());
+    setTimeLeft(getTimeLeft(target));
     const interval = setInterval(() => {
-      setTimeLeft(getTimeLeft());
+      setTimeLeft(getTimeLeft(target));
     }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [target]);
 
   const countdownBlocks = [
     { label: 'Days', value: timeLeft.days },
@@ -108,7 +109,7 @@ export default function HeroSection() {
         <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full border border-[#F5A623]/35 bg-[#161D2E]/90 backdrop-blur-md mb-8 shadow-[0_0_25px_rgba(245,166,35,0.18)] hover:border-[#F5A623] transition-all">
           <span className="w-2.5 h-2.5 rounded-full bg-[#F5A623] animate-ping" />
           <span className="text-xs sm:text-sm font-mono font-bold tracking-wider text-slate-200 uppercase">
-            Department of CSE • Leading University, Sylhet
+            🎓 Leading University · Department of CSE · Sylhet
           </span>
         </div>
 
@@ -136,12 +137,23 @@ export default function HeroSection() {
         </div>
 
         {/* ── Main Fest Heading ── */}
-        <h1 className="text-5xl sm:text-7xl md:text-8xl font-black text-white tracking-tight leading-[1.05] mb-5 font-display">
+        <h1 className="text-5xl sm:text-7xl md:text-8xl font-black text-white tracking-tight leading-[1.05] mb-3 font-display">
           LU <span className="text-[#F5A623] text-glow-gold">CSE FEST</span>{' '}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F5A623] via-[#E8431A] to-[#38BDF8]">
             2027
           </span>
         </h1>
+
+        {/* ── Organiser Credit ── */}
+        <div className="flex flex-col items-center gap-1 mb-6">
+          <p className="text-xs sm:text-sm font-mono tracking-widest uppercase text-slate-400">
+            Organised by
+          </p>
+          <p className="text-sm sm:text-base font-semibold text-[#38BDF8] tracking-wide">
+            Leading University Computer Club
+            <span className="text-slate-500 font-normal"> (LUCC)</span>
+          </p>
+        </div>
 
         {/* ── Typewriter Tagline ── */}
         <div className="h-12 flex items-center justify-center mb-8">
@@ -154,13 +166,13 @@ export default function HeroSection() {
         {/* ── Event Details Strip ── */}
         <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs sm:text-sm font-mono text-slate-300 mb-12">
           <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#161D2E]/90 border border-slate-700/80 shadow-sm">
-            <Calendar size={16} className="text-[#F5A623]" /> January 29–30, 2027
+            <Calendar size={16} className="text-[#F5A623]" /> {fest.datesLabel}
           </span>
           <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#161D2E]/90 border border-slate-700/80 shadow-sm">
             <MapPin size={16} className="text-[#38BDF8]" /> Ragib Nagar, South Surma, Sylhet
           </span>
           <span className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#161D2E]/90 border border-slate-700/80 shadow-sm">
-            <Flame size={16} className="text-[#E8431A]" /> National Flagship IUPC
+            <Flame size={16} className="text-[#E8431A]" /> Flagship IUPC
           </span>
         </div>
 
@@ -185,14 +197,14 @@ export default function HeroSection() {
         {/* ── High-Impact Call-to-Action Buttons ── */}
         <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 w-full sm:w-auto">
           <Link
-            href="/register?segment=iupc"
+            href="/register"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-9 py-4 rounded-xl text-sm font-bold font-mono tracking-wider uppercase transition-all duration-300 shadow-[0_0_35px_rgba(245,166,35,0.4)] hover:shadow-[0_0_55px_rgba(245,166,35,0.7)] hover:scale-105"
             style={{
               background: 'linear-gradient(135deg, #F5A623 0%, #E8431A 100%)',
               color: '#0D0F1A',
             }}
           >
-            <span>Register for IUPC</span>
+            <span>Register for Segments</span>
             <ArrowRight size={18} className="stroke-[3]" />
           </Link>
 
