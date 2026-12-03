@@ -14,7 +14,7 @@ export default function MarqueeTicker() {
         <div className="animate-marquee flex items-center gap-10 whitespace-nowrap">
           {items.concat(items).map((item, idx) => (
             <div key={idx} className="flex items-center gap-10" aria-hidden={idx >= items.length}>
-              <span className="text-xs sm:text-sm font-mono font-semibold tracking-wider text-slate-300">{item}</span>
+              <span className="text-xs sm:text-sm font-mono font-semibold tracking-wider text-slate-300">{item.replace(/^\p{Extended_Pictographic}️?\s*/u, '')}</span>
               <span className="w-1 h-1 rounded-full bg-[#F5A623] shadow-[0_0_8px_#F5A623]" />
             </div>
           ))}

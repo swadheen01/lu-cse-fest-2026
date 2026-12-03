@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SplashScreen from "@/components/SplashScreen";
+import PointerParallax from "@/components/PointerParallax";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ContentProvider } from "@/components/ContentProvider";
 import Toaster from "@/components/Toaster";
@@ -105,6 +106,7 @@ export default async function RootLayout({
         <ThemeProvider>
           <ContentProvider value={content}>
             <SplashScreen />
+            <PointerParallax />
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />

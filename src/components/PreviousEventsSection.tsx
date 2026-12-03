@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Camera, Trophy, X, Play, Pause, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Camera, Trophy, X, Maximize2 } from 'lucide-react';
 
 interface PastEvent {
   id: string;
@@ -98,7 +98,6 @@ const wrapOffset = (i: number, pos: number) => {
 export default function PreviousEventsSection() {
   // ── Render state (changes only when the snapped card changes) ──
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
 
@@ -113,7 +112,7 @@ export default function PreviousEventsSection() {
   const spacing = useRef(300);
   const reducedMotion = useRef(false);
 
-  const autoplayOn = !paused && !hovering && lightbox === null;
+  const autoplayOn = !hovering && lightbox === null;
 
   // ── Layout: write transforms directly to the DOM for 60fps smoothness ──
   const layout = useCallback(() => {
@@ -285,9 +284,6 @@ export default function PreviousEventsSection() {
             Some Previous Events of <span className="text-[#F5A623]">LUCC</span>
           </h2>
           <div className="mx-auto mt-3 h-0.5 w-16 bg-gradient-to-r from-[#F5A623] to-[#E8431A] rounded-full" />
-          <p className="mt-3 text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
-            Drag, swipe or use arrow keys to glide through the reel. Tap the centre photo to open it.
-          </p>
         </div>
 
         {/* ── 3D Curved Reel ── */}
@@ -384,56 +380,6 @@ export default function PreviousEventsSection() {
           >
             <ChevronRight size={22} />
           </button>
-        </div>
-
-        {/* ── Filmstrip + Progress ── */}
-        <div className="mt-6 sm:mt-8 flex flex-col items-center gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar max-w-full px-1 py-1">
-            {PAST_EVENTS.map((evt, idx) => {
-              const sel = idx === active;
-              return (
-                <button
-                  key={evt.id}
-                  onClick={() => goTo(idx)}
-                  aria-label={`Show ${evt.title}`}
-                  aria-current={sel}
-                  className={`relative shrink-0 rounded-xl overflow-hidden transition-all duration-500 ${
-                    sel ? 'w-20 sm:w-24 h-12 sm:h-14 opacity-100' : 'w-12 sm:w-14 h-12 sm:h-14 opacity-45 hover:opacity-80'
-                  }`}
-                  style={{ boxShadow: sel ? `0 0 0 2px ${evt.categoryColor}, 0 0 18px ${evt.categoryColor}66` : 'none' }}
-                >
-                  <Image src={evt.image} alt="" fill className="object-cover" sizes="96px" />
-                  {sel && (
-                    <span className="absolute left-0 bottom-0 h-[3px] w-full bg-black/40">
-                      <span
-                        key={`${active}-${autoplayOn}`}
-                        className="pe-progress block h-full"
-                        style={{
-                          background: evt.categoryColor,
-                          animationDuration: `${AUTOPLAY_MS}ms`,
-                          animationPlayState: autoplayOn ? 'running' : 'paused',
-                        }}
-                      />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-3 text-xs font-mono text-slate-400">
-            <button
-              onClick={() => setPaused((p) => !p)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#161D2E]/80 border border-slate-700 hover:border-[#F5A623] text-slate-300 transition-colors"
-              aria-label={paused ? 'Resume autoplay' : 'Pause autoplay'}
-            >
-              {paused ? <Play size={11} /> : <Pause size={11} className="text-[#F5A623]" />}
-              {paused ? 'Paused' : 'Auto-gliding'}
-            </button>
-            <span aria-live="polite" className="text-slate-500">
-              {String(active + 1).padStart(2, '0')} / {String(N).padStart(2, '0')} · {current.title}
-            </span>
-          </div>
         </div>
       </div>
 

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   blankSegment,
+  photoSrc,
   slugify,
   segmentHref,
   type Segment,
@@ -30,12 +31,13 @@ import {
 const LOCKED_SLUGS = new Set(['iupc', 'poster-presentation', 'pubg-mobile', 'fifa', 'efootball']);
 const KEY_STORAGE = 'lu-admin-api-key';
 
-type Section = 'fest' | 'segments' | 'timeline' | 'marquee' | 'shuttle';
+type Section = 'fest' | 'segments' | 'timeline' | 'marquee' | 'committee' | 'shuttle';
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'fest', label: 'Fest & IUPC' },
   { id: 'segments', label: 'Segments' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'marquee', label: 'Marquee' },
+  { id: 'committee', label: 'LUCC Committee' },
   { id: 'shuttle', label: 'Shuttle' },
 ];
 
@@ -290,6 +292,17 @@ export default function ContentEditor() {
               <Field label="Instagram URL" className="sm:col-span-2"><Text value={draft.fest.socials.instagram} onChange={(v) => update((d) => { d.fest.socials.instagram = v; })} /></Field>
             </div>
           </Card>
+
+          <Card title="About LUCC (About page)">
+            <Field label="About text" hint="Shown on the About page. Leave a blank line between paragraphs.">
+              <textarea
+                rows={6}
+                value={draft.fest.aboutLucc}
+                onChange={(e) => { const v = e.target.value; update((d) => { d.fest.aboutLucc = v; }); }}
+                className={`${inputCls} leading-relaxed`}
+              />
+            </Field>
+          </Card>
         </div>
       )}
 
@@ -306,7 +319,7 @@ export default function ContentEditor() {
                 <span className="text-lg">{s.emoji}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold text-white truncate">{s.shortTitle || s.title}</span>
-                  <span className="block text-[10px] font-mono text-slate-500 truncate">/{s.slug}</span>
+                  <span className="block text-[10px] font-mono text-slate-500 truncate">/{s.slug} · <span className={s.registrationStatus === 'open' ? 'text-emerald-400' : s.registrationStatus === 'closed' ? 'text-slate-400' : 'text-[#F5A623]'}>{s.registrationStatus === 'open' ? 'Open' : s.registrationStatus === 'closed' ? 'Closed' : 'Coming soon'}</span></span>
                 </span>
                 <button type="button" aria-label="Move up" className={iconBtn} disabled={i === 0} onClick={(e) => { e.stopPropagation(); update((d) => { d.segments = move(d.segments, i, i - 1); }); setSelected(i - 1); }}>
                   <ArrowUp size={12} />
@@ -356,7 +369,7 @@ export default function ContentEditor() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">The last two items are styled as Day 1 and Day 2 (Grand Finale).</p>
+          <p className="mt-3 text-[11px] text-slate-500">Write dates like “Jan 15, 2027” so the timeline shows the day and month. The last two items are styled as Day 1 and Day 2 (Finale).</p>
         </Card>
       )}
 
@@ -366,7 +379,7 @@ export default function ContentEditor() {
           <div className="space-y-2">
             {draft.marquee.map((m, i) => (
               <div key={i} className="flex items-center gap-2">
-                <Text value={m} onChange={(v) => update((d) => { d.marquee[i] = v; })} placeholder="🏆 Announcement text" />
+                <Text value={m} onChange={(v) => update((d) => { d.marquee[i] = v; })} placeholder="Announcement text" />
                 <RowActions i={i} len={draft.marquee.length} onMove={(to) => update((d) => { d.marquee = move(d.marquee, i, to); })} onRemove={() => update((d) => { d.marquee.splice(i, 1); })} />
               </div>
             ))}
@@ -374,8 +387,40 @@ export default function ContentEditor() {
         </Card>
       )}
 
-      {/* ── Shuttle ── */}
-      {section === 'shuttle' && (
+      {/* ── LUCC Executive Committee (About page) ── */}
+      {section === 'committee' && (
+        <Card title="LUCC Executive Committee" actions={<AddBtn onClick={() => update((d) => { d.committee.members.push({ name: '', role: '', details: '', photo: '', link: '' }); })} />}>
+          <Field label="Section title" hint="e.g. Executive Committee 2026–27">
+            <Text value={draft.committee.title} onChange={(v) => update((d) => { d.committee.title = v; })} />
+          </Field>
+          <div className="mt-4 space-y-2.5">
+            {draft.committee.members.length === 0 && (
+              <p className="text-xs text-slate-500">No members yet — the About page shows “Committee will be announced soon”. Click Add.</p>
+            )}
+            {draft.committee.members.map((m, i) => (
+              <div key={i} className="grid grid-cols-1 md:grid-cols-[56px_1fr_1fr_auto] gap-2 items-start p-3 rounded-xl border border-slate-800 bg-[#0D0F1A]/50">
+                <div className="w-14 h-14 rounded-full overflow-hidden border border-slate-700 bg-[#111827] flex items-center justify-center text-[10px] font-mono text-slate-500">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {m.photo ? <img src={photoSrc(m.photo)} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" /> : 'Photo'}
+                </div>
+                <div className="space-y-2">
+                  <Text value={m.name} placeholder="Full name" onChange={(v) => update((d) => { d.committee.members[i].name = v; })} />
+                  <Text value={m.role} placeholder="Role (e.g. President)" onChange={(v) => update((d) => { d.committee.members[i].role = v; })} />
+                  <Text value={m.details} placeholder="Details (e.g. CSE, 52nd batch) — optional" onChange={(v) => update((d) => { d.committee.members[i].details = v; })} />
+                </div>
+                <div className="space-y-2">
+                  <Text value={m.photo} placeholder="Photo URL (https://… or Google Drive share link)" onChange={(v) => update((d) => { d.committee.members[i].photo = v; })} />
+                  <Text value={m.link} placeholder="Profile link (Facebook / LinkedIn) — optional" onChange={(v) => update((d) => { d.committee.members[i].link = v; })} />
+                </div>
+                <RowActions i={i} len={draft.committee.members.length} onMove={(to) => update((d) => { d.committee.members = move(d.committee.members, i, to); })} onRemove={() => update((d) => { d.committee.members.splice(i, 1); })} />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-slate-500">Photos: paste a direct image link, or a Google Drive link shared as “Anyone with the link”. Square photos look best. Order here = order on the page.</p>
+        </Card>
+      )}
+
+      {/* ── Shuttle ── */}      {section === 'shuttle' && (
         <Card title="Shuttle Timetable" actions={<AddBtn onClick={() => update((d) => { d.shuttle.push({ from: '', time: '', note: '' }); })} />}>
           <div className="space-y-2">
             {draft.shuttle.map((s, i) => (
@@ -427,10 +472,30 @@ function SegmentForm({
 }) {
   const locked = LOCKED_SLUGS.has(seg.slug);
   const set = <K extends keyof Segment>(k: K, v: Segment[K]) => onChange((s) => { s[k] = v; });
+  const isOpen = seg.registrationStatus === 'open';
+  const statusLabel = isOpen ? 'Open' : seg.registrationStatus === 'closed' ? 'Closed' : 'Coming soon';
 
   return (
     <div className="space-y-5">
-      <Card
+      {/* ── Registration switch (one click) ── */}
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl border ${isOpen ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-[#F5A623]/35 bg-[#F5A623]/[0.06]'}`}>
+        <div className="flex-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Registration</p>
+          <p className="mt-0.5 text-sm text-white">
+            <span className={`font-bold ${isOpen ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{statusLabel}</span>
+            {seg.slug === 'iupc' && <span className="text-slate-400"> · IUPC phase (Pre-registration / Registration) is set in Fest &amp; IUPC</span>}
+            {!isOpen && <span className="text-slate-400"> · Visitors see “Coming soon”, the form is hidden.</span>}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange((s) => { s.registrationStatus = isOpen ? 'upcoming' : 'open'; if (!isOpen && s.registrationMode === 'none') s.registrationMode = 'online'; })}
+          className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider ${isOpen ? 'border border-slate-600 text-slate-200 hover:border-[#F5A623]' : 'bg-emerald-500 text-[#04130D] hover:bg-emerald-400'}`}
+        >
+          {isOpen ? 'Set to Coming soon' : 'Start registration'}
+        </button>
+      </div>
+      <p className="-mt-3 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>      <Card
         title="Identity"
         actions={
           <div className="flex items-center gap-2">

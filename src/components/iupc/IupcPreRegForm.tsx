@@ -1,4 +1,5 @@
 'use client';
+import UniversityInput from '@/components/UniversityInput';
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -237,8 +238,8 @@ export default function IupcPreRegForm() {
           <div className="lux-card rounded-[28px] p-10 text-center">
             <Lock size={36} className="mx-auto text-slate-400 mb-4" />
             <h2 className="text-2xl font-black text-white font-display">Pre-registration is closed</h2>
-            <p className="mt-2 text-sm text-slate-400">Follow the IUPC hub for the shortlist and next steps.</p>
-            <Link href="/iupc" className="mt-6 inline-flex btn-ghost px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Hub →</Link>
+            <p className="mt-2 text-sm text-slate-400">Follow the IUPC page for the shortlist and next steps.</p>
+            <Link href="/iupc" className="mt-6 inline-flex btn-ghost px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details →</Link>
           </div>
         ) : doneId ? (
           <div className="lux-card rounded-[28px] p-8 sm:p-12 text-center" style={{ ['--lux-accent' as string]: '#10B981' }}>
@@ -258,7 +259,7 @@ export default function IupcPreRegForm() {
             <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
               <Link href={`/dashboard?teamId=${doneId}`} className="btn-lux px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">Team Dashboard →</Link>
               <Link href={iupc?.showTeams ? '/iupc#teams' : '/iupc'} className="btn-ghost px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">
-                {iupc?.showTeams ? 'Registered Teams' : 'IUPC Hub'}
+                {iupc?.showTeams ? 'Registered Teams' : 'IUPC Details'}
               </Link>
             </div>
           </div>
@@ -331,7 +332,7 @@ export default function IupcPreRegForm() {
                 <div className="space-y-5">
                   <h2 className="text-xl sm:text-2xl font-black text-white font-display">University &amp; Team</h2>
                   <Field id="uni" label="University Name *">
-                    <input id="uni" required maxLength={160} autoComplete="organization" value={draft.university} onChange={(e) => setDraft((d) => ({ ...d, university: e.target.value }))} placeholder="e.g. Leading University" className={inputCls} />
+                    <UniversityInput id="uni" required maxLength={160} value={draft.university} onChange={(v) => setDraft((d) => ({ ...d, university: v }))} className={inputCls} />
                   </Field>
                   <Field id="team" label="Team Name *" hint="Shown publicly in the registered team list.">
                     <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => setDraft((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />

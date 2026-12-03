@@ -1,4 +1,6 @@
 'use client';
+import { RegistrationGate } from '@/components/SegmentRegistrationForm';
+import UniversityInput from '@/components/UniversityInput';
 
 import { useState } from 'react';
 import { useContent } from '@/components/ContentProvider';
@@ -26,7 +28,7 @@ interface Member {
   tshirt: string;
 }
 
-export default function PosterPresentationRegistrationPage() {
+function PosterPresentationRegistrationPageForm() {
   const seg = getSegment(useContent(), 'poster-presentation');
   const FEE = seg?.entryFee ?? 'BDT 300 / team';
   const PAY_NO = seg?.paymentNumber || '01700-000002';
@@ -101,7 +103,7 @@ export default function PosterPresentationRegistrationPage() {
         {/* ── Segment Header Banner ── */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#38BDF8]/40 bg-[#161D2E] text-[#38BDF8] text-xs font-mono font-bold uppercase tracking-wider mb-4 shadow-sm">
-            <span>📊</span> Divisional Level Academic &amp; Research Arena
+            Divisional Level Academic &amp; Research Arena
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-[var(--text-primary)] font-display tracking-tight mb-3">
@@ -328,12 +330,12 @@ export default function PosterPresentationRegistrationPage() {
                       </div>
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">Institution *</label>
-                        <input
-                          type="text"
+                        <UniversityInput
+                          id={`poster-inst-${idx}`}
                           required
-                          placeholder="e.g. Leading University"
+                          placeholder="Start typing, e.g. Leading University / MC College"
                           value={m.institution}
-                          onChange={(e) => handleMemberChange(idx, 'institution', e.target.value)}
+                          onChange={(v) => handleMemberChange(idx, 'institution', v)}
                           className="w-full px-3.5 py-2 rounded-lg dark:bg-[#161D2E] bg-white border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-xs focus:outline-none focus:border-[#38BDF8]"
                         />
                       </div>
@@ -470,5 +472,13 @@ export default function PosterPresentationRegistrationPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PosterPresentationRegistrationPage() {
+  return (
+    <RegistrationGate slug="poster-presentation">
+      <PosterPresentationRegistrationPageForm />
+    </RegistrationGate>
   );
 }

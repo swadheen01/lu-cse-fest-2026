@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>LU CSE FEST 2027 — IUPC Rules and Regulations</title>
+<style>
+  @page { size: A4; margin: 30mm 20mm 20mm 20mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', 'Calibri', Arial, sans-serif; font-size: 10.6pt; line-height: 1.5; color: #1c2333; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* ── Cover ── */
+  .cover { width: 210mm; height: 296.5mm; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .cover .band { position: absolute; left: 0; right: 0; top: 0; height: 7mm; background: linear-gradient(90deg, #38BDF8, #1E4BAE 40%, #F5A623 75%, #E8431A); }
+  .cover .band.bottom { top: auto; bottom: 0; height: 4mm; }
+  .cover .top { margin-top: 34mm; }
+  .cover .fest-logo { width: 92mm; }
+  .cover .rule { width: 150mm; height: 1px; background: #c9cfdb; margin: 14mm auto 0; }
+  .cover .titles { margin-top: 26mm; }
+  .cover .kicker { font-size: 11pt; letter-spacing: 0.32em; text-transform: uppercase; color: #6b7385; font-weight: 600; }
+  .cover h1 { margin: 5mm 0 0; font-size: 27pt; line-height: 1.22; color: #0f1a33; font-weight: 800; }
+  .cover h1 .abbr { display: block; font-size: 20pt; color: #1E4BAE; margin-top: 2mm; }
+  .cover h2 { margin: 18mm 0 0; font-size: 22pt; letter-spacing: 0.02em; color: #1E4BAE; font-weight: 800; }
+  .cover .gold { width: 26mm; height: 1.4mm; border-radius: 1mm; background: linear-gradient(90deg, #F5A623, #E8431A); margin: 6mm auto 0; }
+  .cover .partners { position: absolute; bottom: 30mm; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 12mm; }
+  .cover .partner { display: flex; flex-direction: column; align-items: center; gap: 2.5mm; }
+  .cover .partner small { font-size: 8pt; letter-spacing: 0.28em; text-transform: uppercase; color: #7a8295; font-weight: 600; }
+  .cover .partner img { height: 11mm; }
+  .cover .partner .toph { font-size: 20pt; font-weight: 800; color: #0f1a33; letter-spacing: 0.01em; line-height: 11mm; }
+  .cover .vsep { width: 1px; height: 18mm; background: #d5dae4; }
+  .cover .meta { position: absolute; bottom: 14mm; left: 0; right: 0; font-size: 9pt; color: #5d6578; }
+
+  /* ── Body ── */
+  h3 { font-size: 15pt; font-weight: 600; color: #1E4BAE; margin: 7mm 0 3mm; padding-bottom: 1.6mm; border-bottom: 1px solid #b8c0d0; page-break-after: avoid; }
+  h3:first-child { margin-top: 0; }
+  h3 .l { color: #E8431A; margin-right: 1.5mm; }
+  p { margin: 0 0 2.6mm; }
+  .r { margin: 0 0 3.2mm; page-break-inside: avoid; }
+  .r b.n { display: inline-block; min-width: 9mm; color: #0f1a33; }
+  .r p { margin: 1.2mm 0 0; }
+  ul { margin: 1.6mm 0 0 0; padding-left: 7mm; }
+  li { margin: 0.6mm 0; }
+  strong { color: #0f1a33; }
+  .lead { color: #4a5263; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; page-break-inside: avoid; font-size: 10pt; }
+  th, td { border: 1px solid #b9c1d1; padding: 2.2mm 3mm; text-align: center; }
+  th { background: #eef2fa; color: #0f1a33; font-weight: 700; }
+  table.kv td:first-child { width: 38%; text-align: left; font-weight: 600; color: #0f1a33; background: #f7f9fd; }
+  table.kv td:last-child { text-align: left; }
+  table.prize td:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+  table.prize tr.top td { background: #fff6e6; }
+  .label { font-weight: 700; color: #0f1a33; margin: 4mm 0 1mm; page-break-after: avoid; }
+  .note { margin-top: 5mm; padding: 3mm 4mm; border-left: 1.2mm solid #F5A623; background: #fffaf0; font-size: 9.6pt; color: #4a5263; page-break-inside: avoid; }
+  .section { page-break-inside: auto; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- COVER-START -->
+<div class="cover">
+  <div class="band"></div>
+  <div class="top"><img class="fest-logo" src="{{FEST_LOGO}}" alt="LU CSE FEST 2027" /></div>
+  <div class="rule"></div>
+  <div class="titles">
+    <div class="kicker">LU CSE FEST 2027</div>
+    <h1>Inter-University Programming Contest<span class="abbr">(IUPC) 2027</span></h1>
+    <h2>CONTEST RULES AND REGULATIONS</h2>
+    <div class="gold"></div>
+  </div>
+  <div class="partners">
+    <div class="partner"><small>Organised by</small><img src="{{LUCC}}" alt="LUCC" /></div>
+    <div class="vsep"></div>
+    <div class="partner"><small>Powered by</small><img src="{{PHITRON}}" alt="Phitron" /></div>
+    <div class="vsep"></div>
+    <div class="partner"><small>Judged on</small><span class="toph">Toph</span></div>
+  </div>
+  <div class="meta">Department of Computer Science &amp; Engineering, Leading University, Ragib Nagar, Sylhet</div>
+  <div class="band bottom"></div>
+</div>
+<!-- COVER-END -->
+
+<!-- ═══════════════════════ AT A GLANCE ═══════════════════════ -->
+<h3>Contest at a Glance</h3>
+<table class="kv">
+  <tr><td>Contest</td><td>Inter-University Programming Contest (IUPC), LU CSE FEST 2027</td></tr>
+  <tr><td>Organizer</td><td>Leading University Computer Club (LUCC)</td></tr>
+  <tr><td>Host</td><td>Department of Computer Science &amp; Engineering, Leading University</td></tr>
+  <tr><td>Venue</td><td>CS Lab Complex, Leading University, Ragib Nagar, South Surma, Sylhet</td></tr>
+  <tr><td>Powered by</td><td>Phitron (problem setters)</td></tr>
+  <tr><td>Online Judge</td><td>Toph</td></tr>
+  <tr><td>Mock Contest</td><td>January 29, 2027 (Day 1)</td></tr>
+  <tr><td>Main Contest</td><td>January 30, 2027 (Day 2), 9:00 AM – 2:00 PM (5 hours)</td></tr>
+  <tr><td>Team</td><td>3 contestants from the same institution, plus 1 faculty coach (optional)</td></tr>
+  <tr><td>Entry Fee</td><td>BDT 5,000 (without coach) / BDT 6,000 (with coach), paid only after shortlisting</td></tr>
+  <tr><td>Total Prize Pool</td><td>BDT 1,49,000</td></tr>
+</table>
+
+<!-- ═══════════════════════ A ═══════════════════════ -->
+<h3><span class="l">A.</span>Team Eligibility &amp; General Requirements</h3>
+<div class="r"><b class="n">A1.</b>Each team must consist of exactly <strong>3 eligible students from the same institution</strong>. All members must be enrolled university students, either undergraduates or postgraduates.
+  <p>A team may register <strong>one coach (optional)</strong>, who must be a faculty member of the same institution. The same faculty member may coach multiple teams, but a student may be a member of at most one team. Whether a team registers with or without a coach determines its entry fee (see B3).</p></div>
+<div class="r"><b class="n">A2.</b>All contestants are required to carry proof of student status, such as a valid student identification card, on both the Mock Contest and Main Contest days. Coaches may also be requested to carry their ID cards for verification purposes.</div>
+<div class="r"><b class="n">A3.</b>Coaches, guests, and non-contestants are not allowed inside the contest arena during the contest unless explicitly permitted by the organizers.</div>
+
+<!-- ═══════════════════════ B ═══════════════════════ -->
+<h3><span class="l">B.</span>Registration, Shortlisting &amp; Payment</h3>
+<div class="r"><b class="n">B1.</b>Registration happens in two phases. <strong>Phase 1 — Pre-Registration</strong> is free and is done online through the official LU CSE FEST website. The pre-registration deadline is <strong>January 15, 2027</strong>.</div>
+<div class="r"><b class="n">B2.</b>After pre-registration closes, the organizing committee reviews the teams and allocates slots according to university quotas. The <strong>shortlist will be published on January 18, 2027</strong>. The committee's shortlisting decision is final.</div>
+<div class="r"><b class="n">B3.</b><strong>Phase 2 — Registration:</strong> shortlisted teams confirm their slot by paying the entry fee by <strong>January 22, 2027</strong>:
+  <ul>
+    <li>Team without coach: <strong>BDT 5,000</strong></li>
+    <li>Team with coach: <strong>BDT 6,000</strong></li>
+  </ul>
+  <p>Payment is made via bKash or Nagad, following the instructions sent to shortlisted teams. Teams must submit the Transaction ID (TrxID) and sender number. A slot is confirmed only after the committee verifies the payment.</p></div>
+<div class="r"><b class="n">B4.</b>Shortlisted teams that do not complete payment by the deadline may lose their slot, which may then be offered to another team.</div>
+<div class="r"><b class="n">B5.</b>Teams must provide accurate information, including each member's full name, active WhatsApp number, email address, and correct Codeforces handle. All updates are sent to the registered phone numbers and email addresses. Submitting false information may lead to disqualification.</div>
+
+<!-- ═══════════════════════ C ═══════════════════════ -->
+<h3><span class="l">C.</span>Material Restrictions &amp; Team Reference Document</h3>
+<div class="r"><b class="n">C1.</b>Each team may bring one printed Team Reference Document (TRD), also referred to as the "Codebook." The Codebook must follow these rules:
+  <ul>
+    <li>It must contain at most <strong>25 single-sided</strong> A4 or letter-size pages.</li>
+    <li>The backside of every page must be completely empty.</li>
+    <li>Each page must be numbered in the upper right-hand corner.</li>
+    <li>The institution name and team name must be printed in the upper left-hand corner of each page.</li>
+    <li>Text and illustrations must be readable without magnification from a distance of <strong>0.5 meter</strong>.</li>
+    <li>Each team is responsible for printing its own TRD. The organizers will not provide printed copies.</li>
+    <li>Teams will not be allowed to access their TRD electronically during the Mock Contest or the Main Contest.</li>
+  </ul></div>
+<div class="r"><b class="n">C2.</b>Teams must submit their TRD to the designated volunteers on the Mock Contest day (January 29, 2027) for inspection.</div>
+<div class="r"><b class="n">C3.</b>Teams must submit their TRD within the scheduled inspection period. Late submission may result in delays in returning the document to the team before the Main Contest.</div>
+<div class="r"><b class="n">C4.</b>Except for the approved TRD and organizer-provided materials, no other materials are allowed at the team desk.</div>
+<div class="r"><b class="n">C5.</b>Teams are not allowed to keep any electronic devices during the contest, including calculators, phones, smartwatches, digital watches, or any other electronic device. Teams cannot bring their own keyboard, mouse, external storage device, or other peripheral.</div>
+<div class="r"><b class="n">C6.</b>Teams may request code printouts for debugging through the contest platform or the designated volunteers. Printouts will be delivered by volunteers. Each team may print up to 50 pages in total, with a maximum of 10 pages per request.</div>
+<div class="r"><b class="n">C7.</b>Sharing printouts or printed code between teams is prohibited and will result in disqualification.</div>
+
+<!-- ═══════════════════════ D ═══════════════════════ -->
+<h3><span class="l">D.</span>Contest Setup &amp; Conduct</h3>
+<div class="r"><b class="n">D1.</b>The contest will be hosted on the <strong>Toph</strong> online judge. Only the official contest system will be accessible on the contestants' computers.
+  <p>Attempting to access other websites, bypass network restrictions, or tamper with the online judge or contest infrastructure may result in disqualification.</p></div>
+<div class="r"><b class="n">D2.</b>Each team will be provided one workstation, shared by the three team members.</div>
+<div class="r"><b class="n">D3.</b>Submitted code must not attempt to access unauthorized files, execute harmful system operations, access the network, or interfere with the contest environment.
+  <p>Attempting to access other computers on the network may result in disqualification.</p></div>
+<div class="r"><b class="n">D4.</b>Printed problem sets will be distributed before the contest starts. Teams must not open or read the problem set before the official start signal.</div>
+<div class="r"><b class="n">D5.</b>Contestants may only communicate with their own team members and contest staff while seated at their team desks. Team members are prohibited from communicating with each other while moving around the contest floor.</div>
+<div class="r"><b class="n">D6.</b>Communication with other contestants or outside individuals is prohibited.</div>
+<div class="r"><b class="n">D7.</b>All team members must be present before the contest begins.
+  <p>If any team member is absent when the contest starts, the team must continue the full contest without the missing member(s). A team may not be allowed to enter the contest arena more than 30 minutes after the official contest starts.</p></div>
+<div class="r"><b class="n">D8.</b>A team may not leave the contest room before the contest ends.
+  <p>During the contest, at most one member from a team may temporarily leave the contest room at a time, only after informing and receiving permission from a Room Volunteer.</p></div>
+<div class="r"><b class="n">D9.</b>Teams may be disqualified for jeopardizing the contest, including tampering with equipment, distracting behavior, communicating with other teams, attempting to breach platform security, or attempting to bypass contest restrictions.
+  <p>Judges may assign additional time penalties for distracting behavior or other conduct violations, depending on severity.</p></div>
+<div class="r"><b class="n">D10.</b>Sharing code between teams or attempting to obtain another team's code will result in disqualification.</div>
+<div class="r"><b class="n">D11.</b>The use of AI-based coding assistants, code-generation tools, chatbots, or any other unauthorized automated assistance is prohibited.</div>
+
+<!-- ═══════════════════════ E ═══════════════════════ -->
+<h3><span class="l">E.</span>Scoring, Evaluation &amp; Ranking</h3>
+<div class="r"><b class="n">E1.</b>The contest will feature <strong>8 to 12 problems</strong> written in English, set by Phitron. The problems will not be sorted by difficulty.</div>
+<div class="r"><b class="n">E2.</b>The Main Contest duration is scheduled for <strong>5 hours (9:00 AM – 2:00 PM)</strong>, but may be altered by the judges for unforeseen difficulties. Any changes will be communicated to contestants in a timely and uniform manner.</div>
+<div class="r"><b class="n">E3.</b>The contest follows standard ICPC-style scoring. A submission must correctly solve all test cases to receive an Accepted verdict.</div>
+<div class="r"><b class="n">E4.</b>A 20-minute penalty is added for each incorrect submission only if the problem is eventually solved by the team. Incorrect submissions on unsolved problems do not contribute to the final penalty.</div>
+<div class="r"><b class="n">E5.</b>The rank list will be ordered by the following criteria:
+  <ul><li>Most problems solved.</li><li>Fewest total penalty minutes.</li></ul></div>
+<div class="r"><b class="n">E6.</b>Tie-Breaker Rule: If two or more teams remain tied in both solved problems and total penalty, the team with the earlier last accepted submission will be ranked ahead.</div>
+<div class="r"><b class="n">E7.</b>The rank list will be frozen during the final <strong>60 minutes</strong> of the contest. Teams will continue to receive their own verdicts, but global position updates will be hidden until the official scoreboard reveal at the Award Ceremony.</div>
+
+<!-- ═══════════════════════ F ═══════════════════════ -->
+<h3><span class="l">F.</span>Clarifications &amp; Administration</h3>
+<div class="r"><b class="n">F1.</b>Contestants may submit clarification requests to the judges only through the contest platform's clarification system.</div>
+<div class="r"><b class="n">F2.</b>If the judges find an ambiguity, typo, or error in a problem statement, an official clarification may be issued to all teams. Judges may also decide not to answer a clarification request.</div>
+<div class="r"><b class="n">F3.</b>Teams must use the clarification system respectfully. Derogatory, abusive, or disrespectful clarification requests may lead to a penalty or disqualification.</div>
+<div class="r"><b class="n">F4.</b>For any issue related to judge data, statements, or verdicts, teams should use the clarification system instead of contacting judges in person after the contest.</div>
+<div class="r"><b class="n">F5.</b>Teams should notify the judges or designated volunteers if they do not receive a verdict within <strong>10 minutes</strong> or are unable to access the contest platform.</div>
+<div class="r"><b class="n">F6.</b>The judges reserve the right to interpret, modify, or update these rules as necessary. The judges' decisions are final.</div>
+
+<!-- ═══════════════════════ G ═══════════════════════ -->
+<h3><span class="l">G.</span>Prizes</h3>
+<p class="lead">The total prize pool is <strong>BDT 1,49,000</strong>. The top 10 teams win prize money, presented at the Award Ceremony on January 30, 2027.</p>
+<table class="prize">
+  <tr><th>Position</th><th>Prize Money</th></tr>
+  <tr class="top"><td>Champion</td><td>BDT 50,000</td></tr>
+  <tr><td>1st Runner-up</td><td>BDT 30,000</td></tr>
+  <tr><td>2nd Runner-up</td><td>BDT 20,000</td></tr>
+  <tr><td>3rd – 10th Place</td><td>BDT 7,000 each</td></tr>
+</table>
+
+<!-- ═══════════════════════ H ═══════════════════════ -->
+<h3 class="pb"><span class="l">H.</span>Technical Specifications</h3>
+<div class="label">Operating System:</div>
+<ul style="margin-top:0"><li>Ubuntu Linux Desktop, 64-bit (amd64) architecture. The exact version will be announced before the Mock Contest.</li></ul>
+
+<div class="label">Languages:</div>
+<table>
+  <tr><th>Language</th><th>Compiler / Interpreter</th><th>Alias</th></tr>
+  <tr><td>C</td><td>GCC</td><td>gcc</td></tr>
+  <tr><td>C++ (C++20 / C++23)</td><td>G++ (GCC 13)</td><td>g++</td></tr>
+  <tr><td>Java 17</td><td>OpenJDK 17</td><td>java, javac</td></tr>
+  <tr><td>Python 3</td><td>CPython 3.11</td><td>python3</td></tr>
+  <tr><td>Kotlin</td><td>Kotlin 1.9</td><td>kotlinc</td></tr>
+</table>
+
+<div class="label">Available Editors:</div>
+<table>
+  <tr><th>Editor</th><th>Alias</th></tr>
+  <tr><td>Vim</td><td>vim</td></tr>
+  <tr><td>Visual Studio Code</td><td>code</td></tr>
+  <tr><td>Geany</td><td>geany</td></tr>
+</table>
+
+<div class="label">Available IDEs:</div>
+<table>
+  <tr><th>IDE</th><th>Alias</th></tr>
+  <tr><td>Code::Blocks</td><td>codeblocks</td></tr>
+  <tr><td>CLion</td><td>clion</td></tr>
+</table>
+
+<div class="note">
+  <strong>Contact.</strong> For any query about these rules, contact the LU CSE FEST organizing committee at <strong>lucc@lus.ac.bd</strong> or <strong>+880 1312-923125</strong>. The latest version of this rulebook is always available on the official LU CSE FEST website.
+</div>
+
+</body>
+</html>

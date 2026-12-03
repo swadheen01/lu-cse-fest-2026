@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Phone, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, Phone, Sparkles } from 'lucide-react';
 import { getSiteContent } from '@/lib/content/store';
-import { PRIZE_ICONS, getSegment, segmentFee } from '@/lib/data';
+import { getSegment, segmentFee } from '@/lib/data';
 import SegmentRegisterButton from '@/components/SegmentRegisterButton';
 import RegisteredTeams from '@/components/RegisteredTeams';
+import SegmentBackdrop from '@/components/SegmentBackdrop';
+import PrizeList from '@/components/PrizeList';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -47,17 +49,14 @@ export default async function EventDetailPage({ params }: Props) {
         </Link>
 
         {/* ── Hero ── */}
-        <header className="lux-card rounded-[32px] p-8 sm:p-12" style={{ ['--lux-accent' as string]: s.accent }}>
+        <header className="lux-card rounded-[32px] p-6 sm:p-12 overflow-hidden min-h-[260px] sm:min-h-[300px] flex flex-col justify-center" style={{ ['--lux-accent' as string]: s.accent }}>
+          <SegmentBackdrop segment={s} variant="hero" className="-z-10" />
           <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
-              <div className="flex flex-wrap items-center gap-2 mb-6">
-                <span className="text-3xl">{s.emoji}</span>
+              <div className="flex flex-wrap items-center gap-2 mb-5">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: s.accent, background: `${s.accent}14` }}>
                   {s.categoryLabel}
                 </span>
-                {s.isFlagship && (
-                  <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-[#F5A623]/15 text-[#F5A623]">★ Flagship</span>
-                )}
               </div>
               <h1 className="text-3xl sm:text-5xl font-black text-white font-display leading-[1.05]">{s.title}</h1>
               {s.tagline && <p className="mt-4 text-base sm:text-lg text-slate-400">{s.tagline}</p>}
@@ -65,7 +64,7 @@ export default async function EventDetailPage({ params }: Props) {
 
             <div className="lg:text-right">
               <span className="block text-[10px] font-mono uppercase tracking-[0.25em] text-slate-500">Prize Pool</span>
-              <span className="block text-4xl sm:text-5xl font-black font-mono lux-gold mt-1">{s.prizePool}</span>
+              <span className="block text-2xl sm:text-3xl font-black font-mono lux-gold mt-1">{s.prizePool}</span>
               <div className="mt-5">
                 <SegmentRegisterButton segment={s} className="w-full lg:w-auto px-7 py-3.5" />
               </div>
@@ -84,27 +83,8 @@ export default async function EventDetailPage({ params }: Props) {
         </dl>
 
         <div className="mt-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* ── Prizes ── */}
-          <section className="lux-card rounded-[28px] p-6 sm:p-8 lg:col-span-2" style={{ ['--lux-accent' as string]: '#F5A623' }}>
-            <h2 className="flex items-center gap-2.5 text-lg font-bold text-white font-display mb-5">
-              <Trophy size={18} className="text-[#F5A623]" /> Prize Money
-            </h2>
-            {s.prizes.length > 0 ? (
-              <ol className="divide-y divide-white/[0.06]">
-                {s.prizes.map((p, i) => (
-                  <li key={`${p.position}-${i}`} className="flex items-center justify-between py-3">
-                    <span className={`flex items-center gap-3 text-sm ${i === 0 ? 'text-white font-bold' : 'text-slate-300'}`}>
-                      <span className="w-6 text-center">{PRIZE_ICONS[i] ?? <span className="font-mono text-xs text-slate-500">{i + 1}</span>}</span>
-                      {p.position}
-                    </span>
-                    <span className={`font-mono font-bold ${i === 0 ? 'text-[#F5A623]' : 'text-slate-200'}`}>{p.amount}</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="text-sm text-slate-400">Total prize pool of <strong className="text-white font-mono">{s.prizePool}</strong>. Position-wise breakdown will be announced.</p>
-            )}
-          </section>
+          {/* ── Prizes (compact) ── */}
+          <PrizeList prizes={s.prizes} pool={s.prizePool} className="lg:col-span-2 self-start" />
 
           <aside className="space-y-5">
             {s.highlights.length > 0 && (

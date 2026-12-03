@@ -8,6 +8,7 @@ import {
   type SiteContent,
   type TimelineItem,
   type ShuttleStop,
+  type CommitteeMember,
   type RegistrationMode,
   type RegistrationStatus,
 } from '@/lib/data';
@@ -35,6 +36,12 @@ const strList = (v: unknown, fallback: string[], maxItems = 30, maxLen = 300) =>
 const hex = (v: unknown, fallback: string) =>
   typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : fallback;
 
+/** Only http(s) links or site-relative paths; anything else becomes ''. */
+const safeUrl = (v: unknown) => {
+  const s = typeof v === 'string' ? v.trim().slice(0, 500) : '';
+  return /^https?:\/\//i.test(s) || /^\/(?!\/)/.test(s) ? s : '';
+};
+
 const CATEGORIES: readonly SegmentCategory[] = ['national', 'divisional', 'esports', 'festival'];
 const MODES: readonly RegistrationMode[] = ['online', 'onsite', 'none'];
 const STATUSES: readonly RegistrationStatus[] = ['open', 'closed', 'upcoming'];
@@ -60,7 +67,8 @@ function normalizeSegment(raw: unknown, fallback?: Segment): Segment | null {
     showInNav: bool(raw.showInNav, base.showInNav),
     emoji: str(raw.emoji, base.emoji, 8),
     category: oneOf(raw.category, CATEGORIES, base.category),
-    categoryLabel: str(raw.categoryLabel, base.categoryLabel, 40),
+    // 'Flagship' was renamed to 'National'; migrate older saved content
+    categoryLabel: raw.categoryLabel === 'Flagship' ? 'National' : str(raw.categoryLabel, base.categoryLabel, 40),
     accent: hex(raw.accent, base.accent),
     tagline: str(raw.tagline, base.tagline, 120),
     date: str(raw.date, base.date, 60),
@@ -91,13 +99,18 @@ export function normalizeContent(raw: unknown): SiteContent {
   const socials = isObj(f.socials) ? f.socials : {};
   const iupc = isObj(raw.iupc) ? raw.iupc : {};
 
+  // v2 (Dec 2026): only IUPC pre-registration is open; every other segment starts as "Coming soon".
+  // Applied once to content saved before v2 — after the admin saves, their choices are kept.
+  const legacy = num(raw.contentVersion, 1, 1, 1000) < 2;
+
   let segments: Segment[] = d.segments;
   if (Array.isArray(raw.segments)) {
     const seen = new Set<string>();
     segments = raw.segments
       .slice(0, 40)
       .map((s) => normalizeSegment(s, isObj(s) ? d.segments.find((x) => x.slug === s.slug) : undefined))
-      .filter((s): s is Segment => !!s && !seen.has(s.slug) && (seen.add(s.slug), true));
+      .filter((s): s is Segment => !!s && !seen.has(s.slug) && (seen.add(s.slug), true))
+      .map((s) => (legacy && s.slug !== 'iupc' ? { ...s, registrationStatus: 'upcoming' as const } : s));
   }
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline)
@@ -107,6 +120,17 @@ export function normalizeContent(raw: unknown): SiteContent {
         description: str(t.description, '', 200),
       }))
     : d.timeline;
+
+  const cm = isObj(raw.committee) ? raw.committee : {};
+  const members: CommitteeMember[] = Array.isArray(cm.members)
+    ? cm.members.filter(isObj).slice(0, 80).map((m) => ({
+        name: str(m.name, '', 80),
+        role: str(m.role, '', 80),
+        details: str(m.details, '', 120),
+        photo: safeUrl(m.photo),
+        link: safeUrl(m.link),
+      }))
+    : d.committee.members;
 
   const shuttle: ShuttleStop[] = Array.isArray(raw.shuttle)
     ? raw.shuttle.filter(isObj).slice(0, 30).map((s) => ({
@@ -128,8 +152,10 @@ export function normalizeContent(raw: unknown): SiteContent {
       totalPrizePool: str(f.totalPrizePool, d.fest.totalPrizePool, 40),
       universities: str(f.universities, d.fest.universities, 20),
       participants: str(f.participants, d.fest.participants, 20),
-      contactEmail: str(f.contactEmail, d.fest.contactEmail, 120),
-      contactPhone: str(f.contactPhone, d.fest.contactPhone, 30),
+      // Old placeholder contacts (saved before the real ones existed) fall back to the defaults
+      contactEmail: f.contactEmail === 'csefest@lu.ac.bd' ? d.fest.contactEmail : str(f.contactEmail, d.fest.contactEmail, 120),
+      contactPhone: f.contactPhone === '+880 1700-000000' ? d.fest.contactPhone : str(f.contactPhone, d.fest.contactPhone, 30),
+      aboutLucc: str(f.aboutLucc, d.fest.aboutLucc, 2000),
       socials: {
         facebook: str(socials.facebook, d.fest.socials.facebook, 300),
         discord: str(socials.discord, d.fest.socials.discord, 300),
@@ -149,6 +175,8 @@ export function normalizeContent(raw: unknown): SiteContent {
     timeline,
     marquee: strList(raw.marquee, d.marquee, 20, 160),
     shuttle,
+    committee: { title: str(cm.title, d.committee.title, 80), members },
+    contentVersion: d.contentVersion,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : undefined,
   };
 }

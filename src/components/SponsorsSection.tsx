@@ -1,199 +1,63 @@
 import Link from 'next/link';
-import { Mail, Sparkles, Handshake, ExternalLink } from 'lucide-react';
+import { Mail, Sparkles, Handshake, ArrowUpRight, Code2, Users, GraduationCap } from 'lucide-react';
 import { getSiteContent } from '@/lib/content/store';
-
-const SPONSOR_TIERS = [
-  {
-    tier: 'Title Sponsor',
-    status: 'Available',
-    desc: 'Exclusive headline branding, primary logo on all banners, stage backdrops, kits, and website.',
-    badge: 'Exclusive (1 Slot)',
-    color: '#F5A623',
-  },
-  {
-    tier: 'IUPC Powered By',
-    status: 'Phitron',
-    desc: 'Official "Powered by" partner of the IUPC.',
-    badge: 'Confirmed',
-    color: '#38BDF8',
-  },
-  {
-    tier: 'Technical & Platform Partner',
-    partners: [
-      { name: 'Toph', role: 'IUPC Online Judge', icon: '💻' },
-      { name: 'Phitron', role: 'IUPC Problem Setters', icon: '🏆' },
-    ],
-  },
-  {
-    tier: 'Organizing & Community Partner',
-    partners: [
-      { name: 'LUCC', role: 'Leading University Computer Club', icon: '⚡' },
-      { name: 'LU Robotics Club', role: 'Robotics Segment Management', icon: '🤖' },
-    ],
-  },
-];
+import SectionHeading from './ui/SectionHeading';
+import PartnerLogo, { partnerLogo } from './PartnerLogo';
 
 export default async function SponsorsSection() {
-  const { iupc } = await getSiteContent();
+  const { iupc, fest } = await getSiteContent();
   const poweredBy = iupc.poweredBy || 'Your Brand';
   const judge = iupc.judge || 'Online Judge';
+  const mail = `mailto:${fest.contactEmail}?subject=${encodeURIComponent(`Sponsorship – ${fest.name} ${fest.year}`)}`;
+
+  const partners = [
+    { name: judge, role: 'IUPC Online Judge', Icon: Code2 },
+    { name: poweredBy, role: 'IUPC Problem Setters', Icon: Handshake },
+    { name: 'LUCC', role: 'Organizer', Icon: Users },
+    { name: 'Dept. of CSE', role: 'Host · Leading University', Icon: GraduationCap },
+  ];
+
   return (
-    <section className="relative py-24 px-4 overflow-hidden bg-[#0B0D17]">
-      {/* Background radial glow */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 60% 50% at 50% 50%, rgba(245, 166, 35, 0.05) 0%, transparent 70%)',
-        }}
-      />
-
+    <section id="sponsors" className="relative py-24 px-4 overflow-hidden bg-[#0B0D17]">
       <div className="relative max-w-6xl mx-auto">
-        {/* Section Header */}
-        <div className="text-center mb-16">
-          <p
-            className="text-[#38BDF8] uppercase tracking-widest text-xs font-semibold mb-3 font-mono"
-          >
-            Collaboration & Support
-          </p>
-          <h2
-            className="text-4xl md:text-5xl font-bold text-white mb-4"
-            style={{ fontFamily: 'var(--font-display, "Space Grotesk", sans-serif)' }}
-          >
-            Sponsors &{' '}
-            <span className="text-[#F5A623]" style={{ textShadow: '0 0 30px rgba(245,166,35,0.3)' }}>
-              Partners
-            </span>
-          </h2>
-          <p className="text-[#94A3B8] text-base max-w-xl mx-auto">
-            Empowering the next generation of engineers, problem solvers, and innovators across Bangladesh.
-          </p>
-          <div className="mt-5 mx-auto h-0.5 w-16 bg-gradient-to-r from-transparent via-[#F5A623] to-transparent" />
-        </div>
+        <SectionHeading eyebrow="Sponsors" title={<>Sponsors &amp; <span className="lux-gold">Partners</span></>} className="mb-12" />
 
-        {/* Tiered Sponsor Cards */}
-        <div className="space-y-10">
-          {/* Title & Powered By */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div
-              className="rounded-2xl p-8 border border-dashed border-[#F5A623]/40 bg-[#0D0F1A]/80 flex flex-col justify-between relative overflow-hidden group hover:border-[#F5A623] transition-all"
-            >
-              <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#F5A623]/10 text-[#F5A623] border border-[#F5A623]/30">
-                Title Sponsor
-              </div>
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-[#F5A623]/10 border border-[#F5A623]/30 flex items-center justify-center text-[#F5A623] mb-6">
-                  <Sparkles size={24} />
-                </div>
-                <h3
-                  className="text-2xl font-bold text-white mb-2"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Your Brand as Title Sponsor
-                </h3>
-                <p className="text-[#94A3B8] text-sm leading-relaxed mb-6">
-                  Position your brand at the summit of Sylhet&apos;s largest national tech festival with reach across 50+ universities, 1000+ student engineers, and 100k+ digital impressions.
-                </p>
-              </div>
-              <a
-                href="mailto:csefest@lu.ac.bd?subject=Title%20Sponsorship%20Inquiry%20-%20LU%20CSE%20FEST%202027"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-all"
-                style={{
-                  background: 'linear-gradient(90deg, #F5A623, #E8431A)',
-                  color: '#0D0F1A',
-                }}
-              >
-                <Mail size={16} /> Contact for Title Slot
-              </a>
-            </div>
-
-            <div
-              className="rounded-2xl p-8 border border-dashed border-[#38BDF8]/40 bg-[#0D0F1A]/80 flex flex-col justify-between relative overflow-hidden group hover:border-[#38BDF8] transition-all"
-            >
-              <div className="absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/30">
-                IUPC Powered By
-              </div>
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-[#38BDF8]/10 border border-[#38BDF8]/30 flex items-center justify-center text-[#38BDF8] mb-6">
-                  <Handshake size={24} />
-                </div>
-                <h3
-                  className="text-3xl font-black text-white mb-2"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  {poweredBy}
-                </h3>
-                <p className="text-[#94A3B8] text-sm leading-relaxed mb-6">
-                  Official &ldquo;Powered by&rdquo; partner of the IUPC at LU CSE FEST 2027.
-                </p>
-              </div>
-              <Link
-                href="/iupc"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold border border-[#38BDF8]/40 text-[#38BDF8] hover:bg-[#38BDF8]/10 transition-all"
-              >
-                IUPC <ExternalLink size={14} />
-              </Link>
-            </div>
-          </div>
-
-          {/* Technical & Club Partners */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Technical Partners */}
-            <div className="rounded-xl p-6 border border-[#1E4BAE]/30 bg-[#0D0F1A]/50">
-              <p className="text-xs uppercase tracking-widest text-[#38BDF8] font-mono mb-4">
-                Platform & Judging Partners
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
-                  <span className="text-2xl mb-2">💻</span>
-                  <h4 className="text-white font-bold text-sm">{judge}</h4>
-                  <p className="text-slate-400 text-xs mt-1">IUPC Online Judge</p>
-                </div>
-                <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
-                  <span className="text-2xl mb-2">🏆</span>
-                  <h4 className="text-white font-bold text-sm">{poweredBy}</h4>
-                  <p className="text-slate-400 text-xs mt-1">IUPC Problem Setters</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Club Partners */}
-            <div className="rounded-xl p-6 border border-[#F5A623]/20 bg-[#0D0F1A]/50">
-              <p className="text-xs uppercase tracking-widest text-[#F5A623] font-mono mb-4">
-                Organizing & Club Partners
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
-                  <span className="text-2xl mb-2">⚡</span>
-                  <h4 className="text-white font-bold text-sm">LUCC</h4>
-                  <p className="text-slate-400 text-xs mt-1">Leading University Computer Club</p>
-                </div>
-                <div className="rounded-lg p-4 border border-slate-800 bg-[#161D2E] flex flex-col items-center text-center">
-                  <span className="text-2xl mb-2">🤖</span>
-                  <h4 className="text-white font-bold text-sm">LU Robotics</h4>
-                  <p className="text-slate-400 text-xs mt-1">Robotics Club of LU</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Callout bar */}
-          <div className="rounded-2xl p-6 border border-slate-800 bg-[#0D0F1A] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-            <div>
-              <p className="text-white font-semibold text-sm">
-                Interested in custom sponsorship or booth placement at LU campus?
-              </p>
-              <p className="text-slate-400 text-xs mt-1">
-                Reach out to the Executive Committee directly: <span className="text-[#38BDF8]">csefest@lu.ac.bd</span> · +880 1700-000000
-              </p>
-            </div>
-            <a
-              href="mailto:csefest@lu.ac.bd"
-              className="px-6 py-2.5 rounded-full text-xs font-semibold bg-[#F5A623] text-[#0D0F1A] hover:bg-[#F5A623]/90 transition-all shrink-0 font-mono"
-            >
-              Download Brochure
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Title sponsor slot */}
+          <div className="lux-card rounded-[28px] p-7 sm:p-8 flex flex-col" style={{ ['--lux-accent' as string]: '#F5A623' }}>
+            <span className="w-12 h-12 rounded-2xl bg-[#F5A623]/10 flex items-center justify-center text-[#F5A623]"><Sparkles size={22} /></span>
+            <span className="mt-6 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-slate-500">Title Sponsor</span>
+            <h3 className="mt-1 text-2xl font-bold text-white font-display">Your brand here</h3>
+            <a href={mail} className="btn-lux mt-6 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold sm:self-start">
+              <Mail size={16} /> Become a sponsor
             </a>
           </div>
+
+          {/* IUPC powered by */}
+          <div className="lux-card rounded-[28px] p-7 sm:p-8 flex flex-col" style={{ ['--lux-accent' as string]: '#38BDF8' }}>
+            <span className="w-12 h-12 rounded-2xl bg-[#38BDF8]/10 flex items-center justify-center text-[#38BDF8]"><Handshake size={22} /></span>
+            <span className="mt-6 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-slate-500">IUPC Powered By</span>
+            <h3 className="mt-3"><PartnerLogo name={poweredBy} height={40} textClassName="text-3xl font-black text-white font-display" /></h3>
+            <Link href="/iupc" className="btn-ghost mt-6 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold sm:self-start">
+              IUPC <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {partners.map((p) => (
+            <div key={p.role} className="lux-card rounded-2xl p-5 text-center">
+              {partnerLogo(p.name) ? (
+                <div className="h-9 flex items-center justify-center"><PartnerLogo name={p.name} height={26} /></div>
+              ) : (
+                <>
+                  <span className="mx-auto w-9 h-9 rounded-xl bg-white/[0.04] flex items-center justify-center text-[#38BDF8]"><p.Icon size={17} /></span>
+                  <p className="mt-2 text-sm font-bold text-white">{p.name}</p>
+                </>
+              )}
+              <p className="mt-0.5 text-xs text-slate-400">{p.role}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

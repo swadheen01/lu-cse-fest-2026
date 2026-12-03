@@ -1,10 +1,13 @@
 'use client'
 
-import { Server, Download } from 'lucide-react'
-import { getSegment, iupcFees, PRIZE_ICONS } from '@/lib/data'
+import { Server, Download, Calendar, Clock, Users, Wallet, Trophy } from 'lucide-react'
+import { getSegment, iupcFees } from '@/lib/data'
 import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
 import RegisteredTeams from '@/components/RegisteredTeams'
+import SegmentBackdrop from '@/components/SegmentBackdrop'
+import PartnerLogo from '@/components/PartnerLogo'
+import PrizeList from '@/components/PrizeList'
 
 const CONTEST_ENV = {
   languages: [
@@ -35,11 +38,6 @@ export default function IUPCPage() {
   const iupc = getSegment(content, 'iupc')
   const fees = iupcFees(content)
   const IUPC_PRIZE_POOL = iupc?.prizePool ?? ''
-  const PRIZE_TIERS = (iupc?.prizes ?? []).map((p, i) => ({
-    ...p,
-    icon: PRIZE_ICONS[i] ?? '🏅',
-    highlight: i === 0,
-  }))
   const IUPC_TIMELINE = [
     { date: 'Jan 15', label: 'Pre-Registration Deadline', desc: 'Free team pre-registration closes.' },
     { date: content.iupc.slotPublication, label: 'Shortlist Published', desc: 'Registration (Phase 2) opens.' },
@@ -51,7 +49,8 @@ export default function IUPCPage() {
     <div className="min-h-screen bg-[#0D0F1A]">
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
       {/* Theme-aware backgrounds (classes have light-mode overrides in globals.css) */}
-      <section className="relative flex flex-col items-center justify-center text-center px-4 pt-36 pb-24 overflow-hidden hero-gradient">
+      <section className="relative isolate flex flex-col items-center justify-center text-center px-4 pt-36 pb-24 overflow-hidden hero-gradient">
+        {iupc && <SegmentBackdrop segment={iupc} variant="hero" focus="center" className="-z-10" />}
         {/* Decorative orbs */}
         <div className="absolute top-10 left-1/4 w-72 h-72 rounded-full blur-3xl opacity-20"
           style={{ background: '#1E4BAE' }} />
@@ -59,36 +58,37 @@ export default function IUPCPage() {
           style={{ background: '#38BDF8' }} />
 
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1E4BAE]/50 text-[#38BDF8] text-xs font-mono mb-6">
-          💻 Inter-University Programming Contest
+          ★ National
         </span>
-        <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-tight">
-          <span style={{ color: '#F5A623' }}>IUPC Hub</span>
+        <h1 className="font-display text-[2.1rem] sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-[1.05] max-w-5xl">
+          <span className="lux-gold">Inter-University Programming Contest</span>
+          <span className="block mt-2 text-2xl sm:text-4xl text-slate-300">(IUPC)</span>
         </h1>
         <p className="text-slate-300 text-lg sm:text-xl max-w-2xl mb-4">
           {iupc?.tagline}
         </p>
         {content.iupc.poweredBy && (
-          <p className="mb-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
-            Powered by <strong className="text-[#38BDF8] font-bold tracking-wide">{content.iupc.poweredBy}</strong>
+          <p className="mb-6 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
+            Powered by <PartnerLogo name={content.iupc.poweredBy} height={22} textClassName="text-[#38BDF8] font-bold tracking-wide" />
             <span className="text-slate-600">·</span>
             Judged on <strong className="text-white font-bold">{content.iupc.judge}</strong>
           </p>
         )}
         <div className="grid grid-cols-2 gap-2 w-full max-w-sm sm:max-w-none sm:w-auto sm:flex sm:flex-wrap sm:gap-3 justify-center text-xs sm:text-sm">
-          <span className="px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            📅 {iupc?.date}
+          <span className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            <Calendar size={14} className="text-[#F5A623]" /> {iupc?.date}
           </span>
-          <span className="px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            ⏱ {iupc?.time}
+          <span className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            <Clock size={14} className="text-[#38BDF8]" /> {iupc?.time}
           </span>
-          <span className="col-span-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            👥 {iupc?.teamSize}
+          <span className="col-span-2 inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            <Users size={14} className="text-[#38BDF8]" /> {iupc?.teamSize}
           </span>
-          <span className="col-span-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
-            💰 {fees.withoutCoachLabel} w/o coach · {fees.withCoachLabel} with coach
+          <span className="col-span-2 inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
+            <Wallet size={14} className="text-[#38BDF8]" /> {fees.withoutCoachLabel} w/o coach · {fees.withCoachLabel} with coach
           </span>
-          <span className="col-span-2 px-4 py-2 rounded-lg border border-[#F5A623]/50 text-[#F5A623] font-mono">
-            🏆 Prize Pool {IUPC_PRIZE_POOL}
+          <span className="col-span-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#F5A623]/50 text-[#F5A623] font-mono">
+            <Trophy size={14} /> Prize Pool {IUPC_PRIZE_POOL}
           </span>
         </div>
         <div className="mt-8 w-full flex justify-center">
@@ -96,7 +96,9 @@ export default function IUPCPage() {
         </div>
         <div className="mt-4 flex gap-4 flex-wrap justify-center">
           <a
-            href="#"
+            href="/rules/LU-IUPC-2027-Rulebook.pdf"
+            target="_blank"
+            rel="noopener"
             className="px-7 py-3 rounded-lg font-semibold border transition-all hover:bg-[#F5A623]/10"
             style={{ borderColor: '#F5A623', color: '#F5A623' }}
           >
@@ -121,28 +123,8 @@ export default function IUPCPage() {
       {/* ── Main Content ──────────────────────────────────────────────────── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 sm:space-y-24">
 
-        {/* ── Prize Breakdown ──────────────────────────────────────────── */}
-        <section>
-          <SectionHeader
-            title="Prize Breakdown"
-            subtitle={`Total prize pool of ${IUPC_PRIZE_POOL} across all tiers.`}
-          />
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {PRIZE_TIERS.map((tier) => (
-              <div
-                key={tier.position}
-                className={`lux-card lux-hover rounded-2xl p-4 sm:p-5 ${tier.highlight ? 'col-span-2 lg:col-span-1' : ''}`}
-                style={{ ['--lux-accent' as string]: tier.highlight ? '#F5A623' : '#38BDF8' }}
-              >
-                <div className="text-2xl sm:text-3xl mb-2 sm:mb-3">{tier.icon}</div>
-                <p className="text-slate-400 text-xs sm:text-sm mb-1">{tier.position}</p>
-                <p className={`font-bold font-mono whitespace-nowrap ${tier.highlight ? 'lux-gold text-2xl' : 'text-white text-lg sm:text-2xl'}`}>
-                  {tier.amount}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* ── Prize Breakdown (compact) ── */}
+        <PrizeList prizes={iupc?.prizes ?? []} pool={IUPC_PRIZE_POOL} />
 
         {/* ── Contest Environment ───────────────────────────────────────── */}
         <section>
@@ -219,13 +201,14 @@ export default function IUPCPage() {
         {/* ── Rulebook CTA ──────────────────────────────────────────────── */}
         <section className="rounded-2xl border border-[#F5A623]/30 bg-[#F5A623]/5 p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div>
-            <h3 className="font-display text-xl font-bold text-white mb-1">📄 Official Rulebook</h3>
+            <h3 className="font-display text-xl font-bold text-white mb-1">Official Rulebook</h3>
             <p className="text-slate-400 text-sm">
               Contest rules, code of conduct, judging criteria and appeals process — all in one document.
             </p>
           </div>
           <a
-            href="#"
+            href="/rules/LU-IUPC-2027-Rulebook.pdf"
+            download="LU-IUPC-2027-Rulebook.pdf"
             className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold whitespace-nowrap transition-all hover:scale-105 shrink-0"
             style={{ background: '#F5A623', color: '#0D0F1A' }}
           >

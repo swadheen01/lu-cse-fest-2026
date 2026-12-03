@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import PartnerLogo from './PartnerLogo';
 import { usePathname } from 'next/navigation';
 import { MessageCircle, Mail, Phone, MapPin } from 'lucide-react';
 import { useContent } from './ContentProvider';
@@ -43,8 +44,10 @@ function InstagramIcon({ size = 18 }: { size?: number }) {
 
 const QUICK_LINKS = [
   { label: 'Home', href: '/' },
-  { label: 'IUPC Hub', href: '/iupc' },
   { label: 'All Events', href: '/events' },
+  { label: 'Schedule', href: '/#timeline' },
+  { label: 'About LUCC', href: '/about' },
+  { label: 'Sponsors', href: '/#sponsors' },
   { label: 'Register', href: '/register' },
   { label: 'Logistics', href: '/logistics' },
   { label: 'Volunteer', href: '/volunteer' },
@@ -93,6 +96,12 @@ export default function Footer() {
             </div>
           </div>
 
+          {/* Organizer */}
+          <a href="/about" className="flex items-center gap-3 group" aria-label="Organised by Leading University Computer Club (LUCC)">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-slate-500">Organised by</span>
+            <PartnerLogo name="LUCC" height={34} className="opacity-90 group-hover:opacity-100 transition-opacity" />
+          </a>
+
           <div className="flex items-center gap-3">
             {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
               <a
@@ -112,7 +121,7 @@ export default function Footer() {
         <div className="river-divider" />
 
         {/* ── Link grid ── */}
-        <div className="py-10 sm:py-12 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10 sm:gap-10">
+        <div className="py-10 sm:py-12 grid grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10 sm:gap-10">
           <div>
             <h3 className={heading}>Quick Links</h3>
             <ul className="space-y-2.5">
@@ -149,15 +158,6 @@ export default function Footer() {
             </ul>
           </div>
 
-          <div className="hidden sm:block">
-            <h3 className={heading}>About</h3>
-            <p className="text-sm leading-relaxed mb-4 text-slate-600 dark:text-slate-400">
-              LU CSE FEST is Sylhet&apos;s premier inter-university technology carnival — bringing together the brightest minds for the IUPC, poster presentations, e-sports, and the Festival Arena.
-            </p>
-            <Link href="/events" className="inline-flex items-center gap-1 text-sm font-semibold text-[#B86E05] dark:text-[#F5A623] hover:text-[#0369A1] dark:hover:text-[#38BDF8] transition-colors">
-              Learn more →
-            </Link>
-          </div>
         </div>
 
         <div className="h-px bg-gradient-to-r from-transparent via-[#F5A623]/50 to-transparent" />

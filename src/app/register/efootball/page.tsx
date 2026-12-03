@@ -1,4 +1,6 @@
 'use client';
+import { RegistrationGate } from '@/components/SegmentRegistrationForm';
+import UniversityInput from '@/components/UniversityInput';
 
 import { useState } from 'react';
 import { useContent } from '@/components/ContentProvider';
@@ -16,7 +18,7 @@ import {
   CreditCard,
 } from 'lucide-react';
 
-export default function EfootballRegistrationPage() {
+function EfootballRegistrationPageForm() {
   const seg = getSegment(useContent(), 'efootball');
   const FEE = seg?.entryFee ?? 'BDT 100 / player';
   const PAY_NO = seg?.paymentNumber || '01700-000009';
@@ -78,7 +80,7 @@ export default function EfootballRegistrationPage() {
         {/* ── Segment Header Banner ── */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#F5A623]/40 bg-[#161D2E] text-[#F5A623] text-xs font-mono font-bold uppercase tracking-wider mb-4 shadow-sm">
-            <span>🎮</span> Divisional Mobile E-Sports
+            Divisional Mobile E-Sports
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-[var(--text-primary)] font-display tracking-tight mb-3">
@@ -193,12 +195,11 @@ export default function EfootballRegistrationPage() {
                   <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
                     Institution / University *
                   </label>
-                  <input
-                    type="text"
+                  <UniversityInput
+                    id="ef-inst"
                     required
-                    placeholder="e.g. Leading University"
                     value={institution}
-                    onChange={(e) => setInstitution(e.target.value)}
+                    onChange={setInstitution}
                     className="w-full px-4 py-3 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#F5A623]"
                   />
                 </div>
@@ -395,5 +396,13 @@ export default function EfootballRegistrationPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function EfootballRegistrationPage() {
+  return (
+    <RegistrationGate slug="efootball">
+      <EfootballRegistrationPageForm />
+    </RegistrationGate>
   );
 }

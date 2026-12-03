@@ -59,7 +59,7 @@ const FAQS: FAQ[] = [
   },
   {
     q: 'Is accommodation provided for outstation teams?',
-    a: 'The organizers do not provide accommodation directly, but we have partnered with several hotels nearby (see the Accommodation section above). Teams are advised to book early. Contact csefest@lu.ac.bd for group booking assistance.',
+    a: 'The organizers do not provide accommodation directly, but we have partnered with several hotels nearby (see the Accommodation section above). Teams are advised to book early. Contact the organizers (see Contact on the homepage) for group booking assistance.',
   },
   {
     q: 'What should I bring on Fest day?',
@@ -115,7 +115,7 @@ function FAQItem({ faq, isOpen, onToggle }: { faq: FAQ; isOpen: boolean; onToggl
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function LogisticsPage() {
-  const SHUTTLE_SCHEDULE = useContent().shuttle
+  const { shuttle: SHUTTLE_SCHEDULE, fest } = useContent()
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
   const toggleFaq = (i: number) => setOpenFaq(openFaq === i ? null : i)
@@ -221,8 +221,8 @@ export default function LogisticsPage() {
             <Mail size={18} style={{ color: '#38BDF8' }} className="mt-0.5 shrink-0" />
             <p className="text-slate-300 text-sm">
               Need help arranging group accommodation? Email us at{' '}
-              <a href="mailto:csefest@lu.ac.bd" className="underline" style={{ color: '#38BDF8' }}>
-                csefest@lu.ac.bd
+              <a href={`mailto:${fest.contactEmail}`} className="underline" style={{ color: '#38BDF8' }}>
+                {fest.contactEmail}
               </a>{' '}
               with your team size and dates — we&apos;ll coordinate with hotels on your behalf.
             </p>
@@ -268,7 +268,7 @@ export default function LogisticsPage() {
         <section>
           <SectionHeader
             title="Frequently Asked Questions"
-            subtitle="Still have questions? Email csefest@lu.ac.bd."
+            subtitle={`Still have questions? Email ${fest.contactEmail}.`}
           />
           <div className="space-y-3">
             {FAQS.map((faq, i) => (
@@ -284,8 +284,8 @@ export default function LogisticsPage() {
             <HelpCircle size={18} style={{ color: '#F5A623' }} className="shrink-0 mt-0.5" />
             <p className="text-slate-300 text-sm">
               Didn&apos;t find your answer?{' '}
-              <a href="mailto:csefest@lu.ac.bd" className="underline" style={{ color: '#F5A623' }}>
-                csefest@lu.ac.bd
+              <a href={`mailto:${fest.contactEmail}`} className="underline" style={{ color: '#F5A623' }}>
+                {fest.contactEmail}
               </a>{' '}
               or reach us on{' '}
               <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#38BDF8' }}>

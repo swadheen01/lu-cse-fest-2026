@@ -92,6 +92,14 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Large monitors: scale the whole UI (all spacing/type/max-widths are rem-based),
+   so pages fill big screens instead of looking small and empty. Respects the
+   user's browser font setting because it is a percentage. */
+@media (min-width: 1680px) { html { font-size: 106.25%; } }
+@media (min-width: 1920px) { html { font-size: 112.5%; } }
+@media (min-width: 2240px) { html { font-size: 125%; } }
+@media (min-width: 2880px) { html { font-size: 150%; } }
+@media (min-width: 3600px) { html { font-size: 175%; } }
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
@@ -666,3 +674,113 @@ html[data-theme='light'] ::selection { color: #0F172A; }
   .lux-spec { padding: 0.75rem 0.85rem; }
   .lux-spec dd { font-size: 0.82rem; line-height: 1.35; }
 }
+
+/* ═══════════════ Theme refresh (dark) ═══════════════
+   One continuous deep-navy canvas with soft royal-blue / gold light,
+   instead of flat black bands per section. Section backgrounds become
+   transparent so the canvas flows through the whole page. */
+:root { --bg-primary: #0A0E1C; }
+html:not(.light):not([data-theme='light']) body {
+  background-color: #0A0E1C;
+  background-image:
+    radial-gradient(1100px 620px at 8% -6%, rgba(30, 75, 174, 0.28), transparent 62%),
+    radial-gradient(900px 560px at 96% 4%, rgba(245, 166, 35, 0.10), transparent 60%),
+    radial-gradient(1000px 700px at 50% 108%, rgba(45, 99, 212, 0.16), transparent 62%),
+    linear-gradient(180deg, #0A0E1C 0%, #0C1328 45%, #0A0E1C 100%);
+}
+html:not(.light):not([data-theme='light']) :is(.bg-\[\#0D0F1A\], .bg-\[\#0B0D17\], .bg-\[\#0A0D17\], .bg-\[\#0A0C16\], .bg-\[\#080A12\]) {
+  background-color: transparent;
+}
+html:not(.light):not([data-theme='light']) .hero-gradient {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(30, 75, 174, 0.38) 0%, rgba(245, 166, 35, 0.10) 50%, transparent 80%),
+    radial-gradient(ellipse 60% 40% at 80% 50%, rgba(56, 189, 248, 0.08) 0%, transparent 70%);
+}
+
+/* Navbar tabs jump to homepage sections: keep headings clear of the fixed header */
+section[id], footer[id] { scroll-margin-top: 5.25rem; }
+
+/* Segment / homepage backdrops: items drift side to side + cursor parallax.
+   --px / --py (-1…1) are set on <html> by <PointerParallax />. */
+.sb-depth {
+  transform: translate3d(calc(var(--px, 0) * var(--d, 0px)), calc(var(--py, 0) * var(--d, 0px)), 0);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+/* A full-width, zero-height row; translateX % = % of the container width */
+.sb-run { position: absolute; left: 0; width: 100%; height: 0; animation: sb-run 24s linear infinite; will-change: transform; }
+.sb-run.sb-rev { animation-direction: reverse; }
+.sb-run-item { position: absolute; left: 0; top: 0; transform: translateY(-50%); }
+@keyframes sb-run { from { transform: translate3d(-18%, 0, 0); } to { transform: translate3d(108%, 0, 0); } }
+.sb-spin { animation: sb-spin 2.4s linear infinite; }
+.sb-rev .sb-spin { animation-direction: reverse; }
+.sb-spin-slow { animation: sb-spin 9s linear infinite; }
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+.sb-sway { animation: sb-sway 9s ease-in-out infinite alternate; }
+@keyframes sb-sway { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+.sb-dash { stroke-dasharray: 6 8; animation: sb-dash 1.6s linear infinite; }
+@keyframes sb-dash { to { stroke-dashoffset: -28; } }
+@media (prefers-reduced-motion: reduce) {
+  .sb-run, .sb-spin, .sb-spin-slow, .sb-sway, .sb-dash { animation: none; }
+  .sb-depth { transform: none; transition: none; }
+}
+
+/* Splash: if scripts never run, the overlay still clears itself */
+@keyframes splash-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+.splash-screen { animation: splash-failsafe 0.4s ease 4s forwards; }
+@keyframes splash-logo-in {
+  from { opacity: 0; transform: scale(0.92); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.splash-logo { animation: splash-logo-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.splash-bar { animation: splash-progress 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+
+/* ── Timeline: data-flow pipeline ── */
+.tl-flow-x, .tl-flow-y {
+  -webkit-mask-image: repeating-linear-gradient(var(--tl-dir), #000 0 14px, transparent 14px 26px);
+  mask-image: repeating-linear-gradient(var(--tl-dir), #000 0 14px, transparent 14px 26px);
+}
+.tl-flow-x { --tl-dir: 90deg; animation: tl-flow-x 0.9s linear infinite; }
+.tl-flow-y { --tl-dir: 180deg; animation: tl-flow-y 0.9s linear infinite; }
+@keyframes tl-flow-x { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 26px 0; mask-position: 26px 0; } }
+@keyframes tl-flow-y { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: 0 26px; mask-position: 0 26px; } }
+.tl-packet-x, .tl-packet-y {
+  position: absolute; width: 10px; height: 10px; border-radius: 9999px;
+  background: #fff; box-shadow: 0 0 10px 3px rgba(56, 189, 248, 0.85), 0 0 22px 6px rgba(245, 166, 35, 0.45);
+}
+.tl-packet-x { top: 50%; margin: -5px 0 0 -5px; animation: tl-packet-x 7.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.tl-packet-y { left: 50%; margin: -5px 0 0 -5px; animation: tl-packet-y 6s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes tl-packet-x { 0% { left: 0; opacity: 0; } 6%, 94% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes tl-packet-y { 0% { top: 0; opacity: 0; } 6%, 94% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+.tl-tile { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
+.tl-tile-gold { background: linear-gradient(135deg, #F5A623, #E8431A); box-shadow: 0 0 22px rgba(245, 166, 35, 0.55); }
+.tl-tile-cyan { background: linear-gradient(135deg, #7DD3FC, #38BDF8); box-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+.tl-ping { border: 2px solid var(--tl-c); animation: tl-ping 2.2s ease-out infinite; }
+@keyframes tl-ping { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.45); opacity: 0; } }
+.tl-card-gold { border-color: rgba(245, 166, 35, 0.45) !important; box-shadow: 0 0 26px rgba(245, 166, 35, 0.18); }
+@media (prefers-reduced-motion: reduce) {
+  .tl-flow-x, .tl-flow-y, .tl-ping { animation: none; }
+  .tl-packet-x, .tl-packet-y { display: none; }
+}
+
+/* Short laptop screens (e.g. 14" at 150% scaling ≈ 1280×600 CSS px): compress the hero
+   so both CTAs stay on the first screen. */
+@media (min-width: 640px) and (max-height: 860px) {
+  .hero-wrap { padding-top: 5.25rem !important; padding-bottom: 1.25rem !important; }
+  .hero-logo-box { margin-bottom: 0.375rem !important; }
+  .hero-logo { width: clamp(6rem, 15svh, 9rem) !important; height: clamp(3.9rem, 9.7svh, 5.85rem) !important; }
+  .hero-logo img { width: 100%; height: 100%; }
+  .hero-title { font-size: clamp(2.4rem, 8.4svh, 4.5rem) !important; }
+  .hero-org { margin-top: 0.5rem !important; }
+  .hero-tag { height: 2.25rem !important; margin-top: 0.25rem !important; }
+  .hero-tag p { font-size: clamp(1rem, 2.9svh, 1.5rem) !important; }
+  .hero-chips { margin-top: 0.5rem !important; }
+  .hero-cta { margin-top: 1.1rem !important; }
+  .hero-count { margin-top: 1.1rem !important; }
+  .hero-count .countdown-card { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+}
+
+/* Give <html> its own colour so the body background is painted on the (full-height)
+   body box instead of being tiled per viewport-height on the canvas (removed seams). */
+html { background-color: #0A0E1C; }
+html.light, html[data-theme='light'] { background-color: #F6F7FB; }

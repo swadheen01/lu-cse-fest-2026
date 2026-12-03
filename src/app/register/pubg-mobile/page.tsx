@@ -1,4 +1,6 @@
 'use client';
+import { RegistrationGate } from '@/components/SegmentRegistrationForm';
+import UniversityInput from '@/components/UniversityInput';
 
 import { useState } from 'react';
 import { useContent } from '@/components/ContentProvider';
@@ -24,7 +26,7 @@ interface Player {
   device: string;
 }
 
-export default function PubgMobileRegistrationPage() {
+function PubgMobileRegistrationPageForm() {
   const seg = getSegment(useContent(), 'pubg-mobile');
   const FEE = seg?.entryFee ?? 'BDT 400 / squad';
   const PAY_NO = seg?.paymentNumber || '01700-000007';
@@ -106,7 +108,7 @@ export default function PubgMobileRegistrationPage() {
         {/* ── Segment Header Banner ── */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#A855F7]/40 bg-[#161D2E] text-[#A855F7] text-xs font-mono font-bold uppercase tracking-wider mb-4 shadow-sm">
-            <span>🔫</span> Divisional E-Sports Championship
+            Divisional E-Sports Championship
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-[var(--text-primary)] font-display tracking-tight mb-3">
@@ -242,12 +244,12 @@ export default function PubgMobileRegistrationPage() {
                 </div>
                 <div>
                   <label className="block text-xs text-slate-400 mb-1">Institution / College *</label>
-                  <input
-                    type="text"
+                  <UniversityInput
+                    id="pubg-inst"
                     required
-                    placeholder="e.g. Leading University / MC College"
+                    placeholder="Start typing, e.g. Leading University / MC College"
                     value={captainInstitution}
-                    onChange={(e) => setCaptainInstitution(e.target.value)}
+                    onChange={setCaptainInstitution}
                     className="w-full px-4 py-2.5 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#A855F7]"
                   />
                 </div>
@@ -503,5 +505,13 @@ export default function PubgMobileRegistrationPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PubgMobileRegistrationPage() {
+  return (
+    <RegistrationGate slug="pubg-mobile">
+      <PubgMobileRegistrationPageForm />
+    </RegistrationGate>
   );
 }

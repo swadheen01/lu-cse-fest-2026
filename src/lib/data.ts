@@ -57,6 +57,17 @@ export interface ShuttleStop {
   note: string;
 }
 
+export interface CommitteeMember {
+  name: string;
+  role: string;
+  /** Short line, e.g. department / batch. */
+  details: string;
+  /** Photo URL (https or /path). Google Drive share links are converted by photoSrc(). */
+  photo: string;
+  /** Optional profile link (Facebook / LinkedIn). */
+  link: string;
+}
+
 export interface SiteContent {
   fest: {
     name: string;
@@ -71,6 +82,8 @@ export interface SiteContent {
     participants: string;
     contactEmail: string;
     contactPhone: string;
+    /** About LUCC (organizer) — shown on /about. Blank line = new paragraph. */
+    aboutLucc: string;
     socials: { facebook: string; discord: string; instagram: string };
   };
   iupc: {
@@ -86,6 +99,10 @@ export interface SiteContent {
   timeline: TimelineItem[];
   marquee: string[];
   shuttle: ShuttleStop[];
+  /** LUCC executive committee, shown on /about. Empty list = 'coming soon'. */
+  committee: { title: string; members: CommitteeMember[] };
+  /** Bumped when saved content needs a one-time migration (see normalize.ts). */
+  contentVersion: number;
   updatedAt?: string;
 }
 
@@ -115,13 +132,17 @@ export const registerHref = (s: Pick<Segment, 'slug'>) => `/register/${s.slug}`;
 export const getSegment = (c: SiteContent, slug: string) => c.segments.find((s) => s.slug === slug);
 
 export const CATEGORY_META: Record<SegmentCategory, { label: string; color: string }> = {
-  national: { label: 'Flagship', color: '#F5A623' },
+  national: { label: 'National', color: '#F5A623' },
   divisional: { label: 'Divisional', color: '#38BDF8' },
   esports: { label: 'E-Sports', color: '#A855F7' },
   festival: { label: 'Festival', color: '#10B981' },
 };
 
-export const PRIZE_ICONS = ['🥇', '🥈', '🥉'];
+/** Turn a Google Drive share link into a direct image URL; other URLs pass through. */
+export function photoSrc(url: string): string {
+  const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{10,})/);
+  return m ? `https://lh3.googleusercontent.com/d/${m[1]}` : url;
+}
 
 export function slugify(input: string): string {
   return input
@@ -178,8 +199,10 @@ export const DEFAULT_CONTENT: SiteContent = {
     totalPrizePool: 'BDT 3,00,000',
     universities: '50+',
     participants: '1,000+',
-    contactEmail: 'csefest@lu.ac.bd',
-    contactPhone: '+880 1700-000000',
+    contactEmail: 'lucc@lus.ac.bd',
+    contactPhone: '+880 1312-923125',
+    aboutLucc:
+      'Leading University Computer Club (LUCC) is the student computing club of the Department of Computer Science & Engineering, Leading University, Sylhet.\n\nLUCC organizes LU CSE FEST together with the department — bringing students together through programming contests, tech events, workshops and e-sports.',
     socials: {
       facebook: 'https://facebook.com',
       discord: 'https://discord.gg',
@@ -211,7 +234,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       showInNav: true,
       emoji: '💻',
       category: 'national',
-      categoryLabel: 'Flagship',
+      categoryLabel: 'National',
       accent: '#F5A623',
       tagline: '5 Hours. Pure Code. No Limits.',
       date: 'January 30, 2027',
@@ -267,7 +290,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 1,000 / team',
       regDeadline: 'January 20, 2027',
       registrationMode: 'online',
-      registrationStatus: 'open',
+      registrationStatus: 'upcoming',
       showTeams: false,
       paymentNumber: '01700-000002',
       prizePool: 'BDT 10,000',
@@ -300,7 +323,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 400 / squad',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
-      registrationStatus: 'open',
+      registrationStatus: 'upcoming',
       showTeams: false,
       paymentNumber: '01700-000007',
       prizePool: 'BDT 35,000',
@@ -333,7 +356,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 500 / team',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
-      registrationStatus: 'open',
+      registrationStatus: 'upcoming',
       showTeams: false,
       paymentNumber: '01700-000008',
       prizePool: 'BDT 15,000',
@@ -362,7 +385,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 100 / person',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
-      registrationStatus: 'open',
+      registrationStatus: 'upcoming',
       showTeams: false,
       paymentNumber: '01700-000009',
       prizePool: 'BDT 15,000',
@@ -391,7 +414,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 250 / person',
       regDeadline: 'On-site',
       registrationMode: 'onsite',
-      registrationStatus: 'open',
+      registrationStatus: 'upcoming',
       showTeams: false,
       paymentNumber: '',
       prizePool: 'BDT 5,000',
@@ -443,14 +466,16 @@ export const DEFAULT_CONTENT: SiteContent = {
     { date: 'Jan 30, 2027', title: 'Day 2 — IUPC & Gala', description: 'IUPC (9 AM – 2 PM), Festival Arena, Award Ceremony.' },
   ],
   marquee: [
-    '🏆 Total Prize Pool: BDT 3,00,000',
-    '💻 IUPC — BDT 1,49,000 — Pre-Registration Open',
-    '📊 Divisional Poster Presentation — BDT 10,000',
-    '⚽ FIFA Tournament & eFootball — BDT 15,000 each',
-    '🎯 FIFA Open Challenge — On-site — BDT 5,000',
-    '🎪 Festival Arena — Activities announced soon',
-    '📅 January 29–30, 2027 · Leading University, Sylhet',
+    'Total Prize Pool: BDT 3,00,000',
+    'IUPC — BDT 1,49,000 — Pre-Registration Open',
+    'Divisional Poster Presentation — BDT 10,000',
+    'FIFA Tournament & eFootball — BDT 15,000 each',
+    'FIFA Open Challenge — On-site — BDT 5,000',
+    'Festival Arena — Activities announced soon',
+    'January 29–30, 2027 · Leading University, Sylhet',
   ],
+  committee: { title: 'Executive Committee', members: [] },
+  contentVersion: 2,
   shuttle: [
     { from: 'Ambarkhana Point', time: '7:00 AM', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '7:10 AM', note: '' },

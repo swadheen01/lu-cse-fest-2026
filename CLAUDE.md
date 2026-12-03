@@ -66,13 +66,15 @@ These rules were explicitly mandated during user review and must **never be brok
 2. **Dedicated Segment Registration Pages:** Every segment must have its own isolated registration page under `/register/<segment-slug>` (e.g., `/register/iupc`, `/register/poster-presentation`, etc.). Never merge them into one confusing form.
 3. **Keep Segment Pages Simple & Concise:** No massive walls of text or bloated "About this segment" paragraphs. Keep event pages clean, punchy, and modern (quick specs, dates, prize breakdown, rules, coordinator, register CTA).
 4. **Navbar Dimensions & Proportions:**
-   - Balanced height: `h-[72px]` (4.5rem). Not bulky (96px was too thick), and not razor-thin.
-   - Center navigation capsule is shifted slightly to the right (`ml-auto mr-2 xl:mr-5`) to give generous room to the brand title on the left.
-   - The Register button was removed from the header bar (cleaner aesthetic); the header retains the Theme Toggle and the "Others Menu" drawer button.
-   - **`E-FOOTBALL` Must Remain on a Single Line:** Uses Unicode Non-Breaking Hyphen (`\u2011`), `whitespace-nowrap`, and `shrink-0` so browsers cannot break it across two lines.
+   - Balanced height: `h-16 sm:h-[4.5rem]`. Not bulky (96px was too thick), and not razor-thin.
+   - 3-column grid inside `max-w-[90rem]` (brand left · capsule truly centred · actions right) so big screens never look empty; a gradient "Register" CTA (→ `/register`) appears next to the theme toggle at `xl+`.
+   - Big monitors: root font-size scales up in `globals.css` (106.25% at 1680px → 175% at 3600px), so everything rem-based grows with the screen. Short laptop screens (≤860px tall) use the compact `.hero-*` rules so the hero CTA stays above the fold.
+   - Desktop tabs: **Home · Events ▾ (dropdown of every segment + All Events) · Schedule (/#timeline) · Contact (/#contact) · About (/about, LUCC) · Sponsors (/#sponsors)**. Logo/Home on `/` smooth-scrolls to the top. Phones/tablets: no tab bar — a ☰ drawer with the same links.
+   - Nav labels never wrap (`whitespace-nowrap`); segment names live in the Events dropdown, not as top-level tabs.
 5. **Hero CTA:** The primary homepage hero button is "Register for Segments" and links to `/register` (common registration hub for all segments), not just IUPC.
-6. **Master Timeline:** Engineered as a compact circuit-graph (`py-12`, `space-y-3.5`) with central glowing nodes (`01`–`08`) and a gradient bus line (`#38BDF8` $\rightarrow$ `#F5A623` $\rightarrow$ `#E8431A`).
-7. **Previous Events Section:** Built as a 3D Coverflow perspective auto-slider right below the timeline with infinite circular looping, real-time mouse drag/touch swipe gestures, and a full-screen image lightbox modal.
+6. **Master Timeline:** Date-wise "data-flow" pipeline — date tiles (day + month) on a gradient bus (`#38BDF8` → `#F5A623` → `#E8431A`) with flowing dashes and moving packets; horizontal with alternating cards on desktop (lg+), vertical on phones. Last two items = Day 1 / Day 2 (Finale). Admin dates should look like "Jan 15, 2027".
+7. **Minimal emoji:** no emoji on cards, headers, nav or prize lists (use lucide icons / accent dots). Prizes use the compact `PrizeList` (repeated amounts merge, e.g. "3rd–10th Place · BDT 7,000 each"). The flagship badge reads **★ National** (category label "National").
+8. **Previous Events Section:** Built as a 3D Coverflow perspective auto-slider right below the timeline with infinite circular looping, real-time mouse drag/touch swipe gestures, and a full-screen image lightbox modal.
 
 ---
 
@@ -80,7 +82,7 @@ These rules were explicitly mandated during user review and must **never be brok
 
 | Route | Primary Component / File | Purpose & Key Features |
 | :--- | :--- | :--- |
-| `/` | `src/app/page.tsx` | **Homepage:** Hero, Marquee, Stats, Flagship IUPC Spotlight, Segments Grid, Compact Circuit Timeline, LUCC Previous Events Slider, Sponsors, Venue/Map, FAQ, Footer. |
+| `/` | `src/app/page.tsx` | **Homepage (overview only):** logo-only splash on every full load → Hero (CTAs visible on first screen) · Marquee · Segments Grid (name + basics, links to segment pages) · Timeline (#timeline) · Previous Events · Sponsors (#sponsors) · Contact & Venue (#contact). No stats section. |
 | `/iupc` | `src/app/iupc/page.tsx` | **Dedicated IUPC Flagship Hub:** Prize tiers (BDT 200k+), DOMjudge environment specs, slot allocation rules, syllabus PDF download, searchable registered teams table. |
 | `/events` | `src/app/events/page.tsx` | **All Segments Catalog:** Filterable list of all 6 festival tracks with category badges (`National`, `Divisional`, `E-Sports`, `Outdoor`). |
 | `/events/[slug]` | `src/app/events/[slug]/page.tsx` | **Dynamic Segment Detail Page:** Clean, punchy specs, fees, venue, rules, coordinator contact, and direct link to `/register/[slug]`. |
@@ -110,8 +112,9 @@ These rules were explicitly mandated during user review and must **never be brok
 - **Reading content:** Server Components → `await getSiteContent()`. Client Components → `useContent()` from `src/components/ContentProvider.tsx` (provided in `layout.tsx`). Never hard-code fees, prizes, dates or segment lists in components.
 - **Publishing:** saving calls `revalidatePath('/', 'layout')`, so pages regenerate on next visit.
 - **Auth for writes:** set `ADMIN_API_KEY` in `.env.local` / Worker secrets; the editor asks for it. Without it, writes work only under `next dev`.
-- **Admin can edit:** fest details, dates/countdown, total prize pool, stats, contacts & socials, IUPC fees & active phase, every segment field (titles, nav label/visibility, category, accent, schedule, team size/min/max, fee, deadline, registration mode & status, payment number, prize pool & breakdown, key facts, coordinator), add/delete/reorder segments, timeline, marquee, shuttle timetable.
-- **Registration pages:** hand-built forms for `iupc`, `poster-presentation`, `pubg-mobile`, `efootball`; `fifa` and every other/new segment use `SegmentRegistrationForm` (via `/register/[slug]`), which respects mode (`online`/`onsite`/`none`) and status (`open`/`upcoming`/`closed`).
+- **Admin can edit:** fest details, dates/countdown, total prize pool, stats, contacts & socials, About LUCC text, LUCC executive committee (name, role, details, photo, link), IUPC fees & active phase, every segment field (titles, nav label/visibility, category, accent, schedule, team size/min/max, fee, deadline, registration mode & status, payment number, prize pool & breakdown, key facts, coordinator), add/delete/reorder segments, timeline, marquee, shuttle timetable.
+- **Registration pages:** hand-built forms for `iupc`, `poster-presentation`, `pubg-mobile`, `efootball`; `fifa` and every other/new segment use `SegmentRegistrationForm` (via `/register/[slug]`), which respects mode (`online`/`onsite`/`none`) and status (`open`/`upcoming`/`closed`). Hand-built pages are wrapped in `<RegistrationGate slug>` (exported from `SegmentRegistrationForm.tsx`), so they show Coming Soon / Closed / On-site notices unless the segment is `online` + `open`.
+- **Registration gating:** only IUPC pre-registration is open by default; every other segment defaults to `upcoming` (Coming Soon). Admin → Site Content → Segments → "Start registration" switches one on (then Save & Publish). `contentVersion` (now 2) lets `normalize.ts` run one-time migrations on saved content — v1 content had all non-IUPC segments forced to `upcoming`.
 
 **Naming rule:** never call it "National IUPC" — use only "IUPC" or "Inter-University Programming Contest". IUPC sponsor/judge are admin-editable (iupc.poweredBy = Phitron, iupc.judge = Toph).
 
@@ -134,11 +137,15 @@ These rules were explicitly mandated during user review and must **never be brok
 
 All reusable UI components reside in `src/components/`:
 
-- **`Navbar.tsx`:** Sticky glassmorphism header (`h-[72px]`). Includes brand identity with 2027 badge, horizontal capsule links, dark/light theme toggle, and slide-over "Others Menu" drawer.
+- **`Navbar.tsx`:** Sticky glassmorphism header (`h-16 sm:h-[4.5rem]`, centred 3-column grid). Brand with 2027 badge, centred capsule links, Register CTA (xl+), dark/light theme toggle, and ☰ drawer below lg.
 - **`HeroSection.tsx`:** Surma dusk glowing gradient backdrop, typewriter tagline, live countdown timer to Jan 29, 2027, free-floating logo, and primary CTA to `/register`.
 - **`MarqueeTicker.tsx`:** Infinite scrolling banner with glowing separator dots displaying prize pools, dates, and live status.
-- **`StatsSection.tsx`:** Stat tiles (total prize pool, universities, segment count, participants) — all from content.
-- **`FlagshipSpotlight.tsx`:** High-impact showcase card dedicated exclusively to the National IUPC.
+- **`PartnerLogo.tsx`:** Theme-aware official partner logos from `/public/partners` (Phitron SVG from phitron.io; white variant for dark mode; LUCC from `assets/lucc logo black.jpg`, made transparent by `scripts/make-lucc-logo.mjs` into `lucc-white.png` / `lucc-dark.png`). Use `<PartnerLogo name="LUCC" />` wherever the club logo is needed (hero, footer, About, sponsors). Falls back to the plain name for unknown partners.
+- **IUPC rulebook PDF:** `public/rules/LU-IUPC-2027-Rulebook.pdf`, built from `scripts/rulebook/rulebook.html` with `node scripts/rulebook/build-rulebook.mjs` (needs Edge + Python `pypdfium2`). Edit the HTML and rebuild; don't edit the PDF by hand.
+- **`PrizeList.tsx`:** Compact prize tiles used on segment pages and the IUPC hub.
+- **`UniversityInput.tsx`:** Institution field with Bangladeshi university/college suggestions (`src/lib/universities.ts`, acronyms searchable) plus a "Not in the list — enter manually" option. Used by every registration form.
+- **`CommitteeSection.tsx`:** LUCC Executive Committee grid on `/about` (admin: Site Content → LUCC Committee; photo URL or Google Drive share link).
+- **`SegmentBackdrop.tsx`:** Original per-segment background art (IUPC floating language names, PUBG tactical helmet, football pitch, research graph, festival confetti); used on homepage cards, segment headers and the IUPC hub. Items drift side to side (CSS `.sb-run`, near/far layers) and every layer shifts with the cursor (`.sb-depth` reads `--px/--py`, set on <html> by `PointerParallax.tsx` in the layout; mouse only, off for reduced motion). `HomeBackdrop.tsx` is the mixed-motif version behind the homepage hero.
 - **`SegmentsGrid.tsx` & `FeaturedArenas.tsx`:** Filterable segment showcase with category pills and direct links to details/registration.
 - **`TimelineSection.tsx`:** Compact circuit-style timeline with glowing central bus line connecting stages 01 through 08.
 - **`PreviousEventsSection.tsx`:** 3D Coverflow auto-slider showcasing hallmark memories from past LUCC events. Supports infinite circular loop (12-item dual clone), live mouse drag and touch swipe tracking, and click-to-view lightbox modal.

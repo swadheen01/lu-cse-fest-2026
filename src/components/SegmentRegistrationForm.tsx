@@ -1,4 +1,5 @@
 'use client';
+import UniversityInput from '@/components/UniversityInput';
 
 import { useRef, useState } from 'react';
 import { submitRegistration } from '@/lib/registration';
@@ -113,17 +114,17 @@ export default function SegmentRegistrationForm({ slug }: { slug: string }) {
   };
 
   let body: React.ReactNode;
-  if (s.registrationMode === 'onsite') {
+  if (s.registrationMode === 'none' || s.registrationStatus === 'upcoming') {
+    body = (
+      <Notice s={s} icon={<Clock size={28} />} title="Coming Soon">
+        <p>Registration for {s.shortTitle} will open soon. Stay tuned.</p>
+      </Notice>
+    );
+  } else if (s.registrationMode === 'onsite') {
     body = (
       <Notice s={s} icon={<MapPin size={28} />} title="On-site Registration">
         <p>Register at the venue on fest day. Entry fee: <strong className="text-white font-mono">{fee}</strong>.</p>
         {s.highlights.map((h) => <p key={h}>{h}</p>)}
-      </Notice>
-    );
-  } else if (s.registrationMode === 'none' || s.registrationStatus === 'upcoming') {
-    body = (
-      <Notice s={s} icon={<Clock size={28} />} title="Coming Soon">
-        <p>Registration for {s.shortTitle} will open soon. Stay tuned.</p>
       </Notice>
     );
   } else if (s.registrationStatus === 'closed') {
@@ -173,7 +174,7 @@ export default function SegmentRegistrationForm({ slug }: { slug: string }) {
             )}
             <div className={isTeam ? '' : 'sm:col-span-2'}>
               <label htmlFor="inst" className={labelCls}>Institution *</label>
-              <input id="inst" required value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="e.g. Leading University" className={inputCls} />
+              <UniversityInput id="inst" required value={institution} onChange={setInstitution} className={inputCls} />
             </div>
           </div>
 
@@ -263,6 +264,33 @@ export default function SegmentRegistrationForm({ slug }: { slug: string }) {
       <div className="relative max-w-3xl mx-auto">
         <Header s={s} fee={fee} />
         {body}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Wraps a hand-built registration form: shows it only while the segment's
+ * registration is open online (Admin → Site Content → Segments → Status).
+ * Otherwise shows the same Coming soon / Closed / On-site notice as the generic form.
+ */
+export function RegistrationGate({ slug, children }: { slug: string; children: React.ReactNode }) {
+  const content = useContent();
+  const s = getSegment(content, slug);
+  if (!s || (s.registrationMode === 'online' && s.registrationStatus === 'open')) return <>{children}</>;
+  const notice =
+    s.registrationMode === 'none' || s.registrationStatus === 'upcoming' ? (
+      <Notice s={s} icon={<Clock size={28} />} title="Coming Soon"><p>Registration for {s.shortTitle} will open soon. Stay tuned.</p></Notice>
+    ) : s.registrationStatus === 'closed' ? (
+      <Notice s={s} icon={<Lock size={28} />} title="Registration Closed"><p>Registration for {s.shortTitle} is now closed.</p></Notice>
+    ) : (
+      <Notice s={s} icon={<MapPin size={28} />} title="On-site Registration"><p>Register at the venue on fest day. Entry fee: <strong className="text-white font-mono">{s.entryFee}</strong>.</p></Notice>
+    );
+  return (
+    <div className="relative min-h-screen pt-32 sm:pt-36 pb-24 px-4">
+      <div className="max-w-3xl mx-auto">
+        <Header s={s} fee={s.entryFee} />
+        {notice}
       </div>
     </div>
   );

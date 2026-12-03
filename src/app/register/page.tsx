@@ -36,8 +36,7 @@ function RegisterHubContent() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
           {content.segments.map((s) => (
             <article key={s.slug} className="lux-card lux-hover rounded-[28px] p-7 flex flex-col" style={{ ['--lux-accent' as string]: s.accent }}>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-3xl">{s.emoji}</span>
+              <div className="flex items-center gap-3">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: s.accent, background: `${s.accent}14` }}>
                   {s.categoryLabel}
                 </span>
