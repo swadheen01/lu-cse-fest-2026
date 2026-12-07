@@ -1,5 +1,6 @@
 import { getSiteContent } from '@/lib/content/store';
 import type { TimelineItem } from '@/lib/data';
+import SectionHeading from './ui/SectionHeading';
 
 /** "Jan 15, 2027" → { month: 'Jan', day: '15' }; anything else is shown as-is. */
 function splitDate(date: string) {
@@ -62,13 +63,7 @@ export default async function TimelineSection() {
       <div className="pointer-events-none absolute inset-0 opacity-15" style={{ background: 'radial-gradient(circle at 50% 45%, #1E4BAE 0%, transparent 60%)' }} />
 
       <div className="relative max-w-6xl mx-auto">
-        <div className="text-center mb-10 sm:mb-14">
-          <p className="text-[#38BDF8] uppercase tracking-widest text-[11px] font-semibold mb-1 font-mono">Schedule</p>
-          <h2 className="text-2xl sm:text-4xl font-black text-white font-display">
-            Master <span className="text-[#F5A623]">Timeline</span>
-          </h2>
-          <div className="mx-auto mt-2 h-0.5 w-12 bg-gradient-to-r from-[#F5A623] to-[#E8431A] rounded-full" />
-        </div>
+        <SectionHeading index="02" eyebrow="Schedule" title={<>Master <span className="lux-gold">Timeline</span></>} className="mb-10 sm:mb-14" />
 
         {/* ── Desktop: horizontal data-flow pipeline, cards alternate above / below ── */}
         <div
@@ -78,7 +73,7 @@ export default async function TimelineSection() {
           {/* Flowing bus between the first and last node */}
           <div className="relative self-center h-[3px]" style={{ gridRow: 2, gridColumn: '1 / -1', marginInline: `calc(100% / ${n * 2})` }} aria-hidden="true">
             <div className="absolute inset-0 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#F5A623] to-[#E8431A] opacity-25" />
-            <div className="tl-flow-x absolute inset-0 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#F5A623] to-[#E8431A]" />
+            <div className="absolute inset-0 rounded-full overflow-hidden"><div className="tl-flow-x absolute inset-y-0 -left-[26px] right-0 bg-gradient-to-r from-[#38BDF8] via-[#F5A623] to-[#E8431A]" /></div>
             {[0, 1, 2].map((k) => (
               <span key={k} className="tl-packet-x" style={{ animationDelay: `${-k * 2.4}s` }} />
             ))}
@@ -120,7 +115,7 @@ export default async function TimelineSection() {
         <div className="lg:hidden relative max-w-xl mx-auto">
           <div className="absolute left-7 top-7 bottom-7 w-[3px] -translate-x-1/2" aria-hidden="true">
             <div className="absolute inset-0 rounded-full bg-gradient-to-b from-[#38BDF8] via-[#F5A623] to-[#E8431A] opacity-25" />
-            <div className="tl-flow-y absolute inset-0 rounded-full bg-gradient-to-b from-[#38BDF8] via-[#F5A623] to-[#E8431A]" />
+            <div className="absolute inset-0 rounded-full overflow-hidden"><div className="tl-flow-y absolute inset-x-0 -top-[26px] bottom-0 bg-gradient-to-b from-[#38BDF8] via-[#F5A623] to-[#E8431A]" /></div>
             {[0, 1].map((k) => (
               <span key={k} className="tl-packet-y" style={{ animationDelay: `${-k * 3}s` }} />
             ))}
@@ -134,7 +129,7 @@ export default async function TimelineSection() {
                   <div className={`lux-card flex-1 rounded-xl px-4 py-3 ${kind === 'day2' ? 'tl-card-gold' : ''}`} style={{ ['--lux-accent' as string]: KIND_COLOR[kind] }}>
                     <Tag kind={kind} />
                     <h3 className="text-sm font-bold text-white font-display leading-snug">{item.title}</h3>
-                    {item.description && <p className="mt-0.5 text-xs text-slate-400 leading-snug">{item.description}</p>}
+                    {item.description && <p className="mt-0.5 hidden sm:block text-xs text-slate-400 leading-snug">{item.description}</p>}
                   </div>
                 </li>
               );

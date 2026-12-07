@@ -3,7 +3,14 @@
 import { useContent } from './ContentProvider';
 
 export default function MarqueeTicker() {
-  const items = useContent().marquee;
+  const { marquee, segments } = useContent();
+  // Lines that name an unannounced segment stay hidden until the admin announces it
+  const hidden = segments
+    .filter((s) => !s.announced)
+    .flatMap((s) => [s.shortTitle, s.title])
+    .map((n) => n.trim().toLowerCase())
+    .filter((n) => n.length > 2);
+  const items = marquee.filter((m) => !hidden.some((n) => m.toLowerCase().includes(n)));
   if (items.length === 0) return null;
 
   return (

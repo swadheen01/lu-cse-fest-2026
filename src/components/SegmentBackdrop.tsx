@@ -170,13 +170,15 @@ function ShooterArt({ accent, fit, hero }: { accent: string; fit?: string; hero:
   return (
     <>
       <Depth depth={-8}>
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 260" preserveAspectRatio={fit ?? 'xMaxYMid slice'} fill="none" aria-hidden="true">
-          {/* topographic contour lines */}
-          <g stroke={accent} strokeOpacity=".14" strokeWidth="1" className="sb-sway">
+        {/* topographic contour lines: own <svg> so the sway is a GPU transform, not an SVG repaint */}
+        <svg className="sb-sway absolute inset-0 w-full h-full" viewBox="0 0 400 260" preserveAspectRatio={fit ?? 'xMaxYMid slice'} fill="none" aria-hidden="true">
+          <g stroke={accent} strokeOpacity=".14" strokeWidth="1">
             <path d="M-10 210c60-30 110 10 170-14s90-60 150-40 80 10 100 0" />
             <path d="M-10 236c70-26 120 6 180-12s100-46 150-30 70 8 90 0" />
             <path d="M-10 184c50-34 100 12 160-16s80-70 140-52 90 12 120 2" />
           </g>
+        </svg>
+        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 400 260" preserveAspectRatio={fit ?? 'xMaxYMid slice'} fill="none" aria-hidden="true">
           {/* tactical helmet (original silhouette) */}
           <g transform="translate(212 34)" stroke={accent} strokeLinejoin="round">
             <path

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ShieldCheck } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
 import SegmentRegisterButton from '@/components/SegmentRegisterButton';
+import { SegmentLink } from '@/components/SegmentLock';
 import { registerHref, segmentFee } from '@/lib/data';
 
 function RegisterHubContent() {
@@ -34,8 +35,9 @@ function RegisterHubContent() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 mb-12">
-          {content.segments.map((s) => (
-            <article key={s.slug} className="lux-card lux-hover rounded-[28px] p-7 flex flex-col" style={{ ['--lux-accent' as string]: s.accent }}>
+          {content.segments.map((s) => {
+            const body = (
+              <>
               <div className="flex items-center gap-3">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-full" style={{ color: s.accent, background: `${s.accent}14` }}>
                   {s.categoryLabel}
@@ -57,11 +59,30 @@ function RegisterHubContent() {
                 ))}
               </dl>
 
-              <div className="mt-auto pt-6">
-                <SegmentRegisterButton segment={s} className="w-full" />
-              </div>
-            </article>
-          ))}
+              </>
+            );
+            const cardClass = 'lux-card lux-hover rounded-[28px] p-7 flex flex-col';
+            const accent = { ['--lux-accent' as string]: s.accent };
+            // Unannounced segments: blurred teaser; click says "Segment will be announced soon"
+            if (!s.announced) {
+              return (
+                <SegmentLink key={s.slug} segment={s} href={registerHref(s)} overlay className={cardClass} style={accent}>
+                  {body}
+                  <div className="mt-auto pt-6">
+                    <span className="block w-full rounded-xl py-3 text-center text-xs font-mono font-bold uppercase tracking-wider border border-white/10 text-slate-400">Register</span>
+                  </div>
+                </SegmentLink>
+              );
+            }
+            return (
+              <article key={s.slug} className={cardClass} style={accent}>
+                {body}
+                <div className="mt-auto pt-6">
+                  <SegmentRegisterButton segment={s} className="w-full" />
+                </div>
+              </article>
+            );
+          })}
         </div>
 
         <div className="lux-card rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left" style={{ ['--lux-accent' as string]: '#38BDF8' }}>

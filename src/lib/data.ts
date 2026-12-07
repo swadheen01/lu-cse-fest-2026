@@ -37,6 +37,9 @@ export interface Segment {
   registrationStatus: RegistrationStatus;
   /** Show the registered-team list publicly (admin switch, off by default). */
   showTeams: boolean;
+  /** Publicly revealed (admin switch). Off = name/details blurred everywhere and clicks
+   *  show "Segment will be announced soon"; its pages are locked too. */
+  announced: boolean;
   paymentNumber: string;
   prizePool: string;
   prizes: PrizeRow[];
@@ -93,7 +96,8 @@ export interface SiteContent {
     slotPublication: string;
     guidelines: string[]; // shown on page 1 of the pre-registration form
     poweredBy: string; // IUPC "Powered by" sponsor
-    judge: string; // online judge / contest platform
+    judge: string; // problem setters & judges / platform ('' = "to be announced")
+    rulebookUrl: string; // '' = Rulebook "TBA"; e.g. /rules/LU-IUPC-2027-Rulebook.pdf
   };
   segments: Segment[];
   timeline: TimelineItem[];
@@ -177,6 +181,8 @@ export function blankSegment(title = 'New Segment'): Segment {
     registrationMode: 'online',
     registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
     paymentNumber: '',
     prizePool: 'TBA',
     prizes: [],
@@ -210,20 +216,21 @@ export const DEFAULT_CONTENT: SiteContent = {
     },
   },
   iupc: {
-    feeWithoutCoach: 5000,
+    feeWithoutCoach: 4500,
     feeWithCoach: 6000,
     activePhase: 'prereg',
-    slotPublication: 'Jan 18',
+    slotPublication: 'Dec 19, 2026',
     guidelines: [
-      'Pre-registration is free — no payment is needed at this stage.',
-      'Each team has 3 contestants. A faculty coach is optional and changes the entry fee.',
+      'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.',
+      'Each team has 3 contestants. A faculty coach is optional and changes the entry fee (BDT 4,500 without coach · BDT 6,000 with coach).',
       'Use active WhatsApp numbers and email addresses — all updates are sent there.',
       "Enter each member's correct Codeforces handle.",
-      'After the shortlist is published, selected teams confirm their slot by paying the entry fee.',
+      'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.',
       'Submitting false information may lead to disqualification.',
     ],
     poweredBy: 'Phitron',
-    judge: 'Toph',
+    judge: '',
+    rulebookUrl: '/rules/LU-IUPC-2027-Rulebook.pdf',
   },
   segments: [
     {
@@ -243,29 +250,32 @@ export const DEFAULT_CONTENT: SiteContent = {
       teamSize: '3 Contestants (+1 Coach optional)',
       minMembers: 3,
       maxMembers: 3,
-      entryFee: 'BDT 5,000 – 6,000 / team',
-      regDeadline: 'January 15, 2027',
+      entryFee: 'BDT 4,500 – 6,000 / team',
+      regDeadline: 'December 17, 2026',
       registrationMode: 'online',
       registrationStatus: 'open',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: true,
       paymentNumber: '',
-      prizePool: 'BDT 1,49,000',
+      prizePool: 'BDT 1,51,000',
       prizes: [
         { position: 'Champion', amount: 'BDT 50,000' },
         { position: '1st Runner-up', amount: 'BDT 30,000' },
         { position: '2nd Runner-up', amount: 'BDT 20,000' },
-        { position: '3rd Place', amount: 'BDT 7,000' },
-        { position: '4th Place', amount: 'BDT 7,000' },
-        { position: '5th Place', amount: 'BDT 7,000' },
+        { position: '4th Place', amount: 'BDT 10,000' },
+        { position: '5th Place', amount: 'BDT 10,000' },
         { position: '6th Place', amount: 'BDT 7,000' },
         { position: '7th Place', amount: 'BDT 7,000' },
-        { position: '8th Place', amount: 'BDT 7,000' },
-        { position: '9th Place', amount: 'BDT 7,000' },
-        { position: '10th Place', amount: 'BDT 7,000' },
+        { position: '8th Place', amount: 'BDT 6,000' },
+        { position: '9th Place', amount: 'BDT 6,000' },
+        { position: '10th Place', amount: 'BDT 5,000' },
       ],
       highlights: [
-        'Free pre-registration — fee is paid only after shortlisting.',
-        'Top 10 teams win prize money.',
+        'Free pre-registration: 11–17 December 2026.',
+        'Slot allocation announced on 19 December 2026.',
+        'Final registration (with fee): 20–25 December 2026.',
+        'Rulebook: TBA. Problem setters & judges will be announced later.',
       ],
       coordinator: { name: 'Md. Rafiqul Islam', phone: '+880 1700-000001' },
       isFlagship: true,
@@ -292,6 +302,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'online',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '01700-000002',
       prizePool: 'BDT 10,000',
       prizes: [
@@ -325,6 +337,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'online',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '01700-000007',
       prizePool: 'BDT 35,000',
       prizes: [
@@ -358,6 +372,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'online',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '01700-000008',
       prizePool: 'BDT 15,000',
       prizes: [],
@@ -387,6 +403,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'online',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '01700-000009',
       prizePool: 'BDT 15,000',
       prizes: [],
@@ -416,6 +434,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'onsite',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '',
       prizePool: 'BDT 5,000',
       prizes: [],
@@ -445,6 +465,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationMode: 'none',
       registrationStatus: 'upcoming',
       showTeams: false,
+      /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
+      announced: false,
       paymentNumber: '',
       prizePool: 'TBA',
       prizes: [],
@@ -457,17 +479,17 @@ export const DEFAULT_CONTENT: SiteContent = {
     },
   ],
   timeline: [
-    { date: 'Jan 01, 2027', title: 'Registrations Open', description: 'Portal opens for all segments.' },
-    { date: 'Jan 15, 2027', title: 'IUPC Pre-Registration Deadline', description: 'Last date for free team pre-registration.' },
-    { date: 'Jan 18, 2027', title: 'IUPC Shortlist Published', description: 'Selected teams announced; payment opens.' },
-    { date: 'Jan 20, 2027', title: 'Poster Registration Closes', description: 'Final date for poster team registration.' },
-    { date: 'Jan 22, 2027', title: 'E-Sports Deadline & IUPC Payment', description: 'FIFA & eFootball registration closes; IUPC fees due.' },
+    { date: 'Dec 11, 2026', title: 'IUPC Pre-Registration Opens', description: 'Free team pre-registration starts.' },
+    { date: 'Dec 17, 2026', title: 'IUPC Pre-Registration Closes', description: 'Last date for free pre-registration.' },
+    { date: 'Dec 19, 2026', title: 'IUPC Slot Allocation', description: 'Teams with a slot are announced.' },
+    { date: 'Dec 20, 2026', title: 'IUPC Final Registration Opens', description: 'Allocated teams pay the fee to confirm.' },
+    { date: 'Dec 25, 2026', title: 'IUPC Final Registration Closes', description: 'Last date to confirm a slot.' },
     { date: 'Jan 29, 2027', title: 'Day 1 — Pre-Fest & Mock Contest', description: 'Mock Contest, Poster Presentation, E-Sports.' },
     { date: 'Jan 30, 2027', title: 'Day 2 — IUPC & Gala', description: 'IUPC (9 AM – 2 PM), Festival Arena, Award Ceremony.' },
   ],
   marquee: [
     'Total Prize Pool: BDT 3,00,000',
-    'IUPC — BDT 1,49,000 — Pre-Registration Open',
+    'IUPC — BDT 1,51,000 — Pre-Registration 11–17 Dec 2026',
     'Divisional Poster Presentation — BDT 10,000',
     'FIFA Tournament & eFootball — BDT 15,000 each',
     'FIFA Open Challenge — On-site — BDT 5,000',
@@ -475,7 +497,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 2,
+  contentVersion: 4,
   shuttle: [
     { from: 'Ambarkhana Point', time: '7:00 AM', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '7:10 AM', note: '' },

@@ -6,6 +6,7 @@ import { submitRegistration } from '@/lib/registration';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock, Copy, Lock, MapPin, Minus, Plus, Users, CreditCard } from 'lucide-react';
 import { useContent } from './ContentProvider';
+import { SegmentSoonPage } from './SegmentLock';
 import { getSegment, segmentHref, type Segment } from '@/lib/data';
 
 interface Member {
@@ -52,7 +53,14 @@ function Notice({ s, icon, title, children }: { s: Segment; icon: React.ReactNod
   );
 }
 
+/** Unannounced segments (admin switch) show "announced soon" instead of the form. */
 export default function SegmentRegistrationForm({ slug }: { slug: string }) {
+  const s = getSegment(useContent(), slug);
+  if (s && !s.announced) return <SegmentSoonPage />;
+  return <SegmentRegistrationFormInner slug={slug} />;
+}
+
+function SegmentRegistrationFormInner({ slug }: { slug: string }) {
   const content = useContent();
   const s = getSegment(content, slug);
 
@@ -277,6 +285,7 @@ export default function SegmentRegistrationForm({ slug }: { slug: string }) {
 export function RegistrationGate({ slug, children }: { slug: string; children: React.ReactNode }) {
   const content = useContent();
   const s = getSegment(content, slug);
+  if (s && !s.announced) return <SegmentSoonPage />;
   if (!s || (s.registrationMode === 'online' && s.registrationStatus === 'open')) return <>{children}</>;
   const notice =
     s.registrationMode === 'none' || s.registrationStatus === 'upcoming' ? (

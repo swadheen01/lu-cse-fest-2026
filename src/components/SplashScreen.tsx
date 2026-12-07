@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
@@ -15,12 +15,20 @@ export default function SplashScreen() {
   const pathname = usePathname();
   const [phase, setPhase] = useState<'off' | 'in' | 'out'>(pathname === '/' ? 'in' : 'off');
 
+  const ref = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (phase !== 'in') return;
-    const out = setTimeout(() => setPhase('out'), 1500);
+    // The bar fill and the fade-out both run in CSS from first paint (see .splash-screen),
+    // so they stay smooth however long hydration takes. Here we only unmount once faded.
+    const el = ref.current;
+    const done = () => setPhase('off');
+    if (el && Number(getComputedStyle(el).opacity) < 0.05) { done(); return; }
+    const onEnd = (e: AnimationEvent) => { if (e.target === el && e.animationName === 'splash-failsafe') done(); };
+    el?.addEventListener('animationend', onEnd);
     const skip = () => setPhase('out');
     window.addEventListener('keydown', skip);
-    return () => { clearTimeout(out); window.removeEventListener('keydown', skip); };
+    return () => { el?.removeEventListener('animationend', onEnd); window.removeEventListener('keydown', skip); };
   }, [phase]);
 
   useEffect(() => {
@@ -33,6 +41,7 @@ export default function SplashScreen() {
 
   return (
     <div
+      ref={ref}
       role="presentation"
       aria-hidden="true"
       data-preserve-color="true"
@@ -54,7 +63,9 @@ export default function SplashScreen() {
           className="splash-logo relative w-[min(56vw,280px)] h-auto object-contain drop-shadow-[0_10px_28px_rgba(245,166,35,0.3)]"
         />
         <div className="relative mt-7 h-[3px] w-[min(40vw,160px)] rounded-full bg-white/10 overflow-hidden">
-          <div className="splash-bar h-full rounded-full bg-gradient-to-r from-[#F5A623] via-[#E8431A] to-[#38BDF8]" />
+          <div className="splash-bar relative h-full overflow-hidden rounded-full bg-gradient-to-r from-[#F5A623] via-[#E8431A] to-[#38BDF8]">
+            <span className="splash-glint" />
+          </div>
         </div>
       </div>
     </div>

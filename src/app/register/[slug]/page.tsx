@@ -9,6 +9,7 @@ interface Props {
  * Dedicated registration page for any segment without a hand-built form
  * (e.g. FIFA Open Challenge, Festival Arena, or segments added from the Admin panel).
  * Static folders under /register (iupc, poster-presentation, …) take precedence.
+ * Unannounced segments show "announced soon" (handled inside SegmentRegistrationForm).
  */
 const DEDICATED = new Set(['iupc', 'poster-presentation', 'pubg-mobile', 'fifa', 'efootball', 'outdoor-games']);
 

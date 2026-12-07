@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Outfit, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, Outfit, JetBrains_Mono, Syne } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import SplashScreen from "@/components/SplashScreen";
+import { SoonHost } from "@/components/SegmentLock";
 import PointerParallax from "@/components/PointerParallax";
+import OffscreenPause from "@/components/OffscreenPause";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ContentProvider } from "@/components/ContentProvider";
 import Toaster from "@/components/Toaster";
@@ -14,6 +16,14 @@ const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+// Hero wordmark font ("LU CSE FEST 2027")
+const syne = Syne({
+  variable: "--font-hero",
+  subsets: ["latin"],
+  weight: ["700", "800"],
   display: "swap",
 });
 
@@ -90,7 +100,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${syne.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -107,9 +117,11 @@ export default async function RootLayout({
           <ContentProvider value={content}>
             <SplashScreen />
             <PointerParallax />
+            <OffscreenPause />
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />
+            <SoonHost />
             <Toaster />
           </ContentProvider>
         </ThemeProvider>

@@ -97,7 +97,7 @@ export default function VolunteerPage() {
         {/* ── Page Hero ── */}
         <div className="text-center mb-12">
           <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#F5A623]/30 text-[#F5A623] text-xs font-mono mb-4">
-            🤝 Join The Fest Squad
+            Join The Fest Squad
           </span>
           <h1
             className="text-4xl sm:text-6xl font-black text-white mb-4"

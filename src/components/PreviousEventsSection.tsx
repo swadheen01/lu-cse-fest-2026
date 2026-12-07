@@ -2,85 +2,60 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Camera, Trophy, X, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, X } from 'lucide-react';
+import SectionHeading from './ui/SectionHeading';
 
 interface PastEvent {
   id: string;
   title: string;
   category: string;
   categoryColor: string;
-  edition: string;
-  prizeOrMetric: string;
   image: string;
-  summary: string;
 }
 
+// Real LUCC event photos (assets/Previous_events → scripts/make-event-photos.mjs → public/events)
 const PAST_EVENTS: PastEvent[] = [
   {
-    id: 'intra-iupc',
-    title: 'LU Intra-University Programming Contest',
-    category: 'Competitive Programming',
+    id: 'divisional-iupc',
+    title: 'Divisional Inter-University Programming Contest (IUPC)',
+    category: 'Programming',
     categoryColor: '#F5A623',
-    edition: 'Annual Championship',
-    prizeOrMetric: '40+ Teams · DOMjudge',
-    image: '/events/event-1.jpg',
-    summary:
-      'The premier collegiate algorithmic arena where student coders battle through intensive 5-hour competitive problem sets.',
+    image: '/events/divisional-iupc.webp',
   },
   {
-    id: 'tech-carnival',
-    title: 'LU Tech Carnival & Project Exhibition',
-    category: 'Innovation & Hardware',
+    id: 'national-hackathon-2025',
+    title: 'LUCC Presents National Hackathon 2025',
+    category: 'Hackathon',
     categoryColor: '#38BDF8',
-    edition: 'Inter-Departmental',
-    prizeOrMetric: '35+ Prototypes · 500+ Attendees',
-    image: '/events/event-2.jpg',
-    summary:
-      'A sprawling exhibition of creative software engineering, IoT automation prototypes, and autonomous robotics projects.',
+    image: '/events/national-hackathon-2025.webp',
   },
   {
-    id: 'cp-bootcamp',
-    title: 'Competitive Programming Bootcamp',
-    category: 'Skill Development',
-    categoryColor: '#10B981',
-    edition: 'Skill Sprint',
-    prizeOrMetric: '150+ Students Trained',
-    image: '/events/event-3.jpg',
-    summary:
-      'Intensive training camp covering dynamic programming, graph algorithms, and data structures guided by veteran club mentors.',
-  },
-  {
-    id: 'gaming-brawl',
-    title: 'LUCC Gaming Brawl & Esports Arena',
-    category: 'Esports Championship',
+    id: 'divisional-pubg',
+    title: 'Divisional PUBG Tournament',
+    category: 'E-Sports',
     categoryColor: '#A855F7',
-    edition: 'Campus Tournament',
-    prizeOrMetric: '32 Squads · High Voltage',
-    image: '/events/event-4.jpg',
-    summary:
-      'High-adrenaline campus esports arena with custom tournament lobbies across PUBG Mobile, FIFA console, and PC titles.',
+    image: '/events/divisional-pubg.webp',
   },
   {
-    id: 'ctf-meet',
-    title: 'Cyber Security Hackathon & CTF Meet',
-    category: 'Cyber Security',
+    id: 'ict-quiz',
+    title: 'Divisional College-Level ICT Quiz Competition',
+    category: 'Quiz',
+    categoryColor: '#10B981',
+    image: '/events/ict-quiz.webp',
+  },
+  {
+    id: 'tech-seminar',
+    title: 'Tech Seminar',
+    category: 'Seminar',
+    categoryColor: '#2D63D4',
+    image: '/events/tech-seminar.webp',
+  },
+  {
+    id: 'tech-storm-outdoor',
+    title: 'Tech Storm Outdoor Games',
+    category: 'Outdoor Games',
     categoryColor: '#E8431A',
-    edition: 'Special Edition',
-    prizeOrMetric: '25+ Teams · Forensics',
-    image: '/events/event-5.jpg',
-    summary:
-      'Capture The Flag challenges encompassing binary exploitation, cryptography, reverse engineering, and web vulnerability analysis.',
-  },
-  {
-    id: 'cse-gala',
-    title: 'CSE Freshers’ Reception & Annual Tech Gala',
-    category: 'Campus Tradition',
-    categoryColor: '#F5A623',
-    edition: 'Club Milestone',
-    prizeOrMetric: '1,000+ Students & Faculty',
-    image: '/events/event-6.jpg',
-    summary:
-      'The grandest annual gathering honoring national contest achievers, welcoming fresh minds, and uniting the computing community.',
+    image: '/events/tech-storm-outdoor.webp',
   },
 ];
 
@@ -105,6 +80,9 @@ export default function PreviousEventsSection() {
   const stageRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const imgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dimRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const kick = useRef<() => void>(() => {});
+  const onScreen = useRef(true);
   const pos = useRef(0);
   const target = useRef(0);
   const vel = useRef(0);
@@ -131,7 +109,9 @@ export default function PreviousEventsSection() {
       card.style.transform = `translate3d(calc(-50% + ${x.toFixed(2)}px), -50%, ${z.toFixed(1)}px) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
       card.style.opacity = opacity.toFixed(3);
       card.style.zIndex = String(100 - Math.round(a * 10));
-      card.style.filter = `brightness(${(1 - Math.min(a, 2) * 0.22).toFixed(3)}) saturate(${(1 - Math.min(a, 2) * 0.25).toFixed(3)})`;
+      // Dim side cards with a composited overlay (animating `filter` forced a full repaint every frame)
+      const dim = dimRefs.current[i];
+      if (dim) dim.style.opacity = (Math.min(a, 2) * 0.24).toFixed(3);
       card.style.pointerEvents = a > 2.2 ? 'none' : 'auto';
       card.dataset.active = a < 0.5 ? 'true' : 'false';
       // Parallax: photo drifts opposite to card movement for depth
@@ -153,17 +133,20 @@ export default function PreviousEventsSection() {
     measure();
     window.addEventListener('resize', measure);
 
+    // The loop runs only while something moves (glide, drag); it sleeps when settled.
     let raf = 0;
-    let last = performance.now();
+    let last = 0;
     let lastActive = -1;
     const tick = (now: number) => {
-      const dt = Math.min(64, now - last);
+      const dt = last ? Math.min(64, now - last) : 16;
       last = now;
+      let moving = drag.current.active;
       if (!drag.current.active) {
         const diff = target.current - pos.current;
         if (Math.abs(diff) > 0.0004) {
           const k = reducedMotion.current ? 1 : 1 - Math.exp(-dt / 140);
           pos.current += diff * k;
+          moving = true;
         } else {
           pos.current = target.current;
         }
@@ -174,11 +157,20 @@ export default function PreviousEventsSection() {
         lastActive = snapped;
         setActive(snapped);
       }
-      raf = requestAnimationFrame(tick);
+      raf = moving ? requestAnimationFrame(tick) : 0;
+      if (!raf) last = 0;
     };
-    raf = requestAnimationFrame(tick);
+    kick.current = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    kick.current();
+
+    // Pause autoplay while the section is off screen
+    const io = new IntersectionObserver(([e]) => { onScreen.current = e.isIntersecting; }, { rootMargin: '100px' });
+    if (stageRef.current) io.observe(stageRef.current);
     return () => {
       cancelAnimationFrame(raf);
+      io.disconnect();
       window.removeEventListener('resize', measure);
     };
   }, [layout]);
@@ -186,6 +178,7 @@ export default function PreviousEventsSection() {
   // ── Navigation helpers ──
   const step = useCallback((d: number) => {
     target.current = Math.round(target.current) + d;
+    kick.current();
   }, []);
 
   const goTo = useCallback((idx: number) => {
@@ -194,12 +187,15 @@ export default function PreviousEventsSection() {
     if (d > N / 2) d -= N;
     if (d < -N / 2) d += N;
     target.current = cur + d;
+    kick.current();
   }, []);
 
   // ── Autoplay ──
   useEffect(() => {
     if (!autoplayOn || reducedMotion.current) return;
-    const t = setInterval(() => step(1), AUTOPLAY_MS);
+    const t = setInterval(() => {
+      if (onScreen.current && !document.hidden) step(1);
+    }, AUTOPLAY_MS);
     return () => clearInterval(t);
   }, [autoplayOn, step, active]);
 
@@ -218,6 +214,7 @@ export default function PreviousEventsSection() {
     };
     vel.current = 0;
     stageRef.current?.setPointerCapture(e.pointerId);
+    kick.current();
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -241,6 +238,7 @@ export default function PreviousEventsSection() {
     d.active = false;
     stageRef.current?.releasePointerCapture?.(e.pointerId);
 
+    kick.current();
     if (d.moved < 6) {
       // Treat as a tap / click
       pos.current = target.current;
@@ -276,15 +274,12 @@ export default function PreviousEventsSection() {
 
       <div className="relative max-w-7xl mx-auto">
         {/* ── Header ── */}
-        <div className="text-center mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[#F5A623]/35 bg-[#161D2E]/80 backdrop-blur-md text-[#F5A623] text-xs font-mono font-bold uppercase tracking-wider mb-3 shadow-sm">
-            <Camera size={13} /> Club Heritage &amp; Gallery
-          </div>
-          <h2 className="text-3xl sm:text-5xl font-black text-white font-display tracking-tight">
-            Some Previous Events of <span className="text-[#F5A623]">LUCC</span>
-          </h2>
-          <div className="mx-auto mt-3 h-0.5 w-16 bg-gradient-to-r from-[#F5A623] to-[#E8431A] rounded-full" />
-        </div>
+        <SectionHeading
+          index="03"
+          eyebrow="Club Heritage & Gallery"
+          title={<>Some Previous Events of <span className="lux-gold">LUCC</span></>}
+          className="mb-8 sm:mb-10"
+        />
 
         {/* ── 3D Curved Reel ── */}
         <div
@@ -314,13 +309,23 @@ export default function PreviousEventsSection() {
                 style={{ ['--pe-accent' as string]: event.categoryColor }}
               >
                 {/* Parallax photo layer */}
+                {/* Blurred copy fills the card; the whole photo sits on top (never cropped) */}
+                <Image
+                  src={event.image}
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  draggable={false}
+                  className="object-cover pointer-events-none scale-125 blur-2xl saturate-150 brightness-75"
+                  sizes="200px"
+                />
                 <div ref={(el) => { imgRefs.current[i] = el; }} className="absolute inset-0 will-change-transform">
                   <Image
                     src={event.image}
                     alt={event.title}
                     fill
                     draggable={false}
-                    className="object-cover pointer-events-none"
+                    className="object-contain object-[50%_38%] pointer-events-none drop-shadow-[0_16px_28px_rgba(0,0,0,0.5)]"
                     sizes="(max-width: 640px) 320px, 420px"
                     priority={i < 3}
                   />
@@ -332,35 +337,24 @@ export default function PreviousEventsSection() {
 
                 {/* Film-frame index */}
                 <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-[#ffffff33] text-[10px] sm:text-[11px] font-mono font-bold tracking-wider uppercase text-[#F8FAFC]">
+                  <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/65 border border-[#ffffff33] text-[10px] sm:text-[11px] font-mono font-bold tracking-wider uppercase text-[#F8FAFC]">
                     <span className="w-2 h-2 rounded-full" style={{ backgroundColor: event.categoryColor, boxShadow: `0 0 10px ${event.categoryColor}` }} />
                     {event.category}
-                  </span>
-                  <span className="font-mono text-[11px] font-bold text-[#F8FAFCcc] tracking-widest">
-                    {String(i + 1).padStart(2, '0')}/{String(N).padStart(2, '0')}
                   </span>
                 </div>
 
                 {/* Caption */}
-                <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
-                  <span className="block text-[10px] font-mono uppercase tracking-[0.2em] mb-1.5" style={{ color: event.categoryColor }}>
-                    {event.edition}
-                  </span>
-                  <h3 className="text-lg sm:text-2xl font-black text-[#F8FAFC] font-display leading-snug drop-shadow-md">
+                <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6 flex items-end justify-between gap-3">
+                  <h3 className="text-lg sm:text-[1.35rem] font-black text-[#F8FAFC] font-display leading-snug drop-shadow-md">
                     {event.title}
                   </h3>
-                  <p className="pe-reveal text-xs text-[#CBD5E1] leading-relaxed mt-2 line-clamp-2">
-                    {event.summary}
-                  </p>
-                  <div className="pe-reveal mt-3 pt-3 border-t border-[#ffffff1f] flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-[11px] font-mono text-[#E2E8F0] truncate">
-                      <Trophy size={13} className="text-[#F5A623] shrink-0" /> {event.prizeOrMetric}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#F8FAFC] px-2.5 py-1 rounded-full bg-[#ffffff1f] border border-[#ffffff33]">
-                      <Maximize2 size={11} /> View
-                    </span>
-                  </div>
+                  <span className="pe-reveal shrink-0 w-9 h-9 rounded-full grid place-items-center text-[#F8FAFC] bg-black/45 border border-[#ffffff33]" aria-hidden="true">
+                    <Eye size={16} />
+                  </span>
                 </div>
+
+                {/* Side-card dimmer (opacity set in layout()) */}
+                <div ref={(el) => { dimRefs.current[i] = el; }} className="absolute inset-0 bg-black pointer-events-none" style={{ opacity: 0 }} />
               </div>
             ))}
           </div>
@@ -368,14 +362,14 @@ export default function PreviousEventsSection() {
           {/* Arrows */}
           <button
             onClick={() => step(-1)}
-            className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-[200] w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#ffffff33] bg-black/60 hover:bg-[#F5A623] text-[#F8FAFC] hover:text-[#0D0F1A] flex items-center justify-center transition-all backdrop-blur-xl shadow-[0_6px_25px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95"
+            className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 z-[200] w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#ffffff33] bg-black/75 hover:bg-[#F5A623] text-[#F8FAFC] hover:text-[#0D0F1A] flex items-center justify-center transition-[background-color,color,transform] shadow-[0_6px_25px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95"
             aria-label="Previous event"
           >
             <ChevronLeft size={22} />
           </button>
           <button
             onClick={() => step(1)}
-            className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-[200] w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#ffffff33] bg-black/60 hover:bg-[#F5A623] text-[#F8FAFC] hover:text-[#0D0F1A] flex items-center justify-center transition-all backdrop-blur-xl shadow-[0_6px_25px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95"
+            className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 z-[200] w-11 h-11 sm:w-12 sm:h-12 rounded-full border border-[#ffffff33] bg-black/75 hover:bg-[#F5A623] text-[#F8FAFC] hover:text-[#0D0F1A] flex items-center justify-center transition-[background-color,color,transform] shadow-[0_6px_25px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95"
             aria-label="Next event"
           >
             <ChevronRight size={22} />
@@ -457,26 +451,16 @@ function Lightbox({ index, onClose, onChange }: { index: number; onClose: () => 
           >
             <ChevronRight size={20} />
           </button>
-          <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-black/60 text-[11px] font-mono text-[#F8FAFC]">
-            {index + 1} / {N}
-          </span>
         </div>
 
         <div className="p-5 sm:p-7 border-t border-[#ffffff1a]" style={{ background: 'linear-gradient(180deg,#111827,#0D0F1A)' }}>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <span
-              className="text-[11px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full"
-              style={{ backgroundColor: `${ev.categoryColor}25`, color: ev.categoryColor, border: `1px solid ${ev.categoryColor}50` }}
-            >
-              {ev.category}
-            </span>
-            <span className="text-xs font-mono text-[#94A3B8]">{ev.edition}</span>
-          </div>
-          <h3 className="text-xl sm:text-3xl font-black text-[#F8FAFC] font-display mb-2">{ev.title}</h3>
-          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed mb-4">{ev.summary}</p>
-          <span className="inline-flex items-center gap-2 text-xs font-mono text-[#F5A623] bg-[#F5A623]/10 px-3 py-1 rounded-lg border border-[#F5A623]/30">
-            <Trophy size={14} /> {ev.prizeOrMetric}
+          <span
+            className="inline-block mb-2 text-[11px] font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full"
+            style={{ backgroundColor: `${ev.categoryColor}25`, color: ev.categoryColor, border: `1px solid ${ev.categoryColor}50` }}
+          >
+            {ev.category}
           </span>
+          <h3 className="text-xl sm:text-3xl font-black text-[#F8FAFC] font-display">{ev.title}</h3>
         </div>
       </div>
     </div>

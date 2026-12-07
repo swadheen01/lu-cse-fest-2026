@@ -264,9 +264,10 @@ export default function ContentEditor() {
                   options={[{ value: 'prereg', label: 'Phase 1 — Pre-Registration' }, { value: 'registration', label: 'Phase 2 — Registration & Payment' }]}
                 />
               </Field>
-              <Field label="Shortlist / Phase 2 date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
+              <Field label="Slot allocation date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
               <Field label="Powered by (sponsor)"><Text value={draft.iupc.poweredBy} onChange={(v) => update((d) => { d.iupc.poweredBy = v; })} /></Field>
-              <Field label="Online judge / platform"><Text value={draft.iupc.judge} onChange={(v) => update((d) => { d.iupc.judge = v; })} /></Field>
+              <Field label="Problem setters & judges (empty = to be announced)"><Text value={draft.iupc.judge} onChange={(v) => update((d) => { d.iupc.judge = v; })} /></Field>
+              <Field label="Rulebook link (empty = TBA; e.g. /rules/LU-IUPC-2027-Rulebook.pdf)"><Text value={draft.iupc.rulebookUrl} onChange={(v) => update((d) => { d.iupc.rulebookUrl = v; })} /></Field>
             </div>
             <div className="mt-5 pt-4 border-t border-slate-800">
               <div className="flex items-center justify-between mb-2">
@@ -319,7 +320,7 @@ export default function ContentEditor() {
                 <span className="text-lg">{s.emoji}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm font-semibold text-white truncate">{s.shortTitle || s.title}</span>
-                  <span className="block text-[10px] font-mono text-slate-500 truncate">/{s.slug} · <span className={s.registrationStatus === 'open' ? 'text-emerald-400' : s.registrationStatus === 'closed' ? 'text-slate-400' : 'text-[#F5A623]'}>{s.registrationStatus === 'open' ? 'Open' : s.registrationStatus === 'closed' ? 'Closed' : 'Coming soon'}</span></span>
+                  <span className="block text-[10px] font-mono text-slate-500 truncate">/{s.slug} · <span className={s.registrationStatus === 'open' ? 'text-emerald-400' : s.registrationStatus === 'closed' ? 'text-slate-400' : 'text-[#F5A623]'}>{s.registrationStatus === 'open' ? 'Open' : s.registrationStatus === 'closed' ? 'Closed' : 'Coming soon'}</span>{!s.announced && <span className="text-slate-400"> · Hidden</span>}</span>
                 </span>
                 <button type="button" aria-label="Move up" className={iconBtn} disabled={i === 0} onClick={(e) => { e.stopPropagation(); update((d) => { d.segments = move(d.segments, i, i - 1); }); setSelected(i - 1); }}>
                   <ArrowUp size={12} />
@@ -477,6 +478,28 @@ function SegmentForm({
 
   return (
     <div className="space-y-5">
+      {/* ── Visibility switch: unannounced segments are blurred site-wide ── */}
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl border ${seg.announced ? 'border-[#38BDF8]/40 bg-[#38BDF8]/[0.07]' : 'border-slate-600 bg-white/[0.03]'}`}>
+        <div className="flex-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Visibility</p>
+          <p className="mt-0.5 text-sm text-white">
+            <span className={`font-bold ${seg.announced ? 'text-[#38BDF8]' : 'text-slate-300'}`}>{seg.announced ? 'Announced' : 'Hidden (blurred)'}</span>
+            <span className="text-slate-400">
+              {seg.announced
+                ? ' · Visible everywhere; its pages open normally.'
+                : ' · Shown blurred on the site; clicking it says “Segment will be announced soon”.'}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => set('announced', !seg.announced)}
+          className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider ${seg.announced ? 'border border-slate-600 text-slate-200 hover:border-[#F5A623]' : 'bg-[#38BDF8] text-[#04101A] hover:bg-[#7dd3fc]'}`}
+        >
+          {seg.announced ? 'Hide (blur)' : 'Announce'}
+        </button>
+      </div>
+
       {/* ── Registration switch (one click) ── */}
       <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl border ${isOpen ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-[#F5A623]/35 bg-[#F5A623]/[0.06]'}`}>
         <div className="flex-1">

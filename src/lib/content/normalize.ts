@@ -82,6 +82,8 @@ function normalizeSegment(raw: unknown, fallback?: Segment): Segment | null {
     registrationMode: oneOf(raw.registrationMode, MODES, base.registrationMode),
     registrationStatus: oneOf(raw.registrationStatus, STATUSES, base.registrationStatus),
     showTeams: bool(raw.showTeams, base.showTeams),
+    // Missing on content saved before this switch existed → default (IUPC on, others off)
+    announced: bool(raw.announced, base.announced),
     paymentNumber: str(raw.paymentNumber, base.paymentNumber, 30),
     prizePool: str(raw.prizePool, base.prizePool, 40),
     prizes,
@@ -101,7 +103,23 @@ export function normalizeContent(raw: unknown): SiteContent {
 
   // v2 (Dec 2026): only IUPC pre-registration is open; every other segment starts as "Coming soon".
   // Applied once to content saved before v2 — after the admin saves, their choices are kept.
-  const legacy = num(raw.contentVersion, 1, 1, 1000) < 2;
+  const version = num(raw.contentVersion, 1, 1, 1000);
+  const legacy = version < 2;
+  // v3 (Dec 2026): official IUPC info — new registration timeline, BDT 4,500 / 6,000 fees,
+  // BDT 1,51,000 prize pool, rulebook & judges TBA. Applied once to older saved content.
+  const preV3 = version < 3;
+  const iupcDefaults = d.segments.find((s) => s.slug === 'iupc')!;
+  const applyV3 = (s: Segment): Segment =>
+    preV3 && s.slug === 'iupc'
+      ? {
+          ...s,
+          entryFee: iupcDefaults.entryFee,
+          regDeadline: iupcDefaults.regDeadline,
+          prizePool: iupcDefaults.prizePool,
+          prizes: iupcDefaults.prizes,
+          highlights: iupcDefaults.highlights,
+        }
+      : s;
 
   let segments: Segment[] = d.segments;
   if (Array.isArray(raw.segments)) {
@@ -110,10 +128,11 @@ export function normalizeContent(raw: unknown): SiteContent {
       .slice(0, 40)
       .map((s) => normalizeSegment(s, isObj(s) ? d.segments.find((x) => x.slug === s.slug) : undefined))
       .filter((s): s is Segment => !!s && !seen.has(s.slug) && (seen.add(s.slug), true))
-      .map((s) => (legacy && s.slug !== 'iupc' ? { ...s, registrationStatus: 'upcoming' as const } : s));
+      .map((s) => (legacy && s.slug !== 'iupc' ? { ...s, registrationStatus: 'upcoming' as const } : s))
+      .map(applyV3);
   }
 
-  const timeline: TimelineItem[] = Array.isArray(raw.timeline)
+  const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
     ? raw.timeline.filter(isObj).slice(0, 30).map((t) => ({
         date: str(t.date, '', 40),
         title: str(t.title, '', 100),
@@ -163,17 +182,20 @@ export function normalizeContent(raw: unknown): SiteContent {
       },
     },
     iupc: {
-      feeWithoutCoach: num(iupc.feeWithoutCoach, d.iupc.feeWithoutCoach),
-      feeWithCoach: num(iupc.feeWithCoach, d.iupc.feeWithCoach),
+      feeWithoutCoach: preV3 ? d.iupc.feeWithoutCoach : num(iupc.feeWithoutCoach, d.iupc.feeWithoutCoach),
+      feeWithCoach: preV3 ? d.iupc.feeWithCoach : num(iupc.feeWithCoach, d.iupc.feeWithCoach),
       activePhase: oneOf(iupc.activePhase, ['prereg', 'registration'] as const, d.iupc.activePhase),
-      slotPublication: str(iupc.slotPublication, d.iupc.slotPublication, 30),
-      guidelines: strList(iupc.guidelines, d.iupc.guidelines, 20, 300),
+      slotPublication: preV3 ? d.iupc.slotPublication : str(iupc.slotPublication, d.iupc.slotPublication, 30),
+      guidelines: preV3 ? d.iupc.guidelines : strList(iupc.guidelines, d.iupc.guidelines, 20, 300),
       poweredBy: str(iupc.poweredBy, d.iupc.poweredBy, 60),
-      judge: str(iupc.judge, d.iupc.judge, 60),
+      // Empty is allowed (= "to be announced"), so don't fall back to a default name
+      judge: preV3 ? d.iupc.judge : typeof iupc.judge === 'string' ? iupc.judge.trim().slice(0, 60) : d.iupc.judge,
+      // v4 published the rulebook PDF: older content gets the link once (admin can still clear/replace it)
+      rulebookUrl: version < 4 ? (typeof iupc.rulebookUrl === 'string' && safeUrl(iupc.rulebookUrl)) || d.iupc.rulebookUrl : typeof iupc.rulebookUrl === 'string' ? safeUrl(iupc.rulebookUrl) : d.iupc.rulebookUrl,
     },
     segments,
     timeline,
-    marquee: strList(raw.marquee, d.marquee, 20, 160),
+    marquee: preV3 ? d.marquee : strList(raw.marquee, d.marquee, 20, 160),
     shuttle,
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,

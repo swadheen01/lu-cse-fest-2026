@@ -96,7 +96,7 @@ export default function AdminDashboardPage() {
             <Image src="/logo-dark.png" alt="" fill className="logo-dark-theme object-contain" sizes="40px" />
             <Image src="/logo-light.png" alt="" fill className="logo-light-theme object-contain" sizes="40px" />
           </span>
-          <span className="text-sm font-black text-white font-display">
+          <span className="font-brand text-sm text-white">
             LU <span className="text-[#F5A623]">CSE</span> FEST <span className="text-[10px] font-mono text-slate-400">ADMIN</span>
           </span>
         </Link>

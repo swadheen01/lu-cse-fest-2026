@@ -130,7 +130,7 @@ export default function LogisticsPage() {
           style={{ background: '#38BDF8' }} />
 
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#F5A623]/30 text-[#F5A623] text-xs font-mono mb-6">
-          🗺️ Getting Here Made Easy
+          Getting Here Made Easy
         </span>
         <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-tight">
           Logistics &{' '}

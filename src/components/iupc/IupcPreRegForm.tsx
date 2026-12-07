@@ -116,6 +116,8 @@ export default function IupcPreRegForm() {
   const [copied, setCopied] = useState(false);
   const honeypot = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const stepperRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Persist draft so teams can finish later
   useEffect(() => {
@@ -131,8 +133,22 @@ export default function IupcPreRegForm() {
     setError(null);
     setStep(n);
     setMaxReached((m) => Math.max(m, n));
-    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+
+  // Every step lands at the same spot: step bar just under the fixed navbar, the
+  // form right below it, so nobody has to scroll to find the next part.
+  const firstRender = useRef(true);
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return; }
+    const nav = stepperRef.current;
+    if (!nav) return;
+    const header = document.querySelector('header')?.getBoundingClientRect().height ?? 72;
+    const top = nav.getBoundingClientRect().top + window.scrollY - header - 16;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    // Put the cursor in the first field without causing another jump
+    const first = formRef.current?.querySelector<HTMLElement>('input:not([type=hidden]):not([tabindex="-1"]), select, textarea');
+    if (first && window.matchMedia('(pointer: fine)').matches) first.focus({ preventScroll: true });
+  }, [step]);
 
   const setMember = (i: number, k: keyof Member, v: string) =>
     setDraft((d) => {
@@ -230,7 +246,7 @@ export default function IupcPreRegForm() {
           <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-mono">
             <span className="btn-ghost px-3.5 py-1.5 rounded-full">Free now</span>
             <span className="btn-ghost px-3.5 py-1.5 rounded-full">Deadline: {iupc?.regDeadline}</span>
-            <span className="btn-ghost px-3.5 py-1.5 rounded-full">Shortlist: {content.iupc.slotPublication}</span>
+            <span className="btn-ghost px-3.5 py-1.5 rounded-full">Slot allocation: {content.iupc.slotPublication}</span>
           </div>
         </header>
 
@@ -246,7 +262,7 @@ export default function IupcPreRegForm() {
             <CheckCircle2 size={52} className="mx-auto text-[#10B981] mb-5" />
             <h2 className="text-2xl sm:text-4xl font-black text-white font-display">Pre-Registration Submitted</h2>
             <p className="mt-3 text-sm text-slate-400 max-w-md mx-auto">
-              <strong className="text-white">{draft.teamName}</strong> from {draft.university} is pre-registered. The shortlist is published on {content.iupc.slotPublication}; selected teams then pay {draft.includeCoach ? fees.withCoachLabel : fees.withoutCoachLabel} to confirm.
+              <strong className="text-white">{draft.teamName}</strong> from {draft.university} is pre-registered. Slot allocation is announced on {content.iupc.slotPublication}; teams with a slot then pay {draft.includeCoach ? fees.withCoachLabel : fees.withoutCoachLabel} to confirm.
             </p>
             <div className="mt-6 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#0D0F1A] border border-slate-700">
               <span className="text-xl sm:text-2xl font-mono font-bold text-[#F5A623] tracking-wider">{doneId}</span>
@@ -266,7 +282,7 @@ export default function IupcPreRegForm() {
         ) : (
           <>
             {/* ── Stepper ── */}
-            <nav aria-label="Form progress" className="mb-6">
+            <nav ref={stepperRef} aria-label="Form progress" className="mb-6">
               <div className="flex items-center justify-between gap-1">
                 {STEPS.map((s, i) => {
                   const done = i < step;
@@ -297,7 +313,7 @@ export default function IupcPreRegForm() {
               </p>
             </nav>
 
-            <form key={step} onSubmit={onNext} className="lux-card rounded-[28px] p-6 sm:p-9" noValidate={false}>
+            <form ref={formRef} key={step} onSubmit={onNext} className="lux-card rounded-[28px] p-6 sm:p-9" noValidate={false}>
               {/* Honeypot (hidden from people) */}
               <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
 

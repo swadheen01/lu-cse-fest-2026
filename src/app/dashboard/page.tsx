@@ -174,7 +174,7 @@ function DashboardContent() {
                 <p className="text-xs uppercase font-mono tracking-widest text-[#38BDF8]">
                   Official Digital Entry Pass
                 </p>
-                <h2 className="text-xl sm:text-2xl font-black text-white font-display">
+                <h2 className="font-brand text-xl sm:text-2xl text-white">
                   LU CSE FEST 2027
                 </h2>
               </div>
@@ -339,7 +339,7 @@ function DashboardContent() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
             <div>
               <p className="text-xs font-mono uppercase tracking-wider text-[#38BDF8] font-bold">
-                🛠️ Desk Scanner Simulator (Staff / Volunteer View)
+                Desk Scanner Simulator (Staff / Volunteer View)
               </p>
               <p className="text-xs text-slate-400 mt-0.5">
                 Simulate what happens when campus volunteers scan this QR pass at the registration desk.

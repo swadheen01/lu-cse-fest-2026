@@ -8,6 +8,7 @@ import SegmentRegisterButton from '@/components/SegmentRegisterButton';
 import RegisteredTeams from '@/components/RegisteredTeams';
 import SegmentBackdrop from '@/components/SegmentBackdrop';
 import PrizeList from '@/components/PrizeList';
+import { SegmentSoonPage } from '@/components/SegmentLock';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -21,7 +22,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const segment = getSegment(await getSiteContent(), slug);
-  return { title: segment ? `${segment.shortTitle} | LU CSE FEST 2027` : 'Segment | LU CSE FEST 2027' };
+  return { title: segment?.announced ? `${segment.shortTitle} | LU CSE FEST 2027` : 'Segment | LU CSE FEST 2027' };
 }
 
 export default async function EventDetailPage({ params }: Props) {
@@ -29,6 +30,8 @@ export default async function EventDetailPage({ params }: Props) {
   const content = await getSiteContent();
   const s = getSegment(content, slug);
   if (!s) notFound();
+  // Not announced yet (admin switch): show nothing about it
+  if (!s.announced) return <SegmentSoonPage />;
 
   const specs = [
     { label: 'Date', value: s.date },
@@ -58,9 +61,7 @@ export default async function EventDetailPage({ params }: Props) {
                   {s.categoryLabel}
                 </span>
               </div>
-              <h1 className="text-3xl sm:text-5xl font-black text-white font-display leading-[1.05]">{s.title}</h1>
-              {s.tagline && <p className="mt-4 text-base sm:text-lg text-slate-400">{s.tagline}</p>}
-            </div>
+              <h1 className="text-3xl sm:text-5xl font-black text-white font-display leading-[1.05]">{s.title}</h1>            </div>
 
             <div className="lg:text-right">
               <span className="block text-[10px] font-mono uppercase tracking-[0.25em] text-slate-500">Prize Pool</span>

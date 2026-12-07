@@ -54,11 +54,14 @@ export default function IupcRegistrationButtons({ align = 'start' }: { align?: '
         {content.iupc.activePhase === 'registration' ? (
           <ActiveButton href="/dashboard" phase="Phase 2 · Open Now" label="Register & Pay" Icon={CreditCard} />
         ) : (
-          <LockedButton phase={`Phase 2 · Opens ${content.iupc.slotPublication}`} label="Registration" />
+          <LockedButton
+            phase={`Phase 2 · Opens ${content.timeline.find((t) => /final registration opens/i.test(t.title))?.date ?? content.iupc.slotPublication}`}
+            label="Final Registration"
+          />
         )}
       </div>
       <p className={`text-[11px] font-mono text-slate-500 ${center ? 'text-center' : ''}`}>
-        Free pre-registration · Shortlisted teams pay {fees.withoutCoachLabel} (no coach) or {fees.withCoachLabel} (with coach)
+        Free pre-registration · Teams with a slot pay {fees.withoutCoachLabel} (no coach) or {fees.withCoachLabel} (with coach)
       </p>
     </div>
   );
