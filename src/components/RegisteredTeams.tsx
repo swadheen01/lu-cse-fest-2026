@@ -57,7 +57,7 @@ export default function RegisteredTeams({ segment, title = 'Registered Teams', a
     return () => ctrl.abort();
   }, [segment, nonce]);
 
-  const all = state.kind === 'ready' ? state.teams : [];
+  const all = useMemo(() => (state.kind === 'ready' ? state.teams : []), [state]);
   const teams = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? all.filter((t) => `${t.teamName} ${t.institution}`.toLowerCase().includes(q)) : all;

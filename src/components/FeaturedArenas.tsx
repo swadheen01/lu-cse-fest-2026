@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Layers, Sparkles, Trophy, Calendar, DollarSign, ExternalLink } from 'lucide-react';
+import { ArrowRight, Layers } from 'lucide-react';
 
 const ARENA_TRACKS = [
   {

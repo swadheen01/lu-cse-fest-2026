@@ -19,8 +19,8 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
-// Hero wordmark font ("LU CSE FEST 2027")
-const syne = Syne({
+// Brand / hero wordmark font ("LU CSE FEST 2027") — Syne (user prefers it: unique)
+const brandFont = Syne({
   variable: "--font-hero",
   subsets: ["latin"],
   weight: ["700", "800"],
@@ -100,7 +100,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${syne.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${spaceGrotesk.variable} ${brandFont.variable} ${outfit.variable} ${jetbrainsMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

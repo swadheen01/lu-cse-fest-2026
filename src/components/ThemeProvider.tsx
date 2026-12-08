@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 
 export type Theme = 'dark' | 'light';
 
@@ -16,61 +16,36 @@ const ThemeContext = createContext<ThemeContextType>({
   setTheme: () => {},
 });
 
+/** Writes the theme onto <html> (class + data-theme) and the color-scheme meta. */
+function applyTheme(t: Theme) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', t);
+  root.classList.toggle('light', t === 'light');
+  root.classList.toggle('dark', t !== 'light');
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', t);
+}
+
+// The inline script in layout.tsx puts the saved theme on <html> before first paint,
+// so <html data-theme> is the single source of truth; React just subscribes to it.
+const readTheme = (): Theme => (document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+const subscribe = (onChange: () => void) => {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => mo.disconnect();
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('dark');
-  const [mounted, setMounted] = useState(false);
+  // Server render (and hydration) assume dark — the festival default
+  const theme = useSyncExternalStore(subscribe, readTheme, () => 'dark' as Theme);
 
-  useEffect(() => {
-    setMounted(true);
-    try {
-      const stored = localStorage.getItem('lu-theme') as Theme | null;
-      if (stored === 'light' || stored === 'dark') {
-        setThemeState(stored);
-        applyTheme(stored);
-      } else {
-        // Check system preference
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const initial = prefersDark ? 'dark' : 'dark'; // default festival experience to dark
-        setThemeState(initial);
-        applyTheme(initial);
-      }
-    } catch {
-      applyTheme('dark');
-    }
-  }, []);
-
-  const applyTheme = (t: Theme) => {
-    const root = document.documentElement;
-    root.setAttribute('data-theme', t);
-    if (t === 'light') {
-      root.classList.add('light');
-      root.classList.remove('dark');
-    } else {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    }
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    if (meta) {
-      meta.setAttribute('content', t);
-    }
-  };
-
-  const toggleTheme = () => {
-    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
-    setThemeState(nextTheme);
-    try {
-      localStorage.setItem('lu-theme', nextTheme);
-    } catch {}
-    applyTheme(nextTheme);
-  };
-
-  const setTheme = (t: Theme) => {
-    setThemeState(t);
+  const setTheme = useCallback((t: Theme) => {
     try {
       localStorage.setItem('lu-theme', t);
     } catch {}
     applyTheme(t);
-  };
+  }, []);
+
+  const toggleTheme = useCallback(() => setTheme(readTheme() === 'dark' ? 'light' : 'dark'), [setTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>

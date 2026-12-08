@@ -265,9 +265,9 @@ export default function ContentEditor() {
                 />
               </Field>
               <Field label="Slot allocation date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
-              <Field label="Powered by (sponsor)"><Text value={draft.iupc.poweredBy} onChange={(v) => update((d) => { d.iupc.poweredBy = v; })} /></Field>
+              <Field label="Powered by (sponsor; empty = Announcing soon)"><Text value={draft.iupc.poweredBy} onChange={(v) => update((d) => { d.iupc.poweredBy = v; })} /></Field>
               <Field label="Problem setters & judges (empty = to be announced)"><Text value={draft.iupc.judge} onChange={(v) => update((d) => { d.iupc.judge = v; })} /></Field>
-              <Field label="Rulebook link (empty = TBA; e.g. /rules/LU-IUPC-2027-Rulebook.pdf)"><Text value={draft.iupc.rulebookUrl} onChange={(v) => update((d) => { d.iupc.rulebookUrl = v; })} /></Field>
+              <Field label="Rulebook link (empty = hidden; e.g. /rules/LU-IUPC-2027-Rulebook.pdf)"><Text value={draft.iupc.rulebookUrl} onChange={(v) => update((d) => { d.iupc.rulebookUrl = v; })} /></Field>
             </div>
             <div className="mt-5 pt-4 border-t border-slate-800">
               <div className="flex items-center justify-between mb-2">

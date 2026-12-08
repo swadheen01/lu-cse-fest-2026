@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, MapPin, Phone, Mail, Bus, Hotel, HelpCircle } from 'lucide-react'
 import { useContent } from '@/components/ContentProvider'
+import { VENUE_MAP_EMBED, VENUE_MAP_URL } from '@/lib/venue'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -240,7 +241,7 @@ export default function LogisticsPage() {
             style={{ borderColor: '#F5A623' }}
           >
             <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3618.3!2d91.95!3d24.85!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2sLeading%20University!5e0!3m2!1sen!2sbd!4v1700000000000!5m2!1sen!2sbd"
+              src={VENUE_MAP_EMBED}
               width="100%"
               height="420"
               style={{ border: 0, borderRadius: '1rem', display: 'block' }}
@@ -251,9 +252,9 @@ export default function LogisticsPage() {
             />
           </div>
           <div className="mt-4 flex flex-wrap gap-4 text-sm text-slate-400">
-            <span className="flex items-center gap-2"><MapPin size={14} style={{ color: '#F5A623' }} /> Ragib Nagar, South Surma, Sylhet 3100, Bangladesh</span>
+            <span className="flex items-center gap-2"><MapPin size={14} style={{ color: '#F5A623' }} /> Ragib Nagar, South Surma, Sylhet 3112, Bangladesh</span>
             <a
-              href="https://maps.google.com/?q=Leading+University+Sylhet"
+              href={VENUE_MAP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="underline transition-colors hover:text-[#F5A623]"

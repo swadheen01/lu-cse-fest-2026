@@ -265,6 +265,17 @@ function PubgMobileRegistrationPageForm() {
                   />
                 </div>
                 <div>
+                  <label className="block text-xs text-slate-400 mb-1">Captain Email *</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="captain@example.com"
+                    value={captainEmail}
+                    onChange={(e) => setCaptainEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#A855F7]"
+                  />
+                </div>
+                <div>
                   <label className="block text-xs text-slate-400 mb-1">Captain Discord Username</label>
                   <input
                     type="text"

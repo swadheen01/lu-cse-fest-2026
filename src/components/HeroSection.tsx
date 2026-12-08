@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import HomeBackdrop from './HomeBackdrop';
 import CampusSlider from './CampusSlider';
@@ -16,9 +16,17 @@ const TAGLINES = [
   'Empowering Innovation, Algorithms & Esports.',
 ];
 
-function getTimeLeft(target: number): TimeLeft {
-  const diff = (Number.isFinite(target) ? target : 0) - Date.now();
-  if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
+const ZERO_TIME: TimeLeft = { days: 0, hours: 0, minutes: 0, seconds: 0 };
+
+/** Re-render once per second for the countdown. */
+const subscribeSeconds = (onTick: () => void) => {
+  const id = setInterval(onTick, 1000);
+  return () => clearInterval(id);
+};
+
+function getTimeLeft(target: number, now: number): TimeLeft {
+  const diff = (Number.isFinite(target) ? target : 0) - now;
+  if (diff <= 0) return ZERO_TIME;
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
   const minutes = Math.floor((diff / (1000 * 60)) % 60);
@@ -33,8 +41,10 @@ export default function HeroSection() {
   const [displayed, setDisplayed] = useState('Code. Compete. Celebrate at LU CSE Fest.');
   const [typing, setTyping] = useState(true);
 
-  // Initialize with realistic countdown for SSR, hydrated dynamically on client
-  const [timeLeft, setTimeLeft] = useState<TimeLeft>({ days: 119, hours: 14, minutes: 35, seconds: 20 });
+  // Countdown ticks from the real clock (one snapshot per second). The server/hydration
+  // snapshot is 0 → zeros for a moment (hidden by the splash) instead of a made-up number.
+  const nowSec = useSyncExternalStore(subscribeSeconds, () => Math.floor(Date.now() / 1000), () => 0);
+  const timeLeft: TimeLeft = nowSec ? getTimeLeft(target, nowSec * 1000) : ZERO_TIME;
 
   // Typewriter effect
   useEffect(() => {
@@ -55,22 +65,16 @@ export default function HeroSection() {
           setDisplayed(displayed.slice(0, -1));
         }, 30);
       } else {
-        setTaglineIndex((i) => (i + 1) % TAGLINES.length);
-        setTyping(true);
+        // Short pause on the empty prompt, then start the next line
+        timeout = setTimeout(() => {
+          setTaglineIndex((i) => (i + 1) % TAGLINES.length);
+          setTyping(true);
+        }, 250);
       }
     }
 
     return () => clearTimeout(timeout);
   }, [displayed, typing, taglineIndex]);
-
-  // Real-time countdown timer
-  useEffect(() => {
-    setTimeLeft(getTimeLeft(target));
-    const interval = setInterval(() => {
-      setTimeLeft(getTimeLeft(target));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [target]);
 
   const iupc = segments.find((s) => s.slug === 'iupc');
   const facts = [

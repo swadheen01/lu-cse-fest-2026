@@ -39,6 +39,8 @@ const MAIN_LINKS = [
   { key: 'about', label: 'About', href: '/about', icon: Info },
   { key: 'sponsors', label: 'Sponsors', href: '/#sponsors', icon: Handshake },
 ] as const;
+/** Homepage sections that have their own tab, in page order (scroll-spy). */
+const SPY_IDS = ['timeline', 'sponsors', 'contact'];
 
 // ── Styles (theme-aware via `dark:`) ─────────────────────────────────────────
 const pill = 'px-3.5 xl:px-4 py-1.5 rounded-full text-xs font-bold font-display tracking-wider uppercase transition-all duration-200 whitespace-nowrap inline-flex items-center gap-1';
@@ -56,6 +58,7 @@ export default function Navbar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
   const eventsRef = useRef<HTMLDivElement>(null);
+  const lastPointer = useRef('');
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -83,12 +86,75 @@ export default function Navbar() {
     return () => { document.body.style.overflow = ''; };
   }, [drawerOpen]);
 
+  // Homepage scroll-spy: highlight Schedule / Sponsors / Contact while that section is on screen,
+  // Home otherwise (it used to stay highlighted on the whole homepage).
+  const [spy, setSpy] = useState('home');
+  // While a tab click is gliding the page, the spy is pinned to that tab, so the sections
+  // passed on the way (Schedule → Sponsors → Contact) don't flash one after another.
+  const spyLock = useRef<string | null>(null);
+  const spyIdle = useRef(0);
+  const releaseSpy = useRef<() => void>(() => {});
+  const lockSpy = (id: string) => {
+    spyLock.current = id;
+    setSpy(id);
+    clearTimeout(spyIdle.current);
+    // If the page doesn't need to move at all, release shortly anyway
+    spyIdle.current = window.setTimeout(() => releaseSpy.current(), 900);
+  };
+  useEffect(() => {
+    if (pathname !== '/') return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      if (spyLock.current) return;
+      const navH = document.querySelector('header')?.getBoundingClientRect().height ?? 72;
+      const line = navH + (window.innerHeight - navH) * 0.4; // a reading line 40% down the visible area
+      let current = 'home';
+      for (const id of SPY_IDS) {
+        const r = document.getElementById(id)?.getBoundingClientRect();
+        if (r && r.top <= line && r.bottom > line) current = id;
+      }
+      // At the very bottom the last section (Contact) may never reach the line
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = SPY_IDS[SPY_IDS.length - 1];
+      setSpy(current);
+    };
+    releaseSpy.current = () => { spyLock.current = null; if (!raf) raf = requestAnimationFrame(measure); };
+    const onScroll = () => {
+      if (spyLock.current) {
+        // Pinned: release once the glide has stopped (no scroll events for 180 ms)
+        clearTimeout(spyIdle.current);
+        spyIdle.current = window.setTimeout(() => releaseSpy.current(), 180);
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(spyIdle.current);
+      spyLock.current = null;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [pathname]);
+
   // Arriving on the homepage with a hash (e.g. "Schedule" clicked on another page): frame it the same way
   useEffect(() => {
     if (pathname !== '/' || !window.location.hash) return;
-    const el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const el = document.getElementById(id);
     if (!el) return;
-    const t = setTimeout(() => scrollToSection(el), 350);
+    const t = setTimeout(() => {
+      if (SPY_IDS.includes(id)) {
+        spyLock.current = id;
+        setSpy(id);
+        clearTimeout(spyIdle.current);
+        spyIdle.current = window.setTimeout(() => releaseSpy.current(), 900);
+      }
+      scrollToSection(el);
+    }, 350);
     return () => clearTimeout(t);
   }, [pathname]);
 
@@ -102,6 +168,7 @@ export default function Navbar() {
     closeAll();
     if (pathname === '/') {
       e.preventDefault();
+      lockSpy('home');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (window.location.hash) history.replaceState(null, '', '/');
     }
@@ -114,12 +181,15 @@ export default function Navbar() {
     const el = document.getElementById(href.slice(2));
     if (!el) return;
     e.preventDefault();
+    lockSpy(href.slice(2));
     scrollToSection(el);
     history.replaceState(null, '', href);
   };
 
   const eventsActive = pathname.startsWith('/events') || pathname.startsWith('/iupc') || pathname.startsWith('/register');
-  const isActive = (href: string) => !href.startsWith('/#') && pathname.startsWith(href);
+  const homeActive = pathname === '/' && spy === 'home';
+  const isActive = (href: string) =>
+    href.startsWith('/#') ? pathname === '/' && spy === href.slice(2) : pathname.startsWith(href);
 
   return (
     <>
@@ -147,20 +217,28 @@ export default function Navbar() {
 
           {/* ── Desktop navigation ── */}
           <nav aria-label="Main" className="hidden lg:flex justify-self-center items-center p-1 rounded-full dark:bg-[#161D2E]/95 bg-slate-100/95 border dark:border-white/15 border-slate-300 shadow-sm gap-0.5 xl:gap-1">
-            <Link href="/" onClick={goHome} className={`${pill} ${pathname === '/' ? pillActive : pillIdle}`}>Home</Link>
+            <Link href="/" onClick={goHome} className={`${pill} ${homeActive ? pillActive : pillIdle}`}>Home</Link>
 
             {/* Events dropdown */}
             <div
               ref={eventsRef}
               className="relative"
-              onMouseEnter={() => setEventsOpen(true)}
-              onMouseLeave={() => setEventsOpen(false)}
+              // Hover-open is for a real mouse only. On touch screens a tap fires hover AND click,
+              // which opened then instantly closed the menu (IUPC was unreachable without a reload).
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setEventsOpen(true); }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse') setEventsOpen(false); }}
             >
               <button
                 type="button"
                 aria-haspopup="true"
                 aria-expanded={eventsOpen}
-                onClick={() => setEventsOpen((v) => !v)}
+                onPointerDown={(e) => { lastPointer.current = e.pointerType; }}
+                // Mouse: hover already opened it, so a click keeps it open. Touch / keyboard: toggle.
+                onClick={() => {
+                  const mouse = lastPointer.current === 'mouse';
+                  lastPointer.current = '';
+                  setEventsOpen((v) => (mouse ? true : !v));
+                }}
                 className={`${pill} ${eventsActive ? pillActive : pillIdle}`}
               >
                 Events <ChevronDown size={14} className={`transition-transform ${eventsOpen ? 'rotate-180' : ''}`} />
@@ -251,7 +329,7 @@ export default function Navbar() {
             </div>
 
             <nav aria-label="Mobile" className="p-5 space-y-7 flex-1">
-              <Link href="/" onClick={goHome} className={`${drawerLink} ${pathname === '/' ? drawerLinkActive : ''}`}>
+              <Link href="/" onClick={goHome} className={`${drawerLink} ${homeActive ? drawerLinkActive : ''}`}>
                 <Home size={18} className="w-6 shrink-0 text-[#B86E05] dark:text-[#F5A623]" />
                 <span className="flex-1">Home</span>
                 <ChevronRight size={16} className={chevron} />

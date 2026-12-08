@@ -66,17 +66,21 @@ export default function IUPCPage() {
           <span className="lux-gold">Inter-University Programming Contest</span>
           <span className="block mt-2 text-2xl sm:text-4xl text-slate-300">(IUPC)</span>
         </h1>
-        {content.iupc.poweredBy && (
-          <p className="mb-6 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
-            Powered by <PartnerLogo name={content.iupc.poweredBy} height={22} textClassName="text-[#38BDF8] font-bold tracking-wide" />
-            {judge && (
-              <>
-                <span className="text-slate-600">·</span>
-                Judged on <strong className="text-white font-bold">{judge}</strong>
-              </>
-            )}
-          </p>
-        )}
+        {/* Empty poweredBy = sponsor not disclosed yet → "Announcing soon" */}
+        <p className="mb-6 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
+          Powered by{' '}
+          {content.iupc.poweredBy ? (
+            <PartnerLogo name={content.iupc.poweredBy} height={22} textClassName="text-[#38BDF8] font-bold tracking-wide" />
+          ) : (
+            <strong className="text-[#38BDF8] font-bold">Announcing soon</strong>
+          )}
+          {judge && (
+            <>
+              <span className="text-slate-600">·</span>
+              Judged on <strong className="text-white font-bold">{judge}</strong>
+            </>
+          )}
+        </p>
         <div className="grid grid-cols-2 gap-2 w-full max-w-sm sm:max-w-none sm:w-auto sm:flex sm:flex-wrap sm:gap-3 justify-center text-xs sm:text-sm">
           <span className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
             <Calendar size={14} className="text-[#F5A623]" /> {iupc?.date}
@@ -106,11 +110,7 @@ export default function IUPCPage() {
               <Download size={16} className="inline mr-2" />
               Rulebook
             </a>
-          ) : (
-            <span className="px-7 py-3 rounded-lg font-semibold border border-dashed border-slate-600 text-slate-400 cursor-default" aria-disabled="true">
-              Rulebook: TBA
-            </span>
-          )}
+          ) : null /* rulebook hidden until the link is set in admin */}
           {iupc?.showTeams && (
             <a href="#teams" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
               View Registered Teams ↓
@@ -204,17 +204,13 @@ export default function IUPCPage() {
 
         </section>
 
-        {/* ── Rulebook CTA ──────────────────────────────────────────────── */}
-        <section className="rounded-2xl border border-[#F5A623]/30 bg-[#F5A623]/5 p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div>
-            <h3 className="font-display text-xl font-bold text-white mb-1">Official Rulebook</h3>
-            <p className="text-slate-400 text-sm">
-              {rulebook
-                ? 'Contest rules, code of conduct, judging criteria and appeals process — all in one document.'
-                : 'Rulebook: TBA. It will be published here before the contest.'}
-            </p>
-          </div>
-          {rulebook ? (
+        {/* ── Rulebook CTA (hidden while no rulebook link is set) ─────────── */}
+        {rulebook && (
+          <section className="rounded-2xl border border-[#F5A623]/30 bg-[#F5A623]/5 p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div>
+              <h3 className="font-display text-xl font-bold text-white mb-1">Official Rulebook</h3>
+              <p className="text-slate-400 text-sm">Contest rules, code of conduct, judging criteria and appeals process — all in one document.</p>
+            </div>
             <a
               href={rulebook}
               download
@@ -224,12 +220,8 @@ export default function IUPCPage() {
               <Download size={18} />
               Download Rulebook
             </a>
-          ) : (
-            <span className="px-6 py-3 rounded-lg font-mono font-bold whitespace-nowrap border border-dashed border-[#F5A623]/50 text-[#F5A623] shrink-0" aria-disabled="true">
-              TBA
-            </span>
-          )}
-        </section>
+          </section>
+        )}
 
       </div>
     </div>

@@ -16,7 +16,6 @@ import {
   CheckCircle2,
   Copy,
   CreditCard,
-  Sparkles,
 } from 'lucide-react';
 
 interface Member {

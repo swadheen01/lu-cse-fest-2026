@@ -2,17 +2,13 @@
 
 import { useState } from 'react';
 import {
-  Users,
   Award,
-  Sparkles,
   CheckCircle2,
   Utensils,
   Bus,
   Cpu,
   Camera,
   ClipboardCheck,
-  Send,
-  Building,
 } from 'lucide-react';
 
 const COMMITTEES = [
@@ -107,7 +103,7 @@ export default function VolunteerPage() {
             <span className="text-[#F5A623]">Ambassador</span>
           </h1>
           <p className="text-slate-400 text-base max-w-2xl mx-auto">
-            Be the driving force behind Sylhet's largest tech festival. Join operational committees or represent your university nationwide.
+            Be the driving force behind Sylhet&apos;s largest tech festival. Join operational committees or represent your university nationwide.
           </p>
 
           {/* Toggle Tabs */}

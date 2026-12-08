@@ -1,23 +1,30 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useMemo, useSyncExternalStore, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
-  QrCode,
   CheckCircle2,
   Clock,
   Printer,
-  ShieldCheck,
-  Users,
   Award,
   Search,
   Check,
-  AlertCircle,
   Copy,
   Utensils,
   Shirt,
 } from 'lucide-react';
+
+type TeamStatus = 'prereg' | 'shortlist' | 'payment_pending' | 'confirmed';
+interface StoredTeam {
+  id?: string;
+  teamName?: string;
+  segment?: string;
+  university?: string;
+  status?: TeamStatus;
+  contestants?: { name?: string; studentId?: string; tshirt?: string }[];
+}
+const noopSubscribe = () => () => {};
 
 function DashboardContent() {
   const searchParams = useSearchParams();
@@ -31,44 +38,54 @@ function DashboardContent() {
   const [tshirtIssued, setTshirtIssued] = useState(false);
   const [foodIssued, setFoodIssued] = useState(false);
 
-  // Demo team data or retrieve from localStorage
-  const [team, setTeam] = useState({
-    id: urlTeamId,
-    teamName: 'Null Pointers',
-    segment: 'IUPC',
-    university: 'Shahjalal University of Science & Technology',
-    status: 'confirmed' as 'prereg' | 'shortlist' | 'payment_pending' | 'confirmed',
-    contestants: [
-      { name: 'Sabbir Ahmed', role: 'Team Leader', id: '2019331001', tshirt: 'L' },
-      { name: 'Fahim Hasan', role: 'Contestant 2', id: '2019331045', tshirt: 'M' },
-      { name: 'Sadia Rahman', role: 'Contestant 3', id: '2019331088', tshirt: 'S' },
-    ],
-    coach: 'Dr. Ahsan Habib',
-    hallRoom: 'Lab 4 - Terminal 12',
-  });
+  // Team saved in this browser by a registration form (read directly — no setState-in-effect)
+  const stored = useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      try { return localStorage.getItem(`team_${urlTeamId}`); } catch { return null; }
+    },
+    () => null,
+  );
 
-  useEffect(() => {
+  // Demo team data, overridden by the stored team when there is one
+  const team = useMemo(() => {
+    const demo = {
+      id: urlTeamId,
+      teamName: 'Null Pointers',
+      segment: 'IUPC',
+      university: 'Shahjalal University of Science & Technology',
+      status: 'confirmed' as TeamStatus,
+      contestants: [
+        { name: 'Sabbir Ahmed', role: 'Team Leader', id: '2019331001', tshirt: 'L' },
+        { name: 'Fahim Hasan', role: 'Contestant 2', id: '2019331045', tshirt: 'M' },
+        { name: 'Sadia Rahman', role: 'Contestant 3', id: '2019331088', tshirt: 'S' },
+      ],
+      coach: 'Dr. Ahsan Habib',
+      hallRoom: 'Lab 4 - Terminal 12',
+    };
+    if (!stored) return demo;
     try {
-      const stored = localStorage.getItem(`team_${urlTeamId}`);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        setTeam((prev) => ({
-          ...prev,
-          id: parsed.id,
-          teamName: parsed.teamName,
-          segment: parsed.segment,
-          university: parsed.university,
-          status: parsed.status,
-          contestants: parsed.contestants.map((c: any, i: number) => ({
-            name: c.name || `Member ${i + 1}`,
-            role: i === 0 ? 'Team Leader' : `Contestant ${i + 1}`,
-            id: c.studentId || '20210000',
-            tshirt: c.tshirt || 'L',
-          })),
-        }));
-      }
-    } catch {}
-  }, [urlTeamId]);
+      const parsed = JSON.parse(stored) as StoredTeam;
+      return {
+        ...demo,
+        id: parsed.id ?? demo.id,
+        teamName: parsed.teamName ?? demo.teamName,
+        segment: parsed.segment ?? demo.segment,
+        university: parsed.university ?? demo.university,
+        status: parsed.status ?? demo.status,
+        contestants: Array.isArray(parsed.contestants)
+          ? parsed.contestants.map((c, i) => ({
+              name: c.name || `Member ${i + 1}`,
+              role: i === 0 ? 'Team Leader' : `Contestant ${i + 1}`,
+              id: c.studentId || '20210000',
+              tshirt: c.tshirt || 'L',
+            }))
+          : demo.contestants,
+      };
+    } catch {
+      return demo;
+    }
+  }, [stored, urlTeamId]);
 
   const copyRef = () => {
     navigator.clipboard.writeText(team.id);
