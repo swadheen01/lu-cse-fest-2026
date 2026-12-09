@@ -54,7 +54,7 @@ The visual identity is derived directly from the official **LU CSE FEST** logo (
 - Dual logo system: `/logo-dark.png` (for dark backgrounds) and `/logo-light.png` (for light backgrounds).
 - Styled via `.logo-dark-theme` and `.logo-light-theme` in `globals.css` for instant zero-flicker CSS swaps.
 - **Strict Rule:** The logo must float freely with soft ambient glow — **never enclose the logo in an ugly square border or white box**.
-- Browser Tab & Link Favicon: Multi-resolution `favicon.ico`, 512×512 `icon.png`, and `apple-touch-icon.png` in `/public` and `/src/app/` with full Open Graph and Twitter metadata in `layout.tsx`.
+- Browser Tab & Link Favicon: Multi-resolution `favicon.ico`, 512×512 `icon.png`, and `apple-touch-icon.png` in `/public` and `/src/app/` with full Open Graph and Twitter metadata in `layout.tsx`. Link-preview image: `public/og-image.png` (1200×630, white logo on dark background, logo fits the centre square for WhatsApp crops), built by `node scripts/make-og-image.mjs` — never use a transparent PNG as the share image (previews turn it white and hide the white letters).
 
 ---
 

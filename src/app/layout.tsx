@@ -67,18 +67,15 @@ export const metadata: Metadata = {
     siteName: "LU CSE FEST 2027",
     locale: "en_US",
     type: "website",
+    // Built by scripts/make-og-image.mjs — opaque dark background, because
+    // previews turn transparency white and hide the white logo letters.
     images: [
       {
-        url: "/logo-transparent.png",
-        width: 1008,
-        height: 672,
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
         alt: "LU CSE FEST 2027 Official Logo",
-      },
-      {
-        url: "/icon.png",
-        width: 512,
-        height: 512,
-        alt: "LU CSE FEST 2027 Icon",
+        type: "image/png",
       },
     ],
   },
@@ -87,7 +84,7 @@ export const metadata: Metadata = {
     title: "LU CSE FEST 2027 | Leading University, Sylhet",
     description:
       "Sylhet's grandest inter-university tech carnival — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
-    images: ["/logo-transparent.png"],
+    images: ["/og-image.png"],
   },
 };
 
