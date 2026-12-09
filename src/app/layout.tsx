@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     title: "LU CSE FEST 2027 | Leading University, Sylhet",
     description:
       "Sylhet's grandest inter-university tech carnival — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
-    url: "https://csefest.lu.ac.bd",
+    url: "/",
     siteName: "LU CSE FEST 2027",
     locale: "en_US",
     type: "website",
