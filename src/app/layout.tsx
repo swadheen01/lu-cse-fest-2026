@@ -42,7 +42,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://lucsefest.com'),
   title: "LU CSE FEST 2027 | Leading University, Sylhet",
   description:
     "LU CSE FEST 2027 — Sylhet's biggest inter-university tech carnival. IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027 at Leading University, Ragib Nagar, Sylhet.",

@@ -4,7 +4,7 @@
 > **Organized by:** Leading University Computer Club (LUCC)  
 > **Flagship Event:** Inter-University Programming Contest (IUPC) — sponsor not disclosed yet ("Powered by: Announcing soon")  
 > **Current Tech Stack:** Next.js 15+ (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons  
-> **Target Production URL:** https://lucsefest.com (or official university subdomain)  
+> **Production URL:** https://lucsefest.com
 > **Local Dev Port:** `http://localhost:3000`
 
 ---
@@ -276,7 +276,7 @@ CREATE TABLE volunteers (
 - **Typecheck Code:** `npx tsc --noEmit`
 - **Lint Codebase:** `npm run lint`
 - **Build Production:** `npm run build`
-- **Hosting: Cloudflare Workers** via OpenNext (`@opennextjs/cloudflare`, config in `open-next.config.ts` + `wrangler.jsonc`). Live: `https://lu-cse-fest.contactwith-swadheen.workers.dev`.
+- **Hosting: Cloudflare Workers** via OpenNext (`@opennextjs/cloudflare`, config in `open-next.config.ts` + `wrangler.jsonc`). Live: `https://lucsefest.com` (custom domain; `www` redirects; also `lu-cse-fest.contactwith-swadheen.workers.dev`). SEO: `public/sitemap.xml` + `public/robots.txt` (add newly announced segment pages to the sitemap).
   - Deploy: `npm run deploy` (needs `npx wrangler login`). Local Workers preview: `npm run preview` (reads `.dev.vars`).
   - Cache: KV `NEXT_INC_CACHE_KV` (incremental cache) + D1 `NEXT_TAG_CACHE_D1` (tag cache) + memory queue — all free-plan, no R2.
   - Secrets on the Worker (set via `npx wrangler secret put` / `secret bulk`): `GOOGLE_SHEETS_WEBAPP_URL`, `GOOGLE_SHEETS_SECRET`, `ADMIN_API_KEY`.
