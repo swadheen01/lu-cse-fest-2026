@@ -41,10 +41,11 @@ const SESSION_EVENT = 'lu-admin-session-change';
 /** Invite code required to create an admin account (placeholder until backend). */
 export const ADMIN_INVITE_CODE = 'LUCC-ADMIN-2027';
 
-/** Demo account so the dashboard can be explored immediately. Remove with backend. */
-export const DEMO_ADMIN = {
+/** Built-in committee account. Only the password hash ships in the bundle —
+ *  the password itself is kept by the committee, never shown on the site. */
+const DEFAULT_ADMIN = {
   email: 'admin@lucsefest.com',
-  password: 'admin1234',
+  passwordHash: '348793ead2d300dec5b3edc7e7c134435fe2e28d64f0a08f32b99c4ec53f629b',
 };
 
 export const ROLE_LABELS: Record<AdminRole, string> = {
@@ -75,15 +76,15 @@ function writeAccounts(accounts: StoredAdmin[]) {
 
 async function ensureDemoAccount() {
   const accounts = readAccounts();
-  if (accounts.some((a) => a.email === DEMO_ADMIN.email)) return;
+  if (accounts.some((a) => a.email === DEFAULT_ADMIN.email)) return;
   accounts.push({
     id: 'demo-admin',
-    name: 'Demo Admin',
-    email: DEMO_ADMIN.email,
+    name: 'LUCC Admin',
+    email: DEFAULT_ADMIN.email,
     role: 'super_admin',
     committee: 'Executive Committee',
     createdAt: new Date().toISOString(),
-    passwordHash: await hashPassword(DEMO_ADMIN.password),
+    passwordHash: DEFAULT_ADMIN.passwordHash,
   });
   writeAccounts(accounts);
 }

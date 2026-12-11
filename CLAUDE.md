@@ -54,7 +54,7 @@ The visual identity is derived directly from the official **LU CSE FEST** logo (
 - Dual logo system: `/logo-dark.png` (for dark backgrounds) and `/logo-light.png` (for light backgrounds).
 - Styled via `.logo-dark-theme` and `.logo-light-theme` in `globals.css` for instant zero-flicker CSS swaps.
 - **Strict Rule:** The logo must float freely with soft ambient glow — **never enclose the logo in an ugly square border or white box**.
-- Browser Tab & Link Favicon: Multi-resolution `favicon.ico`, 512×512 `icon.png`, and `apple-touch-icon.png` in `/public` and `/src/app/` with full Open Graph and Twitter metadata in `layout.tsx`. Link-preview image: `public/og-image.png` (1200×630, white logo on dark background, logo fits the centre square for WhatsApp crops), built by `node scripts/make-og-image.mjs` — never use a transparent PNG as the share image (previews turn it white and hide the white letters).
+- Browser Tab & Link Favicon: Multi-resolution `favicon.ico`, 512×512 `icon.png`, and `apple-touch-icon.png` in `/public` and `/src/app/` with full Open Graph and Twitter metadata in `layout.tsx`. Icons (favicon.ico 16/32/48, icon.png, apple-icon.png) are built by `node scripts/make-icons.mjs` with an opaque dark background, logo inside the centre circle (Google search crops icons round). Link-preview image: `public/og-image.png` (1200×630, white logo on dark background, logo fits the centre square for WhatsApp crops), built by `node scripts/make-og-image.mjs` — never use a transparent PNG as the share image (previews turn it white and hide the white letters).
 
 ---
 
@@ -99,7 +99,7 @@ These rules were explicitly mandated during user review and must **never be brok
 | `/logistics` | `src/app/logistics/page.tsx` | **Logistics & Travel Guide:** LU Shuttle bus timetable (Ambarkhana $\rightarrow$ Campus), hotel guide for out-of-town teams, interactive Google Map. |
 | `/volunteer` | `src/app/volunteer/page.tsx` | **Volunteer & Campus Ambassador Hub:** Applications for LU student committees (Food, Logistics, Lab, Media, Reception) and national Campus Ambassadors. |
 | `/developer` | `src/app/developer/page.tsx` | **Website developer profile** (opened by the footer signature card): full photo, name, LU CSE, Sylhet, built-with chips, Facebook/GitHub/LinkedIn. Data in `src/lib/developer.ts`; photos from `assets/developer` via `node scripts/make-developer-photo.mjs`. Only real facts — no invented bio. |
-| `/admin/login` | `src/app/admin/(auth)/login/page.tsx` | **Admin Sign In.** Temporary client-side auth (`src/lib/adminAuth.ts`); demo account shown on page. |
+| `/admin/login` | `src/app/admin/(auth)/login/page.tsx` | **Admin Sign In.** Temporary client-side auth (`src/lib/adminAuth.ts`). Built-in account: only its SHA-256 hash is in code; the committee keeps the password — never show credentials on the page. |
 | `/admin/register` | `src/app/admin/(auth)/register/page.tsx` | **Admin Account Creation.** Requires committee invite code (`ADMIN_INVITE_CODE`). |
 | `/admin` | `src/app/admin/(panel)/page.tsx` | **Admin Dashboard (guarded):** Overview stats, Teams (filter/search/status update/CSV export), Payments (verify TrxIDs), Volunteers. Data layer in `src/lib/adminData.ts`. Public Navbar/Footer are hidden on `/admin/*`. **Backend pending:** replace `adminAuth.ts`/`adminData.ts` internals with Supabase and guard routes server-side via `proxy.ts`. |
 

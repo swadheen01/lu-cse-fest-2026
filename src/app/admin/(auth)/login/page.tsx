@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Lock, LogIn, Mail, AlertCircle, Info } from 'lucide-react';
-import { DEMO_ADMIN, loginAdmin, useAdminSession } from '@/lib/adminAuth';
+import { Eye, EyeOff, Lock, LogIn, Mail, AlertCircle } from 'lucide-react';
+import { loginAdmin, useAdminSession } from '@/lib/adminAuth';
 
 const inputCls =
   'w-full pl-10 pr-4 py-3 rounded-xl bg-[#0D0F1A] border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/20 transition';
@@ -93,19 +93,6 @@ export default function AdminLoginPage() {
         </button>
       </form>
 
-      <div className="mt-5 p-3 rounded-xl border border-[#38BDF8]/25 bg-[#38BDF8]/5 text-[11px] text-slate-400 font-mono leading-relaxed">
-        <span className="flex items-center gap-1.5 text-[#38BDF8] font-bold mb-1">
-          <Info size={12} /> Demo mode (backend pending)
-        </span>
-        {DEMO_ADMIN.email} · {DEMO_ADMIN.password}
-        <button
-          type="button"
-          onClick={() => { setEmail(DEMO_ADMIN.email); setPassword(DEMO_ADMIN.password); }}
-          className="ml-2 text-[#F5A623] hover:underline"
-        >
-          Fill
-        </button>
-      </div>
 
       <p className="mt-6 text-center text-xs text-slate-400">
         New committee member?{' '}
