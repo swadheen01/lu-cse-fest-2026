@@ -8,7 +8,6 @@ import {
   ArrowUp,
   CheckCircle2,
   ExternalLink,
-  KeyRound,
   Loader2,
   Plus,
   RotateCcw,
@@ -29,7 +28,6 @@ import {
 
 // Segments with hand-built pages: their slug must not change.
 const LOCKED_SLUGS = new Set(['iupc', 'poster-presentation', 'pubg-mobile', 'fifa', 'efootball']);
-const KEY_STORAGE = 'lu-admin-api-key';
 
 type Section = 'fest' | 'segments' | 'timeline' | 'marquee' | 'committee' | 'shuttle';
 const SECTIONS: { id: Section; label: string }[] = [
@@ -118,10 +116,6 @@ export default function ContentEditor() {
   const [selected, setSelected] = useState(0);
   const [status, setStatus] = useState<{ kind: 'idle' | 'saving' | 'ok' | 'error'; msg?: string }>({ kind: 'idle' });
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [apiKey, setApiKey] = useState(() => {
-    try { return sessionStorage.getItem(KEY_STORAGE) ?? ''; } catch { return ''; }
-  });
-  const [needsKey, setNeedsKey] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -160,20 +154,18 @@ export default function ContentEditor() {
     try {
       const res = await fetch('/api/admin/content', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...(apiKey ? { 'x-admin-key': apiKey } : {}) },
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify(draft),
       });
       const data = await res.json();
       if (res.status === 401 || res.status === 503) {
-        setNeedsKey(true);
-        setStatus({ kind: 'error', msg: data.error ?? 'Admin key required.' });
+        setStatus({ kind: 'error', msg: data.error ?? 'Session expired — sign out and sign in again.' });
         return;
       }
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
       setSaved(data);
       setDraft(structuredClone(data));
-      setNeedsKey(false);
-      try { if (apiKey) sessionStorage.setItem(KEY_STORAGE, apiKey); } catch { /* ignore */ }
       setStatus({ kind: 'ok', msg: 'Saved — the public site updates on next page load.' });
     } catch (e) {
       setStatus({ kind: 'error', msg: e instanceof Error ? e.message : 'Save failed.' });
@@ -221,13 +213,6 @@ export default function ContentEditor() {
             {status.kind === 'saving' ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save & Publish
           </button>
         </div>
-        {needsKey && (
-          <div className="w-full flex flex-wrap items-center gap-2 pt-2">
-            <KeyRound size={14} className="text-[#F5A623]" />
-            <span className="text-xs text-slate-400">Enter the server <code className="font-mono text-[#F5A623]">ADMIN_API_KEY</code> to publish:</span>
-            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className={`${inputCls} max-w-xs`} placeholder="Admin API key" />
-          </div>
-        )}
       </div>
 
       {saved?.updatedAt && <p className="text-[11px] font-mono text-slate-500">Last published {new Date(saved.updatedAt).toLocaleString()}</p>}

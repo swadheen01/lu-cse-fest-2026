@@ -2,13 +2,16 @@ import { timingSafeEqual } from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { loadSiteContent, writeSiteContent } from '@/lib/content/store';
 import { CONTENT_TAG } from '@/lib/sheets';
+import { ADMIN_COOKIE, readCookie, verifyAdminToken } from '@/lib/server/adminSession';
 
 /**
  * Admin content API.
  *  GET  → current site content (public data, no auth)
- *  PUT  → replace site content (requires `x-admin-key` header)
+ *  PUT  → replace site content (signed-in admin cookie, or `x-admin-key` header)
  *
- * Auth: set ADMIN_API_KEY in the server environment (.env.local).
+ * Auth: the admin login (/api/admin/login) sets a signed HttpOnly cookie.
+ * ADMIN_API_KEY (Worker secret / .env.local) signs that cookie and also works
+ * directly as an `x-admin-key` header for scripts.
  * If it is unset, writes are allowed ONLY under `next dev` for convenience,
  * and refused in production. Replace with Supabase Auth + RLS later.
  */
@@ -16,12 +19,14 @@ import { CONTENT_TAG } from '@/lib/sheets';
 export const dynamic = 'force-dynamic';
 
 function authorize(request: Request): { ok: true } | { ok: false; status: number; error: string } {
+  if (verifyAdminToken(readCookie(request, ADMIN_COOKIE))) return { ok: true };
   const configured = process.env.ADMIN_API_KEY;
   if (!configured) {
     if (process.env.NODE_ENV === 'development') return { ok: true };
     return { ok: false, status: 503, error: 'ADMIN_API_KEY is not configured on the server.' };
   }
   const provided = request.headers.get('x-admin-key') ?? '';
+  if (!provided) return { ok: false, status: 401, error: 'Session expired — sign out and sign in again.' };
   const a = Buffer.from(provided);
   const b = Buffer.from(configured);
   if (a.length !== b.length || !timingSafeEqual(a, b)) {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Lock, LogIn, Mail, AlertCircle } from 'lucide-react';
 import { loginAdmin, useAdminSession } from '@/lib/adminAuth';
@@ -94,12 +93,6 @@ export default function AdminLoginPage() {
       </form>
 
 
-      <p className="mt-6 text-center text-xs text-slate-400">
-        New committee member?{' '}
-        <Link href="/admin/register" className="text-[#F5A623] font-semibold hover:underline">
-          Create an admin account
-        </Link>
-      </p>
     </div>
   );
 }
