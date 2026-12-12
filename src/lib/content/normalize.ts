@@ -186,7 +186,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       feeWithCoach: preV3 ? d.iupc.feeWithCoach : num(iupc.feeWithCoach, d.iupc.feeWithCoach),
       activePhase: oneOf(iupc.activePhase, ['prereg', 'registration'] as const, d.iupc.activePhase),
       slotPublication: preV3 ? d.iupc.slotPublication : str(iupc.slotPublication, d.iupc.slotPublication, 30),
-      guidelines: preV3 ? d.iupc.guidelines : strList(iupc.guidelines, d.iupc.guidelines, 20, 300),
+      guidelines: preV3 ? d.iupc.guidelines : stripFeeGuidelines(strList(iupc.guidelines, d.iupc.guidelines, 20, 300), version),
       // Empty = sponsor not disclosed yet ("Announcing soon"). v5 clears it once (Phitron asked not to be named yet).
       poweredBy: version < 5 ? '' : typeof iupc.poweredBy === 'string' ? iupc.poweredBy.trim().slice(0, 60) : d.iupc.poweredBy,
       // Empty is allowed (= "to be announced"), so don't fall back to a default name
@@ -203,4 +203,15 @@ export function normalizeContent(raw: unknown): SiteContent {
     contentVersion: d.contentVersion,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : undefined,
   };
+}
+
+// v6: the pre-registration form shows no money info — rewrite the old default
+// guideline lines that mentioned the fee (admin-written lines are kept).
+const OLD_FEE_GUIDELINES: Record<string, string> = {
+  'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.': 'Pre-registration runs 11–17 December 2026.',
+  'Each team has 3 contestants. A faculty coach is optional and changes the entry fee (BDT 4,500 without coach · BDT 6,000 with coach).': 'Each team has 3 contestants. A faculty coach is optional.',
+  'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.': 'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
+};
+function stripFeeGuidelines(list: string[], version: number): string[] {
+  return version < 6 ? list.map((g) => OLD_FEE_GUIDELINES[g] ?? g) : list;
 }

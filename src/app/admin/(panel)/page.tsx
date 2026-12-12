@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   Users,
   CreditCard,
-  HandHeart,
   LogOut,
   Search,
   Download,
@@ -32,21 +31,18 @@ import {
   teamsToCsv,
   STATUS_LABELS,
   STATUS_COLORS,
-  DEMO_VOLUNTEERS,
   type AdminTeam,
   type TeamStatus,
-  type VolunteerApp,
 } from '@/lib/adminData';
 import { useContent } from '@/components/ContentProvider';
 import ContentEditor from '@/components/admin/ContentEditor';
 
-type Tab = 'overview' | 'teams' | 'payments' | 'volunteers' | 'content';
+type Tab = 'overview' | 'teams' | 'payments' | 'content';
 
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'teams', label: 'Teams', icon: Users },
   { id: 'payments', label: 'Payments', icon: CreditCard },
-  { id: 'volunteers', label: 'Volunteers', icon: HandHeart },
   { id: 'content', label: 'Site Content', icon: Pencil },
 ];
 
@@ -71,7 +67,6 @@ export default function AdminDashboardPage() {
   const [tab, setTab] = useState<Tab>('overview');
   // AdminGuard only renders this page on the client, so reading localStorage here is safe.
   const [teams, setTeams] = useState<AdminTeam[]>(() => loadTeams());
-  const [volunteers, setVolunteers] = useState<VolunteerApp[]>(DEMO_VOLUNTEERS);
 
   const refresh = () => setTeams(loadTeams());
 
@@ -168,16 +163,10 @@ export default function AdminDashboardPage() {
         </div>
 
         <main className="p-4 sm:p-6 lg:p-8 max-w-[1400px]">
-          {tab === 'overview' && <Overview teams={teams} volunteers={volunteers} onNavigate={setTab} />}
+          {tab === 'overview' && <Overview teams={teams} onNavigate={setTab} />}
           {tab === 'teams' && <TeamsTab teams={teams} onStatus={changeStatus} />}
           {tab === 'payments' && <PaymentsTab teams={teams} onStatus={changeStatus} />}
           {tab === 'content' && <ContentEditor />}
-          {tab === 'volunteers' && (
-            <VolunteersTab
-              volunteers={volunteers}
-              onStatus={(id, status) => setVolunteers((v) => v.map((x) => (x.id === id ? { ...x, status } : x)))}
-            />
-          )}
         </main>
       </div>
     </div>
@@ -185,7 +174,7 @@ export default function AdminDashboardPage() {
 }
 
 // ── Overview ────────────────────────────────────────────────────────────────
-function Overview({ teams, volunteers, onNavigate }: { teams: AdminTeam[]; volunteers: VolunteerApp[]; onNavigate: (t: Tab) => void }) {
+function Overview({ teams, onNavigate }: { teams: AdminTeam[]; onNavigate: (t: Tab) => void }) {
   const content = useContent();
   const TOTAL_PRIZE_POOL = content.fest.totalPrizePool;
   const IUPC_ACTIVE_PHASE = content.iupc.activePhase;
@@ -229,9 +218,9 @@ function Overview({ teams, volunteers, onNavigate }: { teams: AdminTeam[]; volun
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6">
         {/* Segment breakdown */}
-        <div className="xl:col-span-2 rounded-2xl p-5 sm:p-6 bg-[#111827] border border-slate-800">
+        <div className="rounded-2xl p-5 sm:p-6 bg-[#111827] border border-slate-800">
           <h2 className="text-sm font-bold text-white font-display mb-5">Registrations by Segment</h2>
           <div className="space-y-4">
             {bySegment.map((s) => (
@@ -283,8 +272,8 @@ function Overview({ teams, volunteers, onNavigate }: { teams: AdminTeam[]; volun
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 rounded-2xl p-5 sm:p-6 bg-[#111827] border border-slate-800">
+      <div className="grid grid-cols-1 gap-6">
+        <div className="rounded-2xl p-5 sm:p-6 bg-[#111827] border border-slate-800">
           <h2 className="text-sm font-bold text-white font-display mb-4">Latest Registrations</h2>
           <ul className="divide-y divide-slate-800">
             {recent.map((t) => (
@@ -300,14 +289,6 @@ function Overview({ teams, volunteers, onNavigate }: { teams: AdminTeam[]; volun
               </li>
             ))}
           </ul>
-        </div>
-        <div className="rounded-2xl p-5 sm:p-6 bg-[#111827] border border-slate-800">
-          <h2 className="text-sm font-bold text-white font-display mb-4">Volunteer Applications</h2>
-          <p className="text-3xl font-black font-mono text-white">{volunteers.length}</p>
-          <p className="text-xs text-slate-500 mb-4">{volunteers.filter((v) => v.status === 'pending').length} awaiting review</p>
-          <button onClick={() => onNavigate('volunteers')} className="w-full py-2 rounded-lg text-xs font-mono font-bold border border-slate-700 text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623]">
-            Review applications →
-          </button>
         </div>
       </div>
     </div>
@@ -496,49 +477,3 @@ function PaymentsTab({ teams, onStatus }: { teams: AdminTeam[]; onStatus: (id: s
   );
 }
 
-// ── Volunteers ──────────────────────────────────────────────────────────────
-function VolunteersTab({ volunteers, onStatus }: { volunteers: VolunteerApp[]; onStatus: (id: string, s: VolunteerApp['status']) => void }) {
-  const colors = { pending: '#F5A623', approved: '#10B981', rejected: '#E8431A' } as const;
-  return (
-    <div className="rounded-2xl border border-slate-800 bg-[#111827] overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
-        <thead>
-          <tr className="text-left text-[11px] font-mono uppercase tracking-wider text-slate-500 border-b border-slate-800">
-            <th className="px-4 py-3">Applicant</th>
-            <th className="px-4 py-3">Type</th>
-            <th className="px-4 py-3">Committee</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {volunteers.map((v) => (
-            <tr key={v.id} className="border-b border-slate-800/70 last:border-0">
-              <td className="px-4 py-3">
-                <p className="text-white font-semibold">{v.name}</p>
-                <p className="text-[11px] font-mono text-slate-500">{v.institution} · {v.phone}</p>
-              </td>
-              <td className="px-4 py-3 text-slate-300">{v.type === 'lu_volunteer' ? 'LU Volunteer' : 'Campus Ambassador'}</td>
-              <td className="px-4 py-3 text-slate-300">{v.committee}</td>
-              <td className="px-4 py-3">
-                <span className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded-full capitalize" style={{ color: colors[v.status], background: `${colors[v.status]}18`, border: `1px solid ${colors[v.status]}45` }}>
-                  {v.status}
-                </span>
-              </td>
-              <td className="px-4 py-3">
-                <div className="flex gap-2">
-                  <button onClick={() => onStatus(v.id, 'approved')} disabled={v.status === 'approved'} className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/40 disabled:opacity-40">
-                    Approve
-                  </button>
-                  <button onClick={() => onStatus(v.id, 'rejected')} disabled={v.status === 'rejected'} className="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold text-[#E8431A] border border-[#E8431A]/40 disabled:opacity-40">
-                    Reject
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}

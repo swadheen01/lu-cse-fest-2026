@@ -2,14 +2,13 @@
 
 /**
  * Client helper used by every registration form.
- * Sends the registration to /api/register (→ Google Sheet), then keeps a local
- * copy so the participant's /dashboard works in this browser.
+ * Sends the registration to /api/register (→ Google Sheet).
  * On failure it shows a toast and returns { ok: false }.
  */
 
 export const TOAST_EVENT = 'lu-toast';
 
-export type SubmitResult = { ok: true; id: string } | { ok: false; error: string };
+export type SubmitResult = { ok: true } | { ok: false; error: string };
 
 let inFlight = false;
 
@@ -18,7 +17,7 @@ export function toast(message: string, kind: 'error' | 'success' = 'error') {
 }
 
 export async function submitRegistration(
-  record: Record<string, unknown> & { id: string },
+  record: Record<string, unknown>,
   fields?: Record<string, string>,
   honeypot = '',
 ): Promise<SubmitResult> {
@@ -36,12 +35,7 @@ export async function submitRegistration(
       toast(error);
       return { ok: false, error };
     }
-    try {
-      localStorage.setItem(`team_${record.id}`, JSON.stringify(record));
-    } catch {
-      /* storage unavailable */
-    }
-    return { ok: true, id: record.id };
+    return { ok: true };
   } catch {
     const error = 'Network error — please check your connection and try again.';
     toast(error);

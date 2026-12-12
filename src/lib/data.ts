@@ -221,11 +221,11 @@ export const DEFAULT_CONTENT: SiteContent = {
     activePhase: 'prereg',
     slotPublication: 'Dec 19, 2026',
     guidelines: [
-      'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.',
-      'Each team has 3 contestants. A faculty coach is optional and changes the entry fee (BDT 4,500 without coach · BDT 6,000 with coach).',
+      'Pre-registration runs 11–17 December 2026.',
+      'Each team has 3 contestants. A faculty coach is optional.',
       'Use active WhatsApp numbers and email addresses — all updates are sent there.',
       "Enter each member's correct Codeforces handle.",
-      'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.',
+      'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
       'Submitting false information may lead to disqualification.',
     ],
     poweredBy: '', // '' = "Announcing soon" (sponsor not disclosed yet)
@@ -497,7 +497,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 5,
+  contentVersion: 6,
   shuttle: [
     { from: 'Ambarkhana Point', time: '7:00 AM', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '7:10 AM', note: '' },

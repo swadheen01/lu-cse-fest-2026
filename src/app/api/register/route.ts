@@ -55,9 +55,10 @@ export async function POST(request: Request) {
   }
   if (body.website) return Response.json({ ok: true }); // honeypot: silently ignore bots
 
-  const record = body.record ?? {};
+  // Team IDs are not used any more — drop any id the browser sends
+  const { id: _ignoredId, ...record } = body.record ?? {};
+  void _ignoredId;
   const slug = clip(record.slug, 60);
-  const id = clip(record.id, 40);
   const teamName = clip(record.teamName, 120).trim();
   const institution = clip(record.university ?? record.institution, 160).trim();
 
@@ -70,8 +71,8 @@ export async function POST(request: Request) {
   if (slug === 'iupc' && content.iupc.activePhase !== 'prereg') {
     return Response.json({ ok: false, error: 'IUPC pre-registration is closed.' }, { status: 403 });
   }
-  if (!/^[A-Z0-9-]{4,40}$/.test(id) || !teamName || !institution) {
-    return Response.json({ ok: false, error: 'Missing team name, institution or reference ID.' }, { status: 400 });
+  if (!teamName || !institution) {
+    return Response.json({ ok: false, error: 'Missing team name or institution.' }, { status: 400 });
   }
 
   // Status is decided by the server, never by the browser
@@ -87,7 +88,6 @@ export async function POST(request: Request) {
 
   const row: Record<string, string> = {
     'Submitted At': new Date().toLocaleString('en-GB', { timeZone: 'Asia/Dhaka' }),
-    'Team ID': id,
     'Status': status,
     'Team Name': teamName,
     'Institution': institution,
@@ -98,7 +98,7 @@ export async function POST(request: Request) {
   if (!sheetsConfigured()) {
     if (process.env.NODE_ENV === 'development') {
       console.warn('[register] Google Sheets not configured — submission NOT stored:', row);
-      return Response.json({ ok: true, id, status, stored: 'none (dev mode, sheets not configured)' });
+      return Response.json({ ok: true, status, stored: 'none (dev mode, sheets not configured)' });
     }
     return Response.json({ ok: false, error: 'Registration storage is not configured. Please contact the organisers.' }, { status: 503 });
   }
@@ -119,5 +119,5 @@ export async function POST(request: Request) {
 
   // New team shows up in the public list on the next request
   revalidateTag(teamsTag(slug), { expire: 0 });
-  return Response.json({ ok: true, id, status });
+  return Response.json({ ok: true, status });
 }

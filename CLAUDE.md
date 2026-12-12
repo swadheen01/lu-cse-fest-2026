@@ -95,9 +95,8 @@ These rules were explicitly mandated during user review and must **never be brok
 | `/register/fifa` | `src/app/register/fifa/page.tsx` | **FIFA 1v1 Registration:** Solo console/PC entry, platform preference, controller preference. |
 | `/register/efootball` | `src/app/register/efootball/page.tsx` | **eFootball 1v1 Registration:** Solo mobile tournament, eFootball User ID, device specs. |
 | `/register/outdoor-games` | `src/app/register/outdoor-games/page.tsx` | **Outdoor Games Registration:** 1–5 athletes, event selection (Sprint, Tug of War, Target Kick). |
-| `/dashboard` | `src/app/dashboard/page.tsx` | **Team Portal & QR Pass:** Look up team ID (e.g., `LU27-IUPC-4821`), track live approval status, view digital QR admit card, simulate volunteer check-in. |
+| ~~`/dashboard`~~, ~~`/volunteer`~~ | removed | **Removed by user request** (no team IDs, no volunteer hub). Both redirect to `/` (`next.config.ts`). Registrations no longer create or show a Team ID; success screens link to the segment page. Don't bring them back. |
 | `/logistics` | `src/app/logistics/page.tsx` | **Logistics & Travel Guide:** LU Shuttle bus timetable (Ambarkhana $\rightarrow$ Campus), hotel guide for out-of-town teams, interactive Google Map. |
-| `/volunteer` | `src/app/volunteer/page.tsx` | **Volunteer & Campus Ambassador Hub:** Applications for LU student committees (Food, Logistics, Lab, Media, Reception) and national Campus Ambassadors. |
 | `/developer` | `src/app/developer/page.tsx` | **Website developer profile** (opened by the footer signature card): full photo, name, LU CSE, Sylhet, built-with chips, Facebook/GitHub/LinkedIn. Data in `src/lib/developer.ts`; photos from `assets/developer` via `node scripts/make-developer-photo.mjs`. Only real facts — no invented bio. |
 | `/admin/login` | `src/app/admin/(auth)/login/page.tsx` | **Admin Sign In.** One committee account, checked on the server (`/api/admin/login`, `src/lib/server/adminSession.ts`: email + SHA-256 hash; the committee keeps the password — never show credentials on the page). Login sets a signed HttpOnly cookie (`lu_admin`, 8 h, signed with `ADMIN_API_KEY`) that lets Site Content publish without typing a key. `/admin/register` redirects to login (sign-up closed). |
 
@@ -117,7 +116,7 @@ These rules were explicitly mandated during user review and must **never be brok
 - **Auth for writes:** signing in at `/admin/login` is enough (server cookie). `ADMIN_API_KEY` must stay set in `.env.local` / Worker secrets — it signs the cookie and also works as an `x-admin-key` header for scripts.
 - **Admin can edit:** fest details, dates/countdown, total prize pool, stats, contacts & socials, About LUCC text, LUCC executive committee (name, role, details, photo, link), IUPC fees & active phase, every segment field (titles, nav label/visibility, category, accent, schedule, team size/min/max, fee, deadline, registration mode & status, payment number, prize pool & breakdown, key facts, coordinator), add/delete/reorder segments, timeline, marquee, shuttle timetable.
 - **Registration pages:** hand-built forms for `iupc`, `poster-presentation`, `pubg-mobile`, `efootball`; `fifa` and every other/new segment use `SegmentRegistrationForm` (via `/register/[slug]`), which respects mode (`online`/`onsite`/`none`) and status (`open`/`upcoming`/`closed`). Hand-built pages are wrapped in `<RegistrationGate slug>` (exported from `SegmentRegistrationForm.tsx`), so they show Coming Soon / Closed / On-site notices unless the segment is `online` + `open`.
-- **Registration gating:** only IUPC pre-registration is open by default; every other segment defaults to `upcoming` (Coming Soon). Admin → Site Content → Segments → "Start registration" switches one on (then Save & Publish). `contentVersion` (now 5) lets `normalize.ts` run one-time migrations on saved content — v1 content had all non-IUPC segments forced to `upcoming`; v4 set the rulebook link; v5 clears `poweredBy` and `rulebookUrl` (sponsor not disclosed, rulebook hidden).
+- **Registration gating:** only IUPC pre-registration is open by default; every other segment defaults to `upcoming` (Coming Soon). Admin → Site Content → Segments → "Start registration" switches one on (then Save & Publish). `contentVersion` (now 6) lets `normalize.ts` run one-time migrations on saved content — v1 content had all non-IUPC segments forced to `upcoming`; v4 set the rulebook link; v5 clears `poweredBy` and `rulebookUrl` (sponsor not disclosed, rulebook hidden); v6 rewrites the old default IUPC guideline lines that mentioned the fee. **The IUPC pre-registration form (`/register/iupc`) shows no money info** (no fee, no prize pool, no "Free" chip) — user request.
 - **Announce switch (`segment.announced`):** only IUPC is announced by default. Unannounced segments are blurred everywhere they are listed (homepage cards, /events, /register hub, navbar dropdown & drawer, footer) via `SegmentLink` in `src/components/SegmentLock.tsx`; clicking opens the global "Segment will be announced soon" dialog (`SoonHost` in layout). Their pages (`/events/<slug>`, `/register/<slug>`, hand-built forms via `RegistrationGate`, `/iupc`) render `SegmentSoonPage`, and marquee lines naming them are hidden. Admin → Site Content → Segments → **Announce / Hide (blur)**, then Save & Publish. Note: the data is still in the page payload — blur is visual.
 
 **Naming rule:** never call it "National IUPC" — use only "IUPC" or "Inter-University Programming Contest". IUPC sponsor/judge are admin-editable. **Phitron asked not to be named yet:** `iupc.poweredBy` is empty → "Powered by: Announcing soon" on /iupc and Sponsors (v5 cleared it once on saved content). Fill it in admin only when they allow.
@@ -170,7 +169,7 @@ All reusable UI components reside in `src/components/`:
 
 ### 0. Storage: Google Sheets (current backend)
 - All forms call `submitRegistration()` (`src/lib/registration.ts`) → `POST /api/register` → Apps Script Web App (`google-apps-script/Code.gs`) → one sheet tab per segment slug. Server decides `Status` (IUPC `Pre-Registered`, paid `Payment Pending`, else `Registered`); duplicate Team Name + Institution per segment is refused; honeypot + basic rate limit.
-- Public team lists: `<RegisteredTeams segment>` → `GET /api/teams` → only Team ID / Team Name / Institution / Status / Submitted At (never phone/email). Cached 60 s, tag-revalidated on each new registration. Committee edits the **Status** column in the sheet.
+- Public team lists: `<RegisteredTeams segment>` → `GET /api/teams` → only Team Name / Institution / Status / Submitted At (never phone/email). Cached 60 s, tag-revalidated on each new registration. Committee edits the **Status** column in the sheet.
 - Env: `GOOGLE_SHEETS_WEBAPP_URL`, `GOOGLE_SHEETS_SECRET` (see `.env.example`, setup in `google-apps-script/README.md`). Unconfigured: dev accepts but does not store; production refuses.
 - **IUPC pre-registration** (`/register/iupc`, `src/components/iupc/IupcPreRegForm.tsx`) is a 6-step form: 1 Guidelines (admin-editable `iupc.guidelines`) · 2 University & Team · 3 Coach (with/without; name, designation, optional profile link) · 4–6 Member 1–3 (full name, WhatsApp, email, T-shirt, Codeforces handle). Draft auto-saves to localStorage.
 
@@ -184,13 +183,8 @@ Unlike casual segments, national IUPC registrations must go through a four-stage
 ### 2. Instant Segments (Poster, E-Sports, Outdoor)
 Participants submit member/squad details, make payment via bKash/Nagad merchant or personal numbers, enter the Transaction ID (TrxID) and sender number, and immediately receive their confirmed Team ID.
 
-### 3. QR Digital Pass & Check-In System (`/dashboard`)
-- Each team receives a cryptographically verifiable QR pass on `/dashboard?teamId=<ID>`.
-- Registration desk volunteers scan the QR code to:
-  1. Verify identity and admit team to the campus.
-  2. Mark T-shirt distribution as collected.
-  3. Mark food/lunch packet as claimed.
-- Includes a clean `@media print` print view for physical admit card printing.
+### 3. QR pass / team dashboard
+Removed (user request): no Team IDs and no `/dashboard`. Teams are identified by Team Name + Institution in the sheet.
 
 ---
 
@@ -283,3 +277,7 @@ CREATE TABLE volunteers (
   - No writable disk on Workers: never use `node:fs` for runtime data. Site content lives in the Google Sheet (`_site_content` tab); images are served unoptimized (`images.unoptimized`).
 - **Git Policy:** Local git commits are permitted. **DO NOT push to remote repositories (`git push`) unless explicitly instructed by the user.**
 - **Code Cleanliness:** Always ensure responsive design (tested across mobile 375px, tablet 768px, desktop 1280px+), full dark/light theme support, and accessible ARIA attributes.
+
+## 10. Robustness notes
+- **Stale tabs after a deploy:** each deploy replaces the JS chunks, so a tab opened earlier crashed on its next client navigation ("This page couldn't load"). `src/app/error.tsx` + `global-error.tsx` use `ErrorRecovery.tsx` to auto-reload once on chunk/fetch errors (15 s guard against loops).
+- **Native dropdowns:** `:root` uses `color-scheme: dark` (light theme switches to `light`, also the `<meta name="color-scheme">` via the inline theme script). `dark light` made browsers on light-mode devices draw white option lists with white text (T-shirt select showed only "M"). `select option` colours are also set explicitly in `globals.css`.

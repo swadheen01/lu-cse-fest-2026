@@ -2,8 +2,6 @@
 
 import { useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
 import SegmentRegisterButton from '@/components/SegmentRegisterButton';
 import { SegmentLink } from '@/components/SegmentLock';
@@ -83,21 +81,6 @@ function RegisterHubContent() {
               </article>
             );
           })}
-        </div>
-
-        <div className="lux-card rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left" style={{ ['--lux-accent' as string]: '#38BDF8' }}>
-          <div className="flex items-center gap-4">
-            <span className="w-12 h-12 rounded-2xl bg-[#38BDF8]/10 flex items-center justify-center text-[#38BDF8] shrink-0">
-              <ShieldCheck size={22} />
-            </span>
-            <div>
-              <h3 className="text-base font-bold text-white font-display">Already registered?</h3>
-              <p className="text-xs text-slate-400 mt-0.5">Track status and get your QR pass.</p>
-            </div>
-          </div>
-          <Link href="/dashboard" className="btn-ghost px-6 py-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider shrink-0">
-            Team Dashboard →
-          </Link>
         </div>
       </div>
     </div>

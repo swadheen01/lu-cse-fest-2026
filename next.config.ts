@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
     return [
       // "Outdoor Games" was renamed to "Festival Arena"
       { source: "/events/outdoor-games", destination: "/events/festival-arena", permanent: false },
+      // Removed pages (volunteer hub, team-ID dashboard) — send old links home
+      { source: "/volunteer", destination: "/", permanent: false },
+      { source: "/dashboard", destination: "/", permanent: false },
     ];
   },
 };

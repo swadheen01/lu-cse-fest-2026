@@ -36,7 +36,10 @@
 }
 
 :root {
-  color-scheme: dark light;
+  /* Dark theme is the default. "dark light" let the browser pick light native
+     widgets on light-mode devices — dropdown lists then showed white text on
+     white, so only the highlighted option was readable. */
+  color-scheme: dark;
   --bg-primary: #0D0F1A;
   --bg-surface: #111827;
   --bg-card: #161D2E;
@@ -1267,3 +1270,18 @@ html.light .dev-fact, html[data-theme='light'] .dev-fact { border-top-color: #E8
 html.light .dev-chip, html[data-theme='light'] .dev-chip { color: #334155; background: rgba(11, 21, 48, 0.04); border-color: rgba(11, 21, 48, 0.1); }
 html.light .dev-social, html[data-theme='light'] .dev-social { color: #0B1530; background: rgba(11, 21, 48, 0.04); border-color: rgba(11, 21, 48, 0.12); }
 html.light .dev-social:hover, html[data-theme='light'] .dev-social:hover { color: #fff; }
+/* Native dropdown lists: explicit colours so every option is readable on all
+   browsers (some ignore color-scheme for the popup). */
+select option,
+select optgroup {
+  background-color: #161D2E;
+  color: #E2E8F0;
+}
+html.light select option,
+html.light select optgroup,
+html[data-theme='light'] select option,
+html[data-theme='light'] select optgroup {
+  background-color: #FFFFFF;
+  color: #0F172A;
+}
+select option:disabled { color: #64748B; }

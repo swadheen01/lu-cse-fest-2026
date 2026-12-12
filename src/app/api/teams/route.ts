@@ -5,7 +5,7 @@ import { listTeams, sheetsConfigured } from '@/lib/sheets';
  * GET /api/teams?segment=iupc — public registered-team list from the Google Sheet.
  * Returns nothing unless the admin has switched on "Publish registered team list"
  * for that segment (Admin → Site Content → Segments).
- * Only Team ID / Team Name / Institution / Status / Submitted At are exposed.
+ * Only Team Name / Institution / Status / Submitted At are exposed.
  */
 export async function GET(request: Request) {
   const slug = new URL(request.url).searchParams.get('segment') ?? '';

@@ -9,7 +9,6 @@ export const sheetsConfigured = () => !!WEBAPP_URL && !!SECRET;
 export const teamsTag = (segment: string) => `teams-${segment}`;
 
 export interface PublicTeam {
-  id: string;
   teamName: string;
   institution: string;
   status: string;
@@ -92,7 +91,6 @@ export async function listTeams(segment: string): Promise<PublicTeam[]> {
   const data = (await res.json()) as { ok: boolean; error?: string; teams?: Record<string, string>[] };
   if (!data.ok) throw new Error(data.error ?? 'sheets_error');
   return (data.teams ?? []).map((t) => ({
-    id: t['Team ID'] ?? '',
     teamName: t['Team Name'] ?? '',
     institution: t['Institution'] ?? '',
     status: t['Status'] ?? '',

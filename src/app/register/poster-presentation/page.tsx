@@ -14,7 +14,6 @@ import {
   DollarSign,
   Clock,
   CheckCircle2,
-  Copy,
   CreditCard,
 } from 'lucide-react';
 
@@ -49,7 +48,6 @@ function PosterPresentationRegistrationPageForm() {
   const [trxId, setTrxId] = useState('');
 
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const handleMemberChange = (index: number, field: keyof Member, value: string) => {
     const updated = [...members];
@@ -86,14 +84,6 @@ function PosterPresentationRegistrationPageForm() {
     if (!result.ok) return; // error is shown as a toast
     setSubmittedRef(refCode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const copyRef = () => {
-    if (submittedRef) {
-      navigator.clipboard.writeText(submittedRef);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
   };
 
   return (
@@ -139,39 +129,10 @@ function PosterPresentationRegistrationPageForm() {
               Poster Presentation Entry Confirmed!
             </h2>
             <p className="text-slate-400 text-sm max-w-lg mx-auto mb-6">
-              Your research paper and team entry for LU CSE FEST 2027 has been registered. Poster easel stands and booth numbers will be assigned in your dashboard.
+              Your research paper and team entry for LU CSE FEST 2027 has been registered. Booth numbers will be shared with you by the organisers.
             </p>
 
-            <div className="max-w-md mx-auto p-4 rounded-2xl dark:bg-[#0D0F1A] bg-slate-100 border dark:border-slate-700 border-slate-300 mb-6">
-              <span className="text-xs font-mono uppercase tracking-widest text-slate-400 block mb-1">
-                Your Presentation Reference ID
-              </span>
-              <div className="flex items-center justify-center gap-3">
-                <span className="text-2xl sm:text-3xl font-mono font-bold text-[#38BDF8] tracking-wider">
-                  {submittedRef}
-                </span>
-                <button
-                  onClick={copyRef}
-                  className="p-2 rounded-lg dark:bg-slate-800 bg-slate-200 dark:text-slate-300 text-slate-700 hover:text-white hover:bg-[#38BDF8] transition-colors"
-                  title="Copy Reference"
-                >
-                  <Copy size={16} />
-                </button>
-              </div>
-              {copied && <span className="text-xs text-[#10B981] mt-1 block">Copied to clipboard!</span>}
-            </div>
-
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                href={`/dashboard?teamId=${submittedRef}`}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold font-mono text-sm tracking-wider uppercase transition-all shadow-lg hover:scale-105"
-                style={{
-                  background: 'linear-gradient(135deg, #38BDF8 0%, #1E4BAE 100%)',
-                  color: '#FFFFFF',
-                }}
-              >
-                Go to Team Dashboard &amp; Pass →
-              </Link>
               <Link
                 href="/events/poster-presentation"
                 className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-semibold font-mono text-sm dark:bg-[#161D2E] bg-slate-100 border dark:border-slate-700 border-slate-300 dark:text-slate-300 text-slate-800 hover:border-[#38BDF8] transition-colors"

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Building2, Loader2, RefreshCw, Search, Users } from 'lucide-react';
 
 interface PublicTeam {
-  id: string;
   teamName: string;
   institution: string;
   status: string;
@@ -159,7 +158,7 @@ export default function RegisteredTeams({ segment, title = 'Registered Teams', a
                   teams.map((t, i) => {
                     const c = statusColor(t.status);
                     return (
-                      <tr key={`${t.id}-${i}`} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.025] transition-colors">
+                      <tr key={`${t.teamName}-${i}`} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.025] transition-colors">
                         <td className={`font-mono text-slate-500 ${big ? 'px-6 py-4' : 'px-5 py-3'}`}>{String(i + 1).padStart(2, '0')}</td>
                         <td className={`font-bold text-white ${big ? 'px-6 py-4 text-lg' : 'px-5 py-3'}`}>{t.teamName}</td>
                         <td className={`text-slate-300 ${big ? 'px-6 py-4' : 'px-5 py-3'}`}>{t.institution}</td>

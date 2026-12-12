@@ -26,16 +26,6 @@ export interface AdminTeam {
   source: 'demo' | 'local';
 }
 
-export interface VolunteerApp {
-  id: string;
-  name: string;
-  type: 'lu_volunteer' | 'campus_ambassador';
-  institution: string;
-  committee: string;
-  phone: string;
-  status: 'pending' | 'approved' | 'rejected';
-}
-
 export const STATUS_LABELS: Record<TeamStatus, string> = {
   prereg: 'Pre-Registered',
   shortlist: 'Shortlisted',
@@ -76,14 +66,6 @@ const DEMO_TEAMS: AdminTeam[] = [
   { id: 'LU-PUBG-552191', segmentSlug: 'pubg-mobile', segment: 'PUBG Mobile', teamName: 'Tea Garden Titans', institution: 'SUST', leaderName: 'Arif Hossain', leaderPhone: '+880 1711-000302', status: 'payment_pending', fee: 'BDT 400', payment: { method: 'Nagad', sender: '01511000302', trxId: 'NG77LL20QZ' }, submittedAt: '2027-01-12', members: 4, source: 'demo' },
   { id: 'LU-FIFA-701233', segmentSlug: 'fifa', segment: 'FIFA Tournament', teamName: 'Surma Strikers', institution: 'MU Sylhet', leaderName: 'Tanvir Ahmed', leaderPhone: '+880 1711-000401', status: 'confirmed', fee: 'BDT 500', payment: { method: 'bKash', sender: '01711000401', trxId: 'BK3R6T8YUI' }, submittedAt: '2027-01-12', members: 5, source: 'demo' },
   { id: 'LU-EFB-801344', segmentSlug: 'efootball', segment: 'eFootball', teamName: 'Fahim (FS_Ronin)', institution: 'Leading University', leaderName: 'Fahim Shahriar', leaderPhone: '+880 1711-000501', status: 'payment_pending', fee: 'BDT 100', payment: { method: 'bKash', sender: '01711000501', trxId: 'BK0O9I8U7Y' }, submittedAt: '2027-01-13', members: 1, source: 'demo' },
-];
-
-export const DEMO_VOLUNTEERS: VolunteerApp[] = [
-  { id: 'VOL-001', name: 'Ayesha Siddika', type: 'lu_volunteer', institution: 'Leading University', committee: 'Reception & Registration', phone: '+880 1712-000001', status: 'pending' },
-  { id: 'VOL-002', name: 'Mehedi Hasan', type: 'lu_volunteer', institution: 'Leading University', committee: 'Lab & System Support', phone: '+880 1712-000002', status: 'approved' },
-  { id: 'VOL-003', name: 'Sumaiya Akter', type: 'lu_volunteer', institution: 'Leading University', committee: 'Media', phone: '+880 1712-000003', status: 'pending' },
-  { id: 'CA-001', name: 'Imran Chowdhury', type: 'campus_ambassador', institution: 'SUST', committee: 'Campus Ambassador', phone: '+880 1712-000004', status: 'pending' },
-  { id: 'CA-002', name: 'Tasnim Rahman', type: 'campus_ambassador', institution: 'CUET', committee: 'Campus Ambassador', phone: '+880 1712-000005', status: 'approved' },
 ];
 
 const STATUS_OVERRIDES_KEY = 'lu-admin-status-overrides';

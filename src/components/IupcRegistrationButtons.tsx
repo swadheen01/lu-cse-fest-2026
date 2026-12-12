@@ -52,7 +52,7 @@ export default function IupcRegistrationButtons({ align = 'start' }: { align?: '
           <LockedButton phase="Phase 1 · Closed" label="Pre-Register" />
         )}
         {content.iupc.activePhase === 'registration' ? (
-          <ActiveButton href="/dashboard" phase="Phase 2 · Open Now" label="Register & Pay" Icon={CreditCard} />
+          <ActiveButton href="/iupc" phase="Phase 2 · Open Now" label="Final Registration" Icon={CreditCard} />
         ) : (
           <LockedButton
             phase={`Phase 2 · Opens ${content.timeline.find((t) => /final registration opens/i.test(t.title))?.date ?? content.iupc.slotPublication}`}

@@ -4,7 +4,7 @@ import UniversityInput from '@/components/UniversityInput';
 import { useRef, useState } from 'react';
 import { submitRegistration } from '@/lib/registration';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Clock, Copy, Lock, MapPin, Minus, Plus, Users, CreditCard } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Lock, MapPin, Minus, Plus, Users, CreditCard } from 'lucide-react';
 import { useContent } from './ContentProvider';
 import { SegmentSoonPage } from './SegmentLock';
 import { getSegment, segmentHref, type Segment } from '@/lib/data';
@@ -71,7 +71,6 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
   const [sender, setSender] = useState('');
   const [trxId, setTrxId] = useState('');
   const [ref, setRef] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const honeypot = useRef<HTMLInputElement>(null);
@@ -147,21 +146,9 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
         <CheckCircle2 size={48} className="mx-auto text-[#10B981] mb-5" />
         <h2 className="text-2xl sm:text-3xl font-black text-white font-display">Registration Submitted</h2>
         <p className="mt-2 text-sm text-slate-400">{needsPayment ? 'Your payment will be verified by the committee.' : 'You are registered.'}</p>
-        <div className="mt-6 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#0D0F1A] border border-slate-700">
-          <span className="text-xl sm:text-2xl font-mono font-bold text-[#F5A623] tracking-wider">{ref}</span>
-          <button
-            type="button"
-            onClick={() => { navigator.clipboard?.writeText(ref); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
-            className="p-2 rounded-lg text-slate-400 hover:text-[#F5A623]"
-            aria-label="Copy reference ID"
-          >
-            <Copy size={16} />
-          </button>
-        </div>
-        {copied && <p className="mt-2 text-xs text-[#10B981]">Copied</p>}
         <div className="mt-8">
-          <Link href={`/dashboard?teamId=${ref}`} className="btn-lux inline-flex px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">
-            Open Team Dashboard →
+          <Link href={`/events/${s.slug}`} className="btn-lux inline-flex px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">
+            {s.shortTitle} Details →
           </Link>
         </div>
       </div>

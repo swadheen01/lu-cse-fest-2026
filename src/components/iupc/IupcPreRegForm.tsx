@@ -11,7 +11,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  Copy,
   GraduationCap,
   Loader2,
   Lock,
@@ -20,7 +19,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
-import { getSegment, iupcFees } from '@/lib/data';
+import { getSegment } from '@/lib/data';
 import { submitRegistration } from '@/lib/registration';
 
 // ── Types & constants ───────────────────────────────────────────────────────
@@ -74,13 +73,6 @@ function loadDraft(): { draft: Draft; step: number } {
   return { draft: emptyDraft(), step: 0 };
 }
 
-/** Unguessable-enough reference ID, e.g. LU27-IUPC-4F9K2Q */
-function makeTeamId() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return `LU27-IUPC-${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')}`;
-}
-
 const cleanPhone = (v: string) => v.replace(/[\s()-]/g, '');
 const isBdMobile = (v: string) => /^(\+?88)?01[3-9]\d{8}$/.test(cleanPhone(v));
 const isCfHandle = (v: string) => /^[A-Za-z0-9_.-]{3,24}$/.test(v.trim());
@@ -103,7 +95,6 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
 export default function IupcPreRegForm() {
   const content = useContent();
   const iupc = getSegment(content, 'iupc');
-  const fees = iupcFees(content);
 
   // Rendered client-only (see page.tsx), so reading localStorage here is safe.
   const [{ draft: initialDraft, step: initialStep }] = useState(loadDraft);
@@ -112,8 +103,7 @@ export default function IupcPreRegForm() {
   const [maxReached, setMaxReached] = useState(initialStep);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [doneId, setDoneId] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const honeypot = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const stepperRef = useRef<HTMLElement>(null);
@@ -121,13 +111,13 @@ export default function IupcPreRegForm() {
 
   // Persist draft so teams can finish later
   useEffect(() => {
-    if (doneId) return;
+    if (submitted) return;
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ draft, step }));
     } catch {
       /* ignore */
     }
-  }, [draft, step, doneId]);
+  }, [draft, step, submitted]);
 
   const go = (n: number) => {
     setError(null);
@@ -183,10 +173,7 @@ export default function IupcPreRegForm() {
   const submit = async () => {
     setSubmitting(true);
     setError(null);
-    const id = makeTeamId();
-    const feeLabel = draft.includeCoach ? fees.withCoachLabel : fees.withoutCoachLabel;
     const record = {
-      id,
       slug: 'iupc',
       segment: iupc?.title ?? 'IUPC',
       teamName: draft.teamName.trim(),
@@ -202,7 +189,6 @@ export default function IupcPreRegForm() {
         cfHandle: m.cf.trim(),
       })),
       status: 'prereg',
-      entryFee: `${feeLabel} / team (${draft.includeCoach ? 'with coach' : 'without coach'}) — payable after shortlisting`,
       regDeadline: iupc?.regDeadline,
       contestDate: iupc?.date,
       submittedAt: new Date().toLocaleDateString(),
@@ -226,7 +212,7 @@ export default function IupcPreRegForm() {
     setSubmitting(false);
     if (!result.ok) return setError(result.error);
     try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
-    setDoneId(id);
+    setSubmitted(true);
     topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -244,7 +230,6 @@ export default function IupcPreRegForm() {
             Team <span className="lux-gold">Pre-Registration</span>
           </h1>
           <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs font-mono">
-            <span className="btn-ghost px-3.5 py-1.5 rounded-full">Free now</span>
             <span className="btn-ghost px-3.5 py-1.5 rounded-full">Deadline: {iupc?.regDeadline}</span>
             <span className="btn-ghost px-3.5 py-1.5 rounded-full">Slot allocation: {content.iupc.slotPublication}</span>
           </div>
@@ -257,24 +242,15 @@ export default function IupcPreRegForm() {
             <p className="mt-2 text-sm text-slate-400">Follow the IUPC page for the shortlist and next steps.</p>
             <Link href="/iupc" className="mt-6 inline-flex btn-ghost px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details →</Link>
           </div>
-        ) : doneId ? (
+        ) : submitted ? (
           <div className="lux-card rounded-[28px] p-8 sm:p-12 text-center" style={{ ['--lux-accent' as string]: '#10B981' }}>
             <CheckCircle2 size={52} className="mx-auto text-[#10B981] mb-5" />
             <h2 className="text-2xl sm:text-4xl font-black text-white font-display">Pre-Registration Submitted</h2>
             <p className="mt-3 text-sm text-slate-400 max-w-md mx-auto">
-              <strong className="text-white">{draft.teamName}</strong> from {draft.university} is pre-registered. Slot allocation is announced on {content.iupc.slotPublication}; teams with a slot then pay {draft.includeCoach ? fees.withCoachLabel : fees.withoutCoachLabel} to confirm.
+              <strong className="text-white">{draft.teamName}</strong> from {draft.university} is pre-registered. Slot allocation is announced on {content.iupc.slotPublication}; teams that get a slot then complete final registration.
             </p>
-            <div className="mt-6 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-[#0D0F1A] border border-slate-700">
-              <span className="text-xl sm:text-2xl font-mono font-bold text-[#F5A623] tracking-wider">{doneId}</span>
-              <button type="button" aria-label="Copy team ID" className="p-2 text-slate-400 hover:text-[#F5A623]" onClick={() => { navigator.clipboard?.writeText(doneId); setCopied(true); setTimeout(() => setCopied(false), 1800); }}>
-                <Copy size={16} />
-              </button>
-            </div>
-            {copied && <p className="mt-2 text-xs text-[#10B981]">Copied</p>}
-            <p className="mt-3 text-xs text-slate-500">Save this Team ID — you will need it later.</p>
             <div className="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-              <Link href={`/dashboard?teamId=${doneId}`} className="btn-lux px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">Team Dashboard →</Link>
-              <Link href={iupc?.showTeams ? '/iupc#teams' : '/iupc'} className="btn-ghost px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">
+              <Link href={iupc?.showTeams ? '/iupc#teams' : '/iupc'} className="btn-lux px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">
                 {iupc?.showTeams ? 'Registered Teams' : 'IUPC Details'}
               </Link>
             </div>
@@ -330,11 +306,9 @@ export default function IupcPreRegForm() {
                       </li>
                     ))}
                   </ol>
-                  <dl className="mt-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <dl className="mt-7 grid grid-cols-2 gap-2.5">
                     <div className="lux-spec"><dt>Team</dt><dd>3 + coach (opt.)</dd></div>
-                    <div className="lux-spec"><dt>Fee (no coach)</dt><dd className="font-mono">{fees.withoutCoachLabel}</dd></div>
-                    <div className="lux-spec"><dt>Fee (with coach)</dt><dd className="font-mono">{fees.withCoachLabel}</dd></div>
-                    <div className="lux-spec"><dt>Prize Pool</dt><dd className="font-mono">{iupc?.prizePool}</dd></div>
+                    <div className="lux-spec"><dt>Slot Allocation</dt><dd className="font-mono">{content.iupc.slotPublication}</dd></div>
                   </dl>
                   <label className="mt-7 flex items-start gap-3 cursor-pointer p-4 rounded-2xl border border-white/[0.07] bg-white/[0.02]">
                     <input type="checkbox" required checked={draft.agreed} onChange={(e) => setDraft((d) => ({ ...d, agreed: e.target.checked }))} className="mt-0.5 w-4 h-4 accent-[#F5A623]" />
@@ -362,8 +336,8 @@ export default function IupcPreRegForm() {
                   <h2 className="text-xl sm:text-2xl font-black text-white font-display">Coach Details</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Coach option">
                     {[
-                      { value: true, title: 'With Coach', fee: fees.withCoachLabel, Icon: UserPlus },
-                      { value: false, title: 'Without Coach', fee: fees.withoutCoachLabel, Icon: UserX },
+                      { value: true, title: 'With Coach', Icon: UserPlus },
+                      { value: false, title: 'Without Coach', Icon: UserX },
                     ].map((o) => {
                       const sel = draft.includeCoach === o.value;
                       return (
@@ -377,7 +351,6 @@ export default function IupcPreRegForm() {
                         >
                           <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${sel ? 'bg-[#F5A623] text-[#0D0F1A]' : 'bg-slate-800 text-slate-400'}`}><o.Icon size={18} /></span>
                           <span className="flex-1 text-sm font-bold text-white">{o.title}</span>
-                          <span className="font-mono font-black text-sm text-[#F5A623]">{o.fee}</span>
                         </button>
                       );
                     })}
@@ -397,7 +370,7 @@ export default function IupcPreRegForm() {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-sm text-slate-400">No coach — your team will pay {fees.withoutCoachLabel} after shortlisting.</p>
+                    <p className="text-sm text-slate-400">No coach — continue to the team members.</p>
                   )}
                 </div>
               )}

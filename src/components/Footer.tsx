@@ -30,7 +30,6 @@ const QUICK_LINKS = [
   { label: 'Sponsors', href: '/#sponsors' },
   { label: 'Register', href: '/register' },
   { label: 'Logistics', href: '/logistics' },
-  { label: 'Volunteer', href: '/volunteer' },
 ];
 
 // Theme-aware tokens (the `dark:` variant follows the site theme toggle)
