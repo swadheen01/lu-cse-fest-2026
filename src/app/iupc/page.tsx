@@ -130,7 +130,7 @@ export default function IUPCPage() {
             <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-[#1E4BAE] via-[#F5A623] to-[#38BDF8]" />
             <div className="space-y-8">
               {IUPC_TIMELINE.map((item, i) => (
-                <div key={item.date} className="relative flex gap-6 pl-8">
+                <div key={`${item.date}-${item.label}`} className="relative flex gap-6 pl-8">
                   {/* Dot */}
                   <div
                     className="absolute left-0 top-1 w-3 h-3 rounded-full border-2 -translate-x-1/2 bg-[var(--bg-primary)]"
