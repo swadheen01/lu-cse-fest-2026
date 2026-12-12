@@ -222,7 +222,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     slotPublication: 'Dec 20, 2026',
     guidelines: [
       'Pre-registration runs 12–18 December 2026.',
-      'Each team has 3 contestants. A faculty coach is optional.',
+      'Each team has 3 contestants and 1 coach. Coach details are required for pre-registration.',
       'Use active WhatsApp numbers and email addresses — all updates are sent there.',
       "Enter each member's correct Codeforces handle.",
       'Slot allocation is announced on 20 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
@@ -497,7 +497,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 7,
+  contentVersion: 8,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

@@ -108,8 +108,8 @@ export default function SnowLayer() {
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // A light touch: ~12 on phones, up to ~24 on big screens
-      const target = Math.round(Math.min(w < 768 ? 12 : 24, (w * h) / 45000));
+      // A light touch: ~9 on phones, up to ~18 on big screens (user asked for a little less)
+      const target = Math.round(Math.min(w < 768 ? 9 : 18, (w * h) / 55000));
       if (flakes.length > target) flakes.length = target;
       while (flakes.length < target) flakes.push(makeFlake());
     };

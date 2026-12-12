@@ -213,8 +213,13 @@ const OLD_FEE_GUIDELINES: Record<string, string> = {
   'Each team has 3 contestants. A faculty coach is optional and changes the entry fee (BDT 4,500 without coach · BDT 6,000 with coach).': 'Each team has 3 contestants. A faculty coach is optional.',
   'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.': 'Slot allocation is announced on 20 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
 };
+// v8: coach details are required at pre-registration — rewrite the old default line once.
+const V8_GUIDELINES: Record<string, string> = {
+  'Each team has 3 contestants. A faculty coach is optional.': 'Each team has 3 contestants and 1 coach. Coach details are required for pre-registration.',
+};
 function stripFeeGuidelines(list: string[], version: number): string[] {
-  return version < 6 ? list.map((g) => OLD_FEE_GUIDELINES[g] ?? g) : list;
+  const v6 = version < 6 ? list.map((g) => OLD_FEE_GUIDELINES[g] ?? g) : list;
+  return version < 8 ? v6.map((g) => V8_GUIDELINES[g] ?? g) : v6;
 }
 
 // v6 (Dec 2026): official IUPC dates moved — pre-registration 12–18 Dec, slot

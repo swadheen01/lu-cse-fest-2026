@@ -15,8 +15,6 @@ import {
   Loader2,
   Lock,
   User,
-  UserPlus,
-  UserX,
 } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
 import { getSegment } from '@/lib/data';
@@ -178,8 +176,8 @@ export default function IupcPreRegForm() {
       segment: iupc?.title ?? 'IUPC',
       teamName: draft.teamName.trim(),
       university: draft.university.trim(),
-      includeCoach: draft.includeCoach,
-      coach: draft.includeCoach ? draft.coach : null,
+      includeCoach: true, // coach details are required at pre-registration
+      coach: draft.coach,
       contestants: draft.members.map((m) => ({
         name: m.name.trim(),
         phone: cleanPhone(m.whatsapp),
@@ -194,10 +192,10 @@ export default function IupcPreRegForm() {
       submittedAt: new Date().toLocaleDateString(),
     };
     const fields: Record<string, string> = {
-      'Coach Included': draft.includeCoach ? 'Yes' : 'No',
-      'Coach Name': draft.includeCoach ? draft.coach.name.trim() : '',
-      'Coach Designation': draft.includeCoach ? draft.coach.designation.trim() : '',
-      'Coach Profile': draft.includeCoach ? draft.coach.profile.trim() : '',
+      'Coach Included': 'Yes',
+      'Coach Name': draft.coach.name.trim(),
+      'Coach Designation': draft.coach.designation.trim(),
+      'Coach Profile': draft.coach.profile.trim(),
     };
     draft.members.forEach((m, i) => {
       const n = i + 1;
@@ -307,7 +305,7 @@ export default function IupcPreRegForm() {
                     ))}
                   </ol>
                   <dl className="mt-7 grid grid-cols-2 gap-2.5">
-                    <div className="lux-spec"><dt>Team</dt><dd>3 + coach (opt.)</dd></div>
+                    <div className="lux-spec"><dt>Team</dt><dd>3 + 1 coach</dd></div>
                     <div className="lux-spec"><dt>Slot Allocation</dt><dd className="font-mono">{content.iupc.slotPublication}</dd></div>
                   </dl>
                   <label className="mt-7 flex items-start gap-3 cursor-pointer p-4 rounded-2xl border border-white/[0.07] bg-white/[0.02]">
@@ -334,44 +332,20 @@ export default function IupcPreRegForm() {
               {step === 2 && (
                 <div className="space-y-5">
                   <h2 className="text-xl sm:text-2xl font-black text-white font-display">Coach Details</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Coach option">
-                    {[
-                      { value: true, title: 'With Coach', Icon: UserPlus },
-                      { value: false, title: 'Without Coach', Icon: UserX },
-                    ].map((o) => {
-                      const sel = draft.includeCoach === o.value;
-                      return (
-                        <button
-                          key={o.title}
-                          type="button"
-                          role="radio"
-                          aria-checked={sel}
-                          onClick={() => setDraft((d) => ({ ...d, includeCoach: o.value }))}
-                          className={`flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all ${sel ? 'border-[#F5A623] bg-[#F5A623]/[0.08]' : 'border-slate-700 hover:border-[#F5A623]/50'}`}
-                        >
-                          <span className={`w-10 h-10 rounded-xl flex items-center justify-center ${sel ? 'bg-[#F5A623] text-[#0D0F1A]' : 'bg-slate-800 text-slate-400'}`}><o.Icon size={18} /></span>
-                          <span className="flex-1 text-sm font-bold text-white">{o.title}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {draft.includeCoach ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Field id="cname" label="Coach Name *">
-                        <input id="cname" required maxLength={100} value={draft.coach.name} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, name: e.target.value } }))} placeholder="e.g. Md. Ashraful Islam" className={inputCls} />
+                  <p className="text-sm text-slate-400">Coach details are required for pre-registration.</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field id="cname" label="Coach Name *">
+                      <input id="cname" required maxLength={100} value={draft.coach.name} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, name: e.target.value } }))} placeholder="e.g. Md. Ashraful Islam" className={inputCls} />
+                    </Field>
+                    <Field id="cdes" label="Designation *">
+                      <input id="cdes" required maxLength={120} value={draft.coach.designation} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, designation: e.target.value } }))} placeholder="e.g. Assistant Professor, Dept. of CSE" className={inputCls} />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Field id="cprof" label="Coach Profile (optional)" hint="LinkedIn or university faculty profile link.">
+                        <input id="cprof" type="url" maxLength={300} value={draft.coach.profile} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, profile: e.target.value } }))} placeholder="https://" className={inputCls} />
                       </Field>
-                      <Field id="cdes" label="Designation *">
-                        <input id="cdes" required maxLength={120} value={draft.coach.designation} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, designation: e.target.value } }))} placeholder="e.g. Assistant Professor, Dept. of CSE" className={inputCls} />
-                      </Field>
-                      <div className="sm:col-span-2">
-                        <Field id="cprof" label="Coach Profile (optional)" hint="LinkedIn or university faculty profile link.">
-                          <input id="cprof" type="url" maxLength={300} value={draft.coach.profile} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, profile: e.target.value } }))} placeholder="https://" className={inputCls} />
-                        </Field>
-                      </div>
                     </div>
-                  ) : (
-                    <p className="text-sm text-slate-400">No coach — continue to the team members.</p>
-                  )}
+                  </div>
                 </div>
               )}
 
