@@ -33,7 +33,7 @@ interface Draft {
   university: string;
   teamName: string;
   includeCoach: boolean;
-  coach: { name: string; designation: string; profile: string };
+  coach: { name: string; designation: string; email: string };
   members: [Member, Member, Member];
 }
 
@@ -54,7 +54,7 @@ const emptyDraft = (): Draft => ({
   university: '',
   teamName: '',
   includeCoach: true,
-  coach: { name: '', designation: '', profile: '' },
+  coach: { name: '', designation: '', email: '' },
   members: [emptyMember(), emptyMember(), emptyMember()],
 });
 
@@ -63,7 +63,10 @@ function loadDraft(): { draft: Draft; step: number } {
     const raw = localStorage.getItem(DRAFT_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return { draft: { ...emptyDraft(), ...parsed.draft }, step: Math.min(5, Math.max(0, Number(parsed.step) || 0)) };
+      const base = emptyDraft();
+      // Older drafts had a coach profile link instead of an email: keep the new shape
+      const coach = { ...base.coach, name: parsed.draft?.coach?.name ?? '', designation: parsed.draft?.coach?.designation ?? '', email: parsed.draft?.coach?.email ?? '' };
+      return { draft: { ...base, ...parsed.draft, coach }, step: Math.min(5, Math.max(0, Number(parsed.step) || 0)) };
     }
   } catch {
     /* ignore */
@@ -195,7 +198,7 @@ export default function IupcPreRegForm() {
       'Coach Included': 'Yes',
       'Coach Name': draft.coach.name.trim(),
       'Coach Designation': draft.coach.designation.trim(),
-      'Coach Profile': draft.coach.profile.trim(),
+      'Coach Email': draft.coach.email.trim(),
     };
     draft.members.forEach((m, i) => {
       const n = i + 1;
@@ -341,8 +344,8 @@ export default function IupcPreRegForm() {
                       <input id="cdes" required maxLength={120} value={draft.coach.designation} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, designation: e.target.value } }))} placeholder="e.g. Assistant Professor, Dept. of CSE" className={inputCls} />
                     </Field>
                     <div className="sm:col-span-2">
-                      <Field id="cprof" label="Coach Profile (optional)" hint="LinkedIn or university faculty profile link.">
-                        <input id="cprof" type="url" maxLength={300} value={draft.coach.profile} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, profile: e.target.value } }))} placeholder="https://" className={inputCls} />
+                      <Field id="cemail" label="Coach Email *" hint="Updates about the team are sent here too.">
+                        <input id="cemail" type="email" required maxLength={120} autoComplete="off" value={draft.coach.email} onChange={(e) => setDraft((d) => ({ ...d, coach: { ...d.coach, email: e.target.value } }))} placeholder="coach@university.edu" className={inputCls} />
                       </Field>
                     </div>
                   </div>

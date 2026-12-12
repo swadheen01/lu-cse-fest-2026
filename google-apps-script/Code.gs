@@ -124,7 +124,7 @@ function getContent_() {
 
 // ── IUPC pre-registration confirmation email ────────────────────────────────
 // Sent from the Google account that owns this script (Gmail: 100 recipients/day,
-// Google Workspace: 1,500/day). Each team = 3 recipients.
+// Google Workspace: 1,500/day). Each team = 3 members + coach = 4 recipients.
 // "Email Sent" column: "Sent …" | "Pending (daily email limit)" | "Failed: …" | "No valid email".
 // Clear a cell to send that team's email again on the next run.
 var EMAIL_SEGMENT = 'iupc';
@@ -191,10 +191,10 @@ function testIupcEmail() {
 /** Sends the confirmation for one sheet row and records the result. Returns 'sent' | 'limit' | 'none'. */
 function emailRow_(sheet, headers, rowNum, row) {
   var to = [];
-  for (var i = 1; i <= 3; i++) {
-    var e = String(row['Member ' + i + ' Email'] || '').replace(/^'/, '').trim().toLowerCase();
+  ['Member 1 Email', 'Member 2 Email', 'Member 3 Email', 'Coach Email'].forEach(function (k) {
+    var e = String(row[k] || '').replace(/^'/, '').trim().toLowerCase();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && to.indexOf(e) === -1) to.push(e);
-  }
+  });
   if (!to.length) { setEmailStatus_(sheet, headers, rowNum, 'No valid email'); return 'none'; }
   if (MailApp.getRemainingDailyQuota() < to.length) {
     setEmailStatus_(sheet, headers, rowNum, 'Pending (daily email limit)');
