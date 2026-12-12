@@ -6,7 +6,6 @@ import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
 import RegisteredTeams from '@/components/RegisteredTeams'
 import SegmentBackdrop from '@/components/SegmentBackdrop'
-import PartnerLogo from '@/components/PartnerLogo'
 import PrizeList from '@/components/PrizeList'
 import { SegmentSoonPage } from '@/components/SegmentLock'
 
@@ -66,21 +65,12 @@ export default function IUPCPage() {
           <span className="lux-gold">Inter-University Programming Contest</span>
           <span className="block mt-2 text-2xl sm:text-4xl text-slate-300">(IUPC)</span>
         </h1>
-        {/* Empty poweredBy = sponsor not disclosed yet → "Announcing soon" */}
-        <p className="mb-6 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
-          Powered by{' '}
-          {content.iupc.poweredBy ? (
-            <PartnerLogo name={content.iupc.poweredBy} height={22} textClassName="text-[#38BDF8] font-bold tracking-wide" />
-          ) : (
-            <strong className="text-[#38BDF8] font-bold">Announcing soon</strong>
-          )}
-          {judge && (
-            <>
-              <span className="text-slate-600">·</span>
-              Judged on <strong className="text-white font-bold">{judge}</strong>
-            </>
-          )}
-        </p>
+        {/* "Powered by" removed (user request); only the judge line, when set */}
+        {judge && (
+          <p className="mb-6 inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 rounded-2xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-xs font-mono text-slate-400">
+            Judged on <strong className="text-white font-bold">{judge}</strong>
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2 w-full max-w-sm sm:max-w-none sm:w-auto sm:flex sm:flex-wrap sm:gap-3 justify-center text-xs sm:text-sm">
           <span className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg border border-slate-700 text-slate-300 font-mono">
             <Calendar size={14} className="text-[#F5A623]" /> {iupc?.date}

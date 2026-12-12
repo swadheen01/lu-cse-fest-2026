@@ -7,6 +7,8 @@ import SplashScreen from "@/components/SplashScreen";
 import { SoonHost } from "@/components/SegmentLock";
 import PointerParallax from "@/components/PointerParallax";
 import OffscreenPause from "@/components/OffscreenPause";
+import PrintMode from "@/components/PrintMode";
+import SnowLayer from "@/components/SnowLayer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ContentProvider } from "@/components/ContentProvider";
 import Toaster from "@/components/Toaster";
@@ -115,6 +117,8 @@ export default async function RootLayout({
             <SplashScreen />
             <PointerParallax />
             <OffscreenPause />
+            <PrintMode />
+            <SnowLayer />
             <Navbar />
             <main className="flex-1">{children}</main>
             <Footer />

@@ -1169,8 +1169,13 @@ html.light .soon-card, html[data-theme='light'] .soon-card { color: #0B1530; bac
 html.light .soon-sub, html[data-theme='light'] .soon-sub { color: #5B6478; }
 
 /* ── Smoothness: pause looping animations in sections that are off screen (OffscreenPause.tsx) ── */
-[data-off] *, [data-off] *::before, [data-off] *::after,
-html.is-scrolling main *, html.is-scrolling main *::before, html.is-scrolling main *::after { animation-play-state: paused !important; }
+[data-off] *, [data-off] *::before, [data-off] *::after { animation-play-state: paused !important; }
+/* Scroll-pause only with a mouse: on phones the page is almost always moving,
+   so pausing there made the theme look static. */
+@media (hover: hover) and (pointer: fine) {
+  html.is-scrolling main *, html.is-scrolling main *::before, html.is-scrolling main *::after { animation-play-state: paused !important; }
+}
+@media (max-width: 767px) { .hero-bd { opacity: 0.7; } }
 /* Slider timing bar follows a JS timer, so it keeps running to stay in sync */
 [data-off] .cs-seg-fill { animation-play-state: running !important; }
 
@@ -1285,3 +1290,59 @@ html[data-theme='light'] select optgroup {
   color: #0F172A;
 }
 select option:disabled { color: #64748B; }
+
+/* ═══════════════ Print ═══════════════
+   <PrintMode /> switches to the light theme while printing; these rules make
+   the page read well on paper in portrait and landscape. */
+@media print {
+  @page { margin: 12mm; }
+  html { font-size: 13px !important; }
+  html, body { background: #FFFFFF !important; background-image: none !important; }
+
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Screen-only layers: fixed header, menus, splash, toasts, lightboxes,
+     moving backdrops, snow, 3D coverflow, embedded map */
+  .fixed, .splash-screen, .hero-bd, .hero-mesh, .sb-depth, .snow-layer,
+  #previous-events, iframe, [data-no-print] { display: none !important; }
+  .sticky { position: static !important; }
+
+  /* Space reserved for the fixed header / full-screen hero is not needed */
+  .min-h-screen, .min-h-\[100svh\], .min-h-\[100vh\] { min-height: 0 !important; }
+  .pt-40, .pt-36, .pt-32, .pt-28, .pt-24, .pt-20 { padding-top: 0.5rem !important; }
+  section { padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; }
+
+  /* Keep blocks whole across pages */
+  .lux-card, .lux-spec, article, figure, li, tr, img, .rounded-2xl, .rounded-3xl, [class*='rounded-['] { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; page-break-after: avoid; }
+  /* Section titles never sit alone at the bottom of a page */
+  .sec-head { break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+  .sec-head + * { break-before: avoid; page-break-before: avoid; }
+  /* The map's frame would print as an empty box */
+  .lux-card:has(iframe), div:has(> .lux-card iframe) { display: none !important; }
+
+  /* Faded / gradient text stays readable */
+  .lux-gold, .text-transparent, [class*='bg-clip-text'] {
+    -webkit-text-fill-color: currentColor !important;
+    background: none !important;
+    color: #9A6400 !important;
+  }
+  /* Hero wordmark and developer name are gradient-clipped text */
+  .hero-title, .hero-title * { -webkit-text-fill-color: currentColor !important; background: none !important; color: #0F172A !important; }
+  .hero-title .hero-accent { color: #C2410C !important; }
+  .hero-title .hero-year { color: #1E4BAE !important; }
+  .dev-sig-name { -webkit-text-fill-color: currentColor !important; background: none !important; color: #0F172A !important; }
+  .hero-tag { display: none !important; } /* typewriter would print half-typed */
+  /* Filtered images are dropped when "background graphics" is off */
+  .cs-img { filter: none !important; transform: none !important; }
+  .cs-fill, .cs-shade, .cs-wrap button { display: none !important; }
+  img, svg { max-width: 100% !important; }
+  a { text-decoration: none !important; }
+}

@@ -134,7 +134,7 @@ export function normalizeContent(raw: unknown): SiteContent {
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
     ? raw.timeline.filter(isObj).slice(0, 30).map((t) => ({
-        date: str(t.date, '', 40),
+        date: v6Date(str(t.title, '', 100), str(t.date, '', 40), version),
         title: str(t.title, '', 100),
         description: str(t.description, '', 200),
       }))
@@ -185,7 +185,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       feeWithoutCoach: preV3 ? d.iupc.feeWithoutCoach : num(iupc.feeWithoutCoach, d.iupc.feeWithoutCoach),
       feeWithCoach: preV3 ? d.iupc.feeWithCoach : num(iupc.feeWithCoach, d.iupc.feeWithCoach),
       activePhase: oneOf(iupc.activePhase, ['prereg', 'registration'] as const, d.iupc.activePhase),
-      slotPublication: preV3 ? d.iupc.slotPublication : str(iupc.slotPublication, d.iupc.slotPublication, 30),
+      slotPublication: preV3 ? d.iupc.slotPublication : v6Swap(str(iupc.slotPublication, d.iupc.slotPublication, 30), version),
       guidelines: preV3 ? d.iupc.guidelines : stripFeeGuidelines(strList(iupc.guidelines, d.iupc.guidelines, 20, 300), version),
       // Empty = sponsor not disclosed yet ("Announcing soon"). v5 clears it once (Phitron asked not to be named yet).
       poweredBy: version < 5 ? '' : typeof iupc.poweredBy === 'string' ? iupc.poweredBy.trim().slice(0, 60) : d.iupc.poweredBy,
@@ -197,7 +197,7 @@ export function normalizeContent(raw: unknown): SiteContent {
     },
     segments,
     timeline,
-    marquee: preV3 ? d.marquee : strList(raw.marquee, d.marquee, 20, 160),
+    marquee: preV3 ? d.marquee : strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)),
     shuttle,
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,
@@ -208,10 +208,30 @@ export function normalizeContent(raw: unknown): SiteContent {
 // v6: the pre-registration form shows no money info — rewrite the old default
 // guideline lines that mentioned the fee (admin-written lines are kept).
 const OLD_FEE_GUIDELINES: Record<string, string> = {
-  'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.': 'Pre-registration runs 11–17 December 2026.',
+  'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.': 'Pre-registration runs 12–18 December 2026.',
+  'Pre-registration runs 11–17 December 2026.': 'Pre-registration runs 12–18 December 2026.',
   'Each team has 3 contestants. A faculty coach is optional and changes the entry fee (BDT 4,500 without coach · BDT 6,000 with coach).': 'Each team has 3 contestants. A faculty coach is optional.',
-  'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.': 'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
+  'Slot allocation is announced on 19 December 2026. Teams that get a slot complete final registration (20–25 December 2026) by paying the fee.': 'Slot allocation is announced on 20 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
 };
 function stripFeeGuidelines(list: string[], version: number): string[] {
   return version < 6 ? list.map((g) => OLD_FEE_GUIDELINES[g] ?? g) : list;
+}
+
+// v6 (Dec 2026): official IUPC dates moved — pre-registration 12–18 Dec, slot
+// allocation 20 Dec. Only the old default values are replaced, once.
+const V6_TIMELINE: Record<string, [string, string]> = {
+  'IUPC Pre-Registration Opens': ['Dec 11, 2026', 'Dec 12, 2026'],
+  'IUPC Pre-Registration Closes': ['Dec 17, 2026', 'Dec 18, 2026'],
+  'IUPC Slot Allocation': ['Dec 19, 2026', 'Dec 20, 2026'],
+};
+function v6Date(title: string, date: string, version: number): string {
+  const m = V6_TIMELINE[title];
+  return version < 6 && m && date === m[0] ? m[1] : date;
+}
+const V6_TEXT: Record<string, string> = {
+  'Dec 19, 2026': 'Dec 20, 2026',
+  'IUPC — BDT 1,51,000 — Pre-Registration 11–17 Dec 2026': 'IUPC — BDT 1,51,000 — Pre-Registration 12–18 Dec 2026',
+};
+function v6Swap(v: string, version: number): string {
+  return version < 6 ? (V6_TEXT[v] ?? v) : v;
 }

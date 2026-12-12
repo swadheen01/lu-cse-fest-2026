@@ -86,8 +86,8 @@ export default function HeroSection() {
   return (
     <section className="hero-wrap hero-v3 relative min-h-[100svh] flex flex-col px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-8 sm:pb-10 overflow-hidden">
       <div className="hero-mesh" aria-hidden="true" />
-      {/* Floating motifs only on larger screens (keeps phones calm) */}
-      <div className="hidden md:block"><HomeBackdrop /></div>
+      {/* Floating motifs on every screen (a little fainter on phones, see .hero-bd) */}
+      <div className="hero-bd"><HomeBackdrop /></div>
 
       <div className="relative z-10 w-full max-w-7xl mx-auto flex-1 flex flex-col">
         {/* ── Countdown bar (top of the hero) ── */}
