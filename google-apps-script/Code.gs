@@ -124,7 +124,7 @@ function getContent_() {
 
 // ── IUPC pre-registration confirmation email ────────────────────────────────
 // Sent from the Google account that owns this script (Gmail: 100 recipients/day,
-// Google Workspace: 1,500/day). Each team = 3 members + coach = 4 recipients.
+// Google Workspace: 1,500/day). Sent to the team leader (Member 1) only = 1 recipient per team.
 // "Email Sent" column: "Sent …" | "Pending (daily email limit)" | "Failed: …" | "No valid email".
 // Clear a cell to send that team's email again on the next run.
 var EMAIL_SEGMENT = 'iupc';
@@ -190,11 +190,10 @@ function testIupcEmail() {
 
 /** Sends the confirmation for one sheet row and records the result. Returns 'sent' | 'limit' | 'none'. */
 function emailRow_(sheet, headers, rowNum, row) {
+  // Only the team leader (Member 1) gets it — 1 recipient per team saves the daily limit
   var to = [];
-  ['Member 1 Email', 'Member 2 Email', 'Member 3 Email', 'Coach Email'].forEach(function (k) {
-    var e = String(row[k] || '').replace(/^'/, '').trim().toLowerCase();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && to.indexOf(e) === -1) to.push(e);
-  });
+  var e = String(row['Member 1 Email'] || '').replace(/^'/, '').trim().toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) to.push(e);
   if (!to.length) { setEmailStatus_(sheet, headers, rowNum, 'No valid email'); return 'none'; }
   if (MailApp.getRemainingDailyQuota() < to.length) {
     setEmailStatus_(sheet, headers, rowNum, 'Pending (daily email limit)');
@@ -239,7 +238,7 @@ function buildIupcEmail_(row) {
   var next = [
     'Slot allocation will be announced on ' + (info.slot || 'the date shown on the website') + '.',
     'Teams that get a slot complete final registration' + (info.finalOpen && info.finalClose ? ' (' + info.finalOpen + ' – ' + info.finalClose + ')' : '') + '.',
-    'All updates will come to this email and your WhatsApp numbers, so please keep an eye on them.',
+    'Please share this email with your teammates and coach. All updates will come to this email and your WhatsApp numbers.',
   ];
   var subject = 'IUPC pre-registration successful — ' + team + ' | LU CSE FEST 2027';
   var text = [
