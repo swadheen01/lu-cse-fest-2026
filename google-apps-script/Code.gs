@@ -29,7 +29,9 @@ function doPost(e) {
     lock.waitLock(20000);
     try {
       var sheet = getOrCreateSheet_(segment);
-      var headers = ensureHeaders_(sheet, Object.keys(row));
+      var keys = Object.keys(row);
+      if (segment === EMAIL_SEGMENT) keys.push(EMAIL_COL);
+      var headers = ensureHeaders_(sheet, keys);
 
       // Duplicate guard (e.g. same Team Name + Institution) — also blocks double submits
       if (body.dedupe && body.dedupe.length && sheet.getLastRow() > 1) {
@@ -45,6 +47,16 @@ function doPost(e) {
       }
 
       sheet.appendRow(headers.map(function (h) { return safeCell_(row[h]); }));
+
+      // IUPC: email the team right away. Never fails the registration itself —
+      // problems are written to the "Email Sent" column instead.
+      if (segment === EMAIL_SEGMENT) {
+        try {
+          emailRow_(sheet, headers, sheet.getLastRow(), row);
+        } catch (mailErr) {
+          setEmailStatus_(sheet, headers, sheet.getLastRow(), 'Failed: ' + String(mailErr).slice(0, 120));
+        }
+      }
     } finally {
       lock.releaseLock();
     }
@@ -108,6 +120,163 @@ function getContent_() {
   if (!sheet || sheet.getLastRow() < 1) return json_({ ok: true, content: null });
   var parts = sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(function (r) { return String(r[0]); });
   return json_({ ok: true, content: parts.join('') });
+}
+
+// ── IUPC pre-registration confirmation email ────────────────────────────────
+// Sent from the Google account that owns this script (Gmail: 100 recipients/day,
+// Google Workspace: 1,500/day). Each team = 3 recipients.
+// "Email Sent" column: "Sent …" | "Pending (daily email limit)" | "Failed: …" | "No valid email".
+// Clear a cell to send that team's email again on the next run.
+var EMAIL_SEGMENT = 'iupc';
+var EMAIL_COL = 'Email Sent';
+var SITE_URL = 'https://lucsefest.com';
+
+/**
+ * Run once by hand (Run ▶ in the editor): emails every IUPC team that has not
+ * had the email yet (blank or "Pending" in the Email Sent column). Also runs
+ * every hour once setupEmailTrigger has been run, so teams held back by the
+ * daily limit get their email later automatically.
+ */
+function sendPendingIupcEmails() {
+  var sheet = SpreadsheetApp.getActive().getSheetByName(EMAIL_SEGMENT);
+  if (!sheet || sheet.getLastRow() < 2) return Logger.log('No IUPC registrations yet.');
+  var headers = ensureHeaders_(sheet, [EMAIL_COL]);
+  var col = headers.indexOf(EMAIL_COL);
+  var sent = 0, skipped = 0;
+  for (var r = 2; r <= sheet.getLastRow(); r++) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      var values = sheet.getRange(r, 1, 1, headers.length).getDisplayValues()[0];
+      var state = String(values[col] || '');
+      if (values.join('').trim() === '' || (state !== '' && state.indexOf('Pending') !== 0)) continue;
+      if (/rejected/i.test(values[headers.indexOf('Status')] || '')) { skipped++; continue; }
+      var row = {};
+      headers.forEach(function (h, i) { row[h] = values[i]; });
+      var result = emailRow_(sheet, headers, r, row);
+      if (result === 'limit') { Logger.log('Daily email limit reached — the rest will go out on a later run.'); break; }
+      if (result === 'sent') sent++;
+    } catch (err) {
+      setEmailStatus_(sheet, headers, r, 'Failed: ' + String(err).slice(0, 120));
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  Logger.log('Emails sent: ' + sent + (skipped ? ' · skipped (rejected): ' + skipped : '') + ' · daily quota left: ' + MailApp.getRemainingDailyQuota());
+}
+
+/** Run once by hand: runs sendPendingIupcEmails every hour (for teams held back by the daily limit). */
+function setupEmailTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sendPendingIupcEmails') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('sendPendingIupcEmails').timeBased().everyHours(1).create();
+  Logger.log('Hourly email trigger is on.');
+}
+
+/** Run by hand to preview: sends a sample email to your own address (also grants the email permission). */
+function testIupcEmail() {
+  var me = Session.getEffectiveUser().getEmail();
+  var msg = buildIupcEmail_({
+    'Team Name': 'Sample_Team', 'Institution': 'Leading University, Sylhet',
+    'Coach Name': 'Sample Coach', 'Coach Designation': 'Lecturer, Dept. of CSE',
+    'Member 1 Name': 'Member One', 'Member 1 Codeforces': 'member_one',
+    'Member 2 Name': 'Member Two', 'Member 2 Codeforces': 'member_two',
+    'Member 3 Name': 'Member Three', 'Member 3 Codeforces': 'member_three',
+  });
+  MailApp.sendEmail({ to: me, subject: '[TEST] ' + msg.subject, body: msg.text, htmlBody: msg.html, name: msg.from, replyTo: msg.replyTo });
+  Logger.log('Test email sent to ' + me + ' · daily quota left: ' + MailApp.getRemainingDailyQuota());
+}
+
+/** Sends the confirmation for one sheet row and records the result. Returns 'sent' | 'limit' | 'none'. */
+function emailRow_(sheet, headers, rowNum, row) {
+  var to = [];
+  for (var i = 1; i <= 3; i++) {
+    var e = String(row['Member ' + i + ' Email'] || '').replace(/^'/, '').trim().toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && to.indexOf(e) === -1) to.push(e);
+  }
+  if (!to.length) { setEmailStatus_(sheet, headers, rowNum, 'No valid email'); return 'none'; }
+  if (MailApp.getRemainingDailyQuota() < to.length) {
+    setEmailStatus_(sheet, headers, rowNum, 'Pending (daily email limit)');
+    return 'limit';
+  }
+  var msg = buildIupcEmail_(row);
+  MailApp.sendEmail({ to: to.join(','), subject: msg.subject, body: msg.text, htmlBody: msg.html, name: msg.from, replyTo: msg.replyTo });
+  setEmailStatus_(sheet, headers, rowNum, 'Sent ' + Utilities.formatDate(new Date(), 'Asia/Dhaka', 'dd MMM yyyy, h:mm a'));
+  return 'sent';
+}
+
+function setEmailStatus_(sheet, headers, rowNum, text) {
+  var col = headers.indexOf(EMAIL_COL);
+  if (col >= 0) sheet.getRange(rowNum, col + 1).setValue(text);
+}
+
+/** Dates and contact come from the saved site content, so the email matches the website. */
+function siteInfo_() {
+  var info = { slot: '', finalOpen: '', finalClose: '', contact: 'lucc@lus.ac.bd' };
+  try {
+    var sheet = SpreadsheetApp.getActive().getSheetByName(CONTENT_SHEET);
+    if (!sheet || sheet.getLastRow() < 1) return info;
+    var c = JSON.parse(sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(function (r) { return String(r[0]); }).join(''));
+    info.slot = (c.iupc && c.iupc.slotPublication) || '';
+    (c.timeline || []).forEach(function (t) {
+      if (/final registration opens/i.test(t.title)) info.finalOpen = t.date;
+      if (/final registration closes/i.test(t.title)) info.finalClose = t.date;
+    });
+    if (c.fest && c.fest.contactEmail) info.contact = c.fest.contactEmail;
+  } catch (e) { /* fall back to the defaults above */ }
+  return info;
+}
+
+function buildIupcEmail_(row) {
+  var v = function (k) { return String(row[k] || '').replace(/^'/, '').trim(); };
+  var info = siteInfo_();
+  var team = v('Team Name'), uni = v('Institution');
+  var coach = v('Coach Name') + (v('Coach Designation') ? ' (' + v('Coach Designation') + ')' : '');
+  var members = [1, 2, 3].map(function (i) {
+    return v('Member ' + i + ' Name') + (v('Member ' + i + ' Codeforces') ? ' — Codeforces: ' + v('Member ' + i + ' Codeforces') : '');
+  }).filter(function (m) { return m; });
+  var next = [
+    'Slot allocation will be announced on ' + (info.slot || 'the date shown on the website') + '.',
+    'Teams that get a slot complete final registration' + (info.finalOpen && info.finalClose ? ' (' + info.finalOpen + ' – ' + info.finalClose + ')' : '') + '.',
+    'All updates will come to this email and your WhatsApp numbers, so please keep an eye on them.',
+  ];
+  var subject = 'IUPC pre-registration successful — ' + team + ' | LU CSE FEST 2027';
+  var text = [
+    'Dear ' + team + ' team,', '',
+    'Your pre-registration for the Inter-University Programming Contest (IUPC) at LU CSE FEST 2027 is complete.', '',
+    'Team: ' + team, 'University: ' + uni, coach ? 'Coach: ' + coach : '', 'Members:',
+  ].concat(members.map(function (m, i) { return '  ' + (i + 1) + '. ' + m; }))
+    .concat(['', "What's next:"]).concat(next.map(function (n) { return '  - ' + n; }))
+    .concat(['', 'Registered teams: ' + SITE_URL + '/iupc', 'Questions? Reply to this email or write to ' + info.contact + '.', '',
+      'LU CSE FEST 2027 Organising Committee', 'Leading University Computer Club (LUCC), Leading University, Sylhet'])
+    .filter(function (l, i, a) { return !(l === '' && a[i - 1] === ''); }).join('\n');
+
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var rowHtml = function (k, val) {
+    return '<tr><td style="padding:6px 0;color:#64748b;width:110px;vertical-align:top">' + k + '</td><td style="padding:6px 0;color:#0f172a;font-weight:600">' + val + '</td></tr>';
+  };
+  var html =
+    '<div style="background:#f4f6fb;padding:24px 12px;font-family:Segoe UI,Arial,sans-serif">' +
+    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e3e7ef">' +
+    '<div style="background:#0D0F1A;padding:20px 24px"><div style="color:#ffffff;font-size:20px;font-weight:800;letter-spacing:.5px">LU CSE <span style="color:#F5A623">FEST</span> 2027</div>' +
+    '<div style="color:#94a3b8;font-size:12px;margin-top:4px">Inter-University Programming Contest (IUPC)</div></div>' +
+    '<div style="padding:24px">' +
+    '<div style="display:inline-block;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px">Pre-registration successful</div>' +
+    '<p style="color:#0f172a;font-size:15px;margin:16px 0 4px">Dear <b>' + esc(team) + '</b> team,</p>' +
+    '<p style="color:#334155;font-size:14px;line-height:1.6;margin:0 0 16px">Your pre-registration for the Inter-University Programming Contest (IUPC) at LU CSE FEST 2027 is complete.</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px;border-top:1px solid #e3e7ef;border-bottom:1px solid #e3e7ef;margin-bottom:16px">' +
+    rowHtml('Team', esc(team)) + rowHtml('University', esc(uni)) + (coach ? rowHtml('Coach', esc(coach)) : '') +
+    rowHtml('Members', members.map(function (m, i) { return (i + 1) + '. ' + esc(m); }).join('<br>')) +
+    '</table>' +
+    '<p style="color:#1E4BAE;font-size:14px;font-weight:700;margin:0 0 6px">What\'s next</p>' +
+    '<ul style="color:#334155;font-size:14px;line-height:1.6;margin:0 0 18px;padding-left:18px">' + next.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+    '<a href="' + SITE_URL + '/iupc" style="display:inline-block;background:#F5A623;color:#0D0F1A;text-decoration:none;font-weight:700;font-size:14px;padding:10px 18px;border-radius:8px">View registered teams</a>' +
+    '<p style="color:#64748b;font-size:13px;line-height:1.6;margin:18px 0 0">Questions? Reply to this email or write to ' + esc(info.contact) + '.</p>' +
+    '</div>' +
+    '<div style="padding:14px 24px;background:#f8fafc;color:#94a3b8;font-size:12px;border-top:1px solid #e3e7ef">LU CSE FEST 2027 Organising Committee · Leading University Computer Club (LUCC), Leading University, Sylhet</div>' +
+    '</div></div>';
+  return { subject: subject, text: text, html: html, from: 'LU CSE FEST 2027', replyTo: info.contact };
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────

@@ -52,6 +52,22 @@ Restart `npm run dev` (or set the same variables on your hosting provider and re
 - **Duplicates:** the script refuses a second registration with the same Team Name + Institution in the same segment.
 - Don't rename the `Team ID`, `Team Name`, `Institution`, `Status` or `Submitted At` headers — the public list depends on them. Other columns can be reordered or added freely.
 
+## IUPC confirmation emails
+After every IUPC pre-registration the script emails all 3 members ("IUPC pre-registration successful — <team>").
+It is sent from the Google account that owns the script, with the name **LU CSE FEST 2027** and replies going to the
+contact email from Admin → Site Content. Slot / final-registration dates come from the saved site content.
+
+The **Email Sent** column in the `iupc` tab shows what happened for each team:
+`Sent <date>` · `Pending (daily email limit)` (goes out on a later run) · `Failed: …` · `No valid email`.
+To send a team's email again, clear its cell and run `sendPendingIupcEmails`.
+
+Daily limit (Google): regular Gmail account **100 recipients/day** (≈ 33 teams), Google Workspace **1,500/day**.
+
+Functions you can run from the editor (choose it in the toolbar, then **Run ▶**):
+- `testIupcEmail` — sends a sample to your own address. Run it first: it also asks for the email permission.
+- `sendPendingIupcEmails` — emails every team that has not had it yet (use once for teams registered before emails existed).
+- `setupEmailTrigger` — runs `sendPendingIupcEmails` every hour, so teams held back by the daily limit get it automatically.
+
 ## Updating the script later
 After editing `Code.gs`: **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The URL stays the same.
 
