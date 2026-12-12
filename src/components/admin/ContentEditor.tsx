@@ -411,7 +411,7 @@ export default function ContentEditor() {
             {draft.shuttle.map((s, i) => (
               <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_120px_1fr_auto] gap-2 items-start">
                 <Text value={s.from} placeholder="Pickup point" onChange={(v) => update((d) => { d.shuttle[i].from = v; })} />
-                <Text value={s.time} placeholder="7:00 AM" onChange={(v) => update((d) => { d.shuttle[i].time = v; })} className="font-mono" />
+                <Text value={s.time} placeholder="Time (empty = announced soon)" onChange={(v) => update((d) => { d.shuttle[i].time = v; })} className="font-mono" />
                 <Text value={s.note} placeholder="Note (optional)" onChange={(v) => update((d) => { d.shuttle[i].note = v; })} />
                 <RowActions i={i} len={draft.shuttle.length} onMove={(to) => update((d) => { d.shuttle = move(d.shuttle, i, to); })} onRemove={() => update((d) => { d.shuttle.splice(i, 1); })} />
               </div>

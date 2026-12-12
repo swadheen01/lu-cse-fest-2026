@@ -154,7 +154,7 @@ export function normalizeContent(raw: unknown): SiteContent {
   const shuttle: ShuttleStop[] = Array.isArray(raw.shuttle)
     ? raw.shuttle.filter(isObj).slice(0, 30).map((s) => ({
         from: str(s.from, '', 80),
-        time: str(s.time, '', 20),
+        time: v7Time(str(s.from, '', 80), str(s.time, '', 20), version),
         note: str(s.note, '', 80),
       }))
     : d.shuttle;
@@ -234,4 +234,19 @@ const V6_TEXT: Record<string, string> = {
 };
 function v6Swap(v: string, version: number): string {
   return version < 6 ? (V6_TEXT[v] ?? v) : v;
+}
+
+// v7: shuttle times aren't final — clear the old placeholder times once, so the
+// timetable shows "Will be announced soon". Times typed in later are kept.
+const V7_OLD_SHUTTLE: Record<string, string> = {
+  'Ambarkhana Point': '7:00 AM',
+  'Subidbazar': '7:10 AM',
+  'Rikabibazar': '7:20 AM',
+  'Humayun Rashid Chattar': '7:30 AM',
+  'Sylhet Railway Station': '7:45 AM',
+  'Kadamtoli Bus Terminal': '8:00 AM',
+  'LU Campus (Arrival)': '8:30 AM',
+};
+function v7Time(from: string, time: string, version: number): string {
+  return version < 7 && V7_OLD_SHUTTLE[from] === time ? '' : time;
 }

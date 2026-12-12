@@ -29,7 +29,47 @@ function scrollToSection(el: HTMLElement) {
   const y = contentH + gap * 2 <= avail
     ? contentTop - navH - (avail - contentH) / 2
     : contentTop - navH - gap;
-  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  glideTo(y);
+}
+
+/**
+ * Quick eased scroll. The browser's own smooth scroll took ~1.2 s to cross the
+ * homepage (Contact / Sponsors felt slow); this one takes 0.3–0.65 s whatever
+ * the distance, and stops as soon as the user scrolls, taps or presses a key.
+ */
+let glideRaf = 0;
+let glideStop: (() => void) | null = null;
+function glideTo(target: number) {
+  glideStop?.();
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const to = Math.max(0, Math.min(target, max));
+  const from = window.scrollY;
+  const dist = to - from;
+  if (Math.abs(dist) < 2) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo({ top: to, behavior: 'instant' });
+    return;
+  }
+  const dur = Math.min(650, 300 + Math.abs(dist) * 0.08);
+  const t0 = performance.now();
+  const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+  const stop = () => {
+    cancelAnimationFrame(glideRaf);
+    glideRaf = 0;
+    glideStop = null;
+    events.forEach((ev) => window.removeEventListener(ev, stop));
+  };
+  glideStop = stop;
+  events.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease-in-out
+    // 'instant' bypasses the html { scroll-behavior: smooth } rule for each step
+    window.scrollTo({ top: from + dist * e, behavior: 'instant' });
+    if (t < 1) glideRaf = requestAnimationFrame(step);
+    else stop();
+  };
+  glideRaf = requestAnimationFrame(step);
 }
 
 // ── Top-level navigation (Events is a dropdown of every segment) ─────────────
@@ -146,7 +186,7 @@ export default function Navbar() {
     const id = decodeURIComponent(window.location.hash.slice(1));
     const el = document.getElementById(id);
     if (!el) return;
-    const t = setTimeout(() => {
+    const frame = () => {
       if (SPY_IDS.includes(id)) {
         spyLock.current = id;
         setSpy(id);
@@ -154,8 +194,20 @@ export default function Navbar() {
         spyIdle.current = window.setTimeout(() => releaseSpy.current(), 900);
       }
       scrollToSection(el);
-    }, 350);
-    return () => clearTimeout(t);
+    };
+    // Frame it right after the page paints (was a fixed 350 ms wait), then once more
+    // after images/fonts settle in case the layout moved.
+    let r2 = 0;
+    let touched = false;
+    const events = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const;
+    const onUser = () => { touched = true; };
+    events.forEach((ev) => window.addEventListener(ev, onUser, { passive: true, once: true }));
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(frame); });
+    const t = setTimeout(() => { if (!touched) frame(); }, 700);
+    return () => {
+      cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(t);
+      events.forEach((ev) => window.removeEventListener(ev, onUser));
+    };
   }, [pathname]);
 
   // Admin console has its own chrome
@@ -169,7 +221,7 @@ export default function Navbar() {
     if (pathname === '/') {
       e.preventDefault();
       lockSpy('home');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      glideTo(0);
       if (window.location.hash) history.replaceState(null, '', '/');
     }
   };

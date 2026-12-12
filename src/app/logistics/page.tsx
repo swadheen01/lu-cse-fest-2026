@@ -56,7 +56,7 @@ const HOTELS: HotelInfo[] = [
 const FAQS: FAQ[] = [
   {
     q: 'How do I get to Leading University from Sylhet city?',
-    a: 'Leading University is located at Ragib Nagar, South Surma, Sylhet. From Sylhet city centre (Ambarkhana), you can take a CNG auto-rickshaw (~30 min, BDT 80–120) or use the official CSE FEST shuttle service starting at 7:00 AM. Uber/Pathao are also available from the city.',
+    a: 'Leading University is located at Ragib Nagar, South Surma, Sylhet. From Sylhet city centre (Ambarkhana), you can take a CNG auto-rickshaw (~30 min, BDT 80–120) or use the official CSE FEST shuttle service (timings will be announced soon). Uber/Pathao are also available from the city.',
   },
   {
     q: 'Is accommodation provided for outstation teams?',
@@ -173,16 +173,20 @@ export default function LogisticsPage() {
                 <span className={`col-span-5 font-medium ${i === SHUTTLE_SCHEDULE.length - 1 ? 'text-[#38BDF8]' : 'text-white'}`}>
                   {stop.from}
                 </span>
-                <span className="col-span-3 font-mono font-semibold" style={{ color: '#F5A623' }}>
-                  {stop.time}
-                </span>
+                {stop.time ? (
+                  <span className="col-span-3 font-mono font-semibold" style={{ color: '#F5A623' }}>
+                    {stop.time}
+                  </span>
+                ) : (
+                  <span className="col-span-3 text-xs italic text-slate-400">Will be announced soon</span>
+                )}
                 <span className="col-span-3 text-slate-400 text-xs">{stop.note || '—'}</span>
               </div>
             ))}
           </div>
           <p className="mt-3 text-slate-500 text-xs flex items-center gap-2">
             <MapPin size={12} />
-            Shuttles run a single morning trip. Return shuttles available at 3:30 PM.
+            Shuttles run a single morning trip. Return shuttle timing will be announced soon.
           </p>
         </section>
 
