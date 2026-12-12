@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 
 /**
  * Winter vibe: a few six-armed snowflakes (❄) drifting down the site, plus a
- * frost burst on every click / tap — ice cracks, a frost ring, spinning mini
+ * frost burst on every click / tap — a frost ring, spinning mini
  * snowflakes and a few sparkles.
  *
  * One fixed <canvas> that never takes pointer events. The snowflake shape is
@@ -17,7 +17,6 @@ import { usePathname } from 'next/navigation';
 
 type Flake = { x: number; y: number; size: number; vy: number; sway: number; phase: number; rot: number; vr: number; a: number };
 type Mini = { x: number; y: number; vx: number; vy: number; size: number; rot: number; vr: number; life: number; max: number };
-type Crack = { x: number; y: number; pts: number[]; life: number; max: number };
 type Ring = { x: number; y: number; life: number; max: number };
 type Spark = { x: number; y: number; size: number; delay: number; life: number; max: number };
 
@@ -86,7 +85,6 @@ export default function SnowLayer() {
     let w = 0, h = 0;
     const flakes: Flake[] = [];
     const minis: Mini[] = [];
-    const cracks: Crack[] = [];
     const rings: Ring[] = [];
     const sparks: Spark[] = [];
 
@@ -117,21 +115,6 @@ export default function SnowLayer() {
     };
 
     const burst = (x: number, y: number) => {
-      // Ice cracks: jagged lines radiating out
-      const nCracks = 5 + Math.floor(Math.random() * 3);
-      for (let i = 0; i < nCracks; i++) {
-        const ang = (i / nCracks) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-        const len = 22 + Math.random() * 26;
-        const pts = [0, 0];
-        let cx = 0, cy = 0, a = ang;
-        for (let s = 1; s <= 4; s++) {
-          a += (Math.random() - 0.5) * 0.7;
-          cx += Math.cos(a) * (len / 4);
-          cy += Math.sin(a) * (len / 4);
-          pts.push(cx, cy);
-        }
-        cracks.push({ x, y, pts, life: 0, max: 0.7 });
-      }
       rings.push({ x, y, life: 0, max: 0.6 });
       // Mini snowflakes spinning outward
       const nMini = 7 + Math.floor(Math.random() * 3);
@@ -147,7 +130,6 @@ export default function SnowLayer() {
         sparks.push({ x: x + Math.cos(ang) * d, y: y + Math.sin(ang) * d, size: 4 + Math.random() * 4, delay: Math.random() * 0.15, life: 0, max: 0.45 });
       }
       if (minis.length > 80) minis.splice(0, minis.length - 80);
-      if (cracks.length > 40) cracks.splice(0, cracks.length - 40);
       if (rings.length > 8) rings.splice(0, rings.length - 8);
       if (sparks.length > 40) sparks.splice(0, sparks.length - 40);
     };
@@ -207,31 +189,8 @@ export default function SnowLayer() {
         ctx.stroke();
       }
 
-      // Click: ice cracks (grow fast, then fade)
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      for (let i = cracks.length - 1; i >= 0; i--) {
-        const c = cracks[i];
-        c.life += dt;
-        const t = c.life / c.max;
-        if (t >= 1) { cracks.splice(i, 1); continue; }
-        const grow = Math.min(1, c.life / 0.12);
-        const segs = (c.pts.length / 2 - 1) * grow;
-        ctx.globalAlpha = t < 0.35 ? 0.95 : (1 - t) / 0.65 * 0.95;
-        ctx.strokeStyle = `rgb(${ice})`;
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(c.x, c.y);
-        for (let s = 1; s <= Math.ceil(segs); s++) {
-          const k = Math.min(1, segs - (s - 1));
-          const px = c.pts[(s - 1) * 2], py = c.pts[(s - 1) * 2 + 1];
-          const nx = c.pts[s * 2], ny = c.pts[s * 2 + 1];
-          ctx.lineTo(c.x + px + (nx - px) * k, c.y + py + (ny - py) * k);
-        }
-        ctx.stroke();
-      }
-
       // Click: sparkles (4-point twinkle)
+      ctx.lineCap = 'round';
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.life += dt;
