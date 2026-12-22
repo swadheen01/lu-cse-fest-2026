@@ -253,7 +253,7 @@ export default function ContentEditor() {
                   options={[{ value: 'prereg', label: 'Phase 1 — Pre-Registration' }, { value: 'registration', label: 'Phase 2 — Final Registration & Payment' }]}
                 />
               </Field>
-              <Field label="Slot allocation date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
+              <Field label="Slot allocation date" hint="Follows Timeline → “IUPC Slot Allocation” — change it there"><Text value={draft.iupc.slotPublication} disabled onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} className="disabled:opacity-50" /></Field>
               <Field label="Presented by (shows “Phitron Presents”; empty = hidden)"><Text value={draft.iupc.poweredBy} onChange={(v) => update((d) => { d.iupc.poweredBy = v; })} /></Field>
               <Field label="Problem setters & judges (empty = to be announced)"><Text value={draft.iupc.judge} onChange={(v) => update((d) => { d.iupc.judge = v; })} /></Field>
               <Field label="Rulebook link (empty = hidden; e.g. /rules/LU-IUPC-2027-Rulebook.pdf)"><Text value={draft.iupc.rulebookUrl} onChange={(v) => update((d) => { d.iupc.rulebookUrl = v; })} /></Field>
@@ -778,7 +778,9 @@ function SegmentForm({
           <Field label="Entry fee" hint={seg.slug === 'iupc' ? 'IUPC fee is set in Fest & IUPC' : 'BDT only, e.g. BDT 500 / team'}>
             <Text value={seg.entryFee} disabled={seg.slug === 'iupc'} onChange={(v) => set('entryFee', v)} className="font-mono disabled:opacity-50" />
           </Field>
-          <Field label="Registration deadline"><Text value={seg.regDeadline} onChange={(v) => set('regDeadline', v)} /></Field>
+          <Field label="Registration deadline" hint={seg.slug === 'iupc' ? 'IUPC deadline follows the Timeline (pre-registration / final registration closes)' : undefined}>
+            <Text value={seg.regDeadline} disabled={seg.slug === 'iupc'} onChange={(v) => set('regDeadline', v)} className="disabled:opacity-50" />
+          </Field>
           <Field label="bKash / Nagad number" hint="Leave empty for no online payment"><Text value={seg.paymentNumber} onChange={(v) => set('paymentNumber', v)} className="font-mono" /></Field>
           <Field label="Registration mode">
             <Select<RegistrationMode> value={seg.registrationMode} onChange={(v) => set('registrationMode', v)} options={[{ value: 'online', label: 'Online form' }, { value: 'onsite', label: 'On-site only' }, { value: 'none', label: 'No registration' }]} />

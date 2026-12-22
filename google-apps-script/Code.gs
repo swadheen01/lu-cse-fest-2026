@@ -241,6 +241,7 @@ function siteInfo_() {
     (c.timeline || []).forEach(function (t) {
       if (/final registration opens/i.test(t.title)) info.finalOpen = t.date;
       if (/final registration closes/i.test(t.title)) info.finalClose = t.date;
+      if (/slot allocation/i.test(t.title) && t.date) info.slot = t.date; // timeline wins (same as the website)
     });
     if (c.fest && c.fest.contactEmail) info.contact = c.fest.contactEmail;
   } catch (e) { /* fall back to the defaults above */ }

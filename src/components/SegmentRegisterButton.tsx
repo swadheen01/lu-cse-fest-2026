@@ -1,6 +1,7 @@
 import Link from '@/components/AppLink';
 import { ArrowRight, Clock, Lock, MapPin } from 'lucide-react';
 import { registerHref, type Segment } from '@/lib/data';
+import { IupcRegisterCta } from './IupcRegistrationButtons';
 
 interface Props {
   segment: Segment;
@@ -20,6 +21,8 @@ export default function SegmentRegisterButton({ segment, className = '', label }
       </span>
     );
   }
+  // IUPC has two phases: show Pre-Register / Final Registration like the /iupc page
+  if (segment.slug === 'iupc' && segment.registrationMode === 'online') return <IupcRegisterCta className={className} />;
   if (segment.registrationMode === 'onsite') {
     return (
       <Link href={registerHref(segment)} className={`${base} btn-ghost`}>

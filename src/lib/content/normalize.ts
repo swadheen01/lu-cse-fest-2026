@@ -1,3 +1,4 @@
+import { syncIupcDates } from './iupcDates';
 import {
   DEFAULT_CONTENT,
   blankSegment,
@@ -95,7 +96,7 @@ function normalizeSegment(raw: unknown, fallback?: Segment): Segment | null {
 
 export function normalizeContent(raw: unknown): SiteContent {
   const d = DEFAULT_CONTENT;
-  if (!isObj(raw)) return structuredClone(d);
+  if (!isObj(raw)) return syncIupcDates(structuredClone(d));
 
   const f = isObj(raw.fest) ? raw.fest : {};
   const socials = isObj(f.socials) ? f.socials : {};
@@ -160,7 +161,8 @@ export function normalizeContent(raw: unknown): SiteContent {
       }))
     : d.shuttle;
 
-  return {
+  // IUPC dates everywhere follow the timeline (see iupcDates.ts)
+  return syncIupcDates({
     fest: {
       name: str(f.name, d.fest.name, 60),
       year: num(f.year, d.fest.year, 2000, 2100),
@@ -205,7 +207,7 @@ export function normalizeContent(raw: unknown): SiteContent {
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : undefined,
-  };
+  });
 }
 
 // v6: the pre-registration form shows no money info — rewrite the old default
