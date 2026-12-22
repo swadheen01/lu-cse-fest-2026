@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowRight, Clock, Lock, MapPin } from 'lucide-react';
 import { registerHref, type Segment } from '@/lib/data';
 

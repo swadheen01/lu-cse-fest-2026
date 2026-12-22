@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, type MouseEvent } from 'react';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { X, ChevronRight, ChevronDown, Home, CalendarDays, Mail, Info, Handshake, Camera, LayoutGrid } from 'lucide-react';

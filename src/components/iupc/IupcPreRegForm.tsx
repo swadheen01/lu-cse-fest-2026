@@ -2,7 +2,7 @@
 import UniversityInput from '@/components/UniversityInput';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import {
   AlertCircle,
   ArrowLeft,
@@ -19,6 +19,7 @@ import {
 import { useContent } from '@/components/ContentProvider';
 import { getSegment } from '@/lib/data';
 import { submitRegistration } from '@/lib/registration';
+import IupcPresenter from '@/components/IupcPresenter';
 
 // ── Types & constants ───────────────────────────────────────────────────────
 interface Member {
@@ -226,7 +227,8 @@ export default function IupcPreRegForm() {
 
       <div ref={topRef} className="relative max-w-3xl mx-auto scroll-mt-28">
         <header className="text-center mb-10">
-          <span className="lux-eyebrow lux-center">IUPC · Phase 1</span>
+          <IupcPresenter size="md" className="mb-4" />
+          <div><span className="lux-eyebrow lux-center">IUPC · Phase 1</span></div>
           <h1 className="mt-4 text-3xl sm:text-5xl font-black text-[var(--text-primary)] font-display leading-[1.05]">
             Team <span className="lux-gold">Pre-Registration</span>
           </h1>

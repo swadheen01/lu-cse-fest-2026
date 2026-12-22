@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useContent } from '@/components/ContentProvider';
 import { getSegment } from '@/lib/data';
 import { submitRegistration } from '@/lib/registration';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import {
   Smartphone,
   User,

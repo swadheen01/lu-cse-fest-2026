@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowLeft, Building2, GraduationCap, MapPin, Code2 } from 'lucide-react';
 import { DEVELOPER } from '@/lib/developer';
 import { FacebookIcon, GithubIcon, LinkedinIcon } from '@/components/SocialIcons';

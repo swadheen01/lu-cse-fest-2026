@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { MapPin, Navigation, Bus, Mail, Phone } from 'lucide-react';
 import { getSiteContent } from '@/lib/content/store';
 import SectionHeading from './ui/SectionHeading';

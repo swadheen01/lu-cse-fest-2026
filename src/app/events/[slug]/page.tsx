@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowLeft, Phone, Sparkles } from 'lucide-react';
 import { getSiteContent } from '@/lib/content/store';
 import { getSegment, segmentFee } from '@/lib/data';

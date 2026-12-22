@@ -6,7 +6,7 @@ import HomeBackdrop from './HomeBackdrop';
 import CampusSlider from './CampusSlider';
 import CountdownOrbit, { type TimeLeft } from './CountdownOrbit';
 import PartnerLogo from './PartnerLogo';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowRight, ArrowUpRight, Calendar, Trophy, Layers } from 'lucide-react';
 import { useContent } from './ContentProvider';
 

@@ -3,7 +3,7 @@ import UniversityInput from '@/components/UniversityInput';
 
 import { useRef, useState } from 'react';
 import { submitRegistration } from '@/lib/registration';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowLeft, CheckCircle2, Clock, Lock, MapPin, Minus, Plus, Users, CreditCard } from 'lucide-react';
 import { useContent } from './ContentProvider';
 import { SegmentSoonPage } from './SegmentLock';

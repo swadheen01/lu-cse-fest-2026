@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Lock, X } from 'lucide-react';
 import type { Segment } from '@/lib/data';
 

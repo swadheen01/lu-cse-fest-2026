@@ -1,6 +1,7 @@
 'use client'
 
 import { Server, Download, Calendar, Clock, Wallet, Trophy, Code2 } from 'lucide-react'
+import IupcPresenter from '@/components/IupcPresenter'
 import { getSegment, iupcFees } from '@/lib/data'
 import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
@@ -61,6 +62,7 @@ export default function IUPCPage() {
         <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#1E4BAE]/50 text-[#38BDF8] text-xs font-mono mb-6">
           ★ National
         </span>
+        <IupcPresenter size="lg" className="mb-5" />
         <h1 className="font-display text-[2.1rem] sm:text-6xl lg:text-7xl font-black text-white mb-4 leading-[1.05] max-w-5xl">
           <span className="lux-gold">Inter-University Programming Contest</span>
           <span className="block mt-2 text-2xl sm:text-4xl text-slate-300">(IUPC)</span>

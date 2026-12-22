@@ -7,6 +7,7 @@ import { useContent } from './ContentProvider';
 import SectionHeading from './ui/SectionHeading';
 import SegmentBackdrop from './SegmentBackdrop';
 import { CATEGORY_META, segmentHref, type SegmentCategory } from '@/lib/data';
+import IupcPresenter from '@/components/IupcPresenter';
 
 type FilterKey = 'all' | SegmentCategory;
 
@@ -68,6 +69,7 @@ export default function SegmentsGrid() {
               <h3 className={`relative z-[1] mt-4 sm:mt-5 font-black text-white font-display leading-tight ${s.isFlagship ? 'text-2xl sm:text-4xl max-w-xl' : 'text-xl sm:text-2xl'}`}>
                 {s.isFlagship ? s.title : s.shortTitle}
               </h3>
+              {s.slug === 'iupc' && <IupcPresenter size="sm" className="relative z-[1] mt-3" />}
               <div className="relative z-[1] mt-auto pt-5 sm:pt-6 flex items-end justify-between gap-3">
                 <div>
                   <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-slate-500">Prize Pool</span>

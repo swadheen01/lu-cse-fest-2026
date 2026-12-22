@@ -6,6 +6,7 @@ import { useContent } from '@/components/ContentProvider';
 import SegmentRegisterButton from '@/components/SegmentRegisterButton';
 import { SegmentLink } from '@/components/SegmentLock';
 import { registerHref, segmentFee } from '@/lib/data';
+import IupcPresenter from '@/components/IupcPresenter';
 
 function RegisterHubContent() {
   const content = useContent();
@@ -42,6 +43,7 @@ function RegisterHubContent() {
                 </span>
               </div>
               <h2 className="mt-5 text-xl font-black text-white font-display leading-snug">{s.shortTitle}</h2>
+              {s.slug === 'iupc' && <IupcPresenter size="sm" className="mt-2" />}
 
               <dl className="mt-5 space-y-2 text-xs font-mono">
                 {[

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { ArrowRight, Layers } from 'lucide-react';
 
 const ARENA_TRACKS = [

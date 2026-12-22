@@ -95,7 +95,7 @@ export interface SiteContent {
     activePhase: 'prereg' | 'registration';
     slotPublication: string;
     guidelines: string[]; // shown on page 1 of the pre-registration form
-    poweredBy: string; // IUPC "Powered by" sponsor
+    poweredBy: string; // IUPC presenter ("<logo> Presents"), '' = hidden
     judge: string; // problem setters & judges / platform ('' = "to be announced")
     rulebookUrl: string; // '' = rulebook hidden; e.g. /rules/LU-IUPC-2027-Rulebook.pdf
   };
@@ -228,7 +228,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       'Slot allocation is announced on 20 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
       'Submitting false information may lead to disqualification.',
     ],
-    poweredBy: '', // '' = "Announcing soon" (sponsor not disclosed yet)
+    poweredBy: 'Phitron', // shown as "Phitron Presents" on every IUPC spot
     judge: '',
     rulebookUrl: '', // '' = rulebook hidden; set e.g. /rules/LU-IUPC-2027-Rulebook.pdf in admin
   },
@@ -497,7 +497,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 8,
+  contentVersion: 9,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

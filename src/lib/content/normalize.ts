@@ -188,7 +188,8 @@ export function normalizeContent(raw: unknown): SiteContent {
       slotPublication: preV3 ? d.iupc.slotPublication : v6Swap(str(iupc.slotPublication, d.iupc.slotPublication, 30), version),
       guidelines: preV3 ? d.iupc.guidelines : stripFeeGuidelines(strList(iupc.guidelines, d.iupc.guidelines, 20, 300), version),
       // Empty = sponsor not disclosed yet ("Announcing soon"). v5 clears it once (Phitron asked not to be named yet).
-      poweredBy: version < 5 ? '' : typeof iupc.poweredBy === 'string' ? iupc.poweredBy.trim().slice(0, 60) : d.iupc.poweredBy,
+      // v5 cleared it; v9 brings back the presenter ("Phitron Presents") once. Admin can change or clear it.
+      poweredBy: version < 9 ? d.iupc.poweredBy : typeof iupc.poweredBy === 'string' ? iupc.poweredBy.trim().slice(0, 60) : d.iupc.poweredBy,
       // Empty is allowed (= "to be announced"), so don't fall back to a default name
       judge: preV3 ? d.iupc.judge : typeof iupc.judge === 'string' ? iupc.judge.trim().slice(0, 60) : d.iupc.judge,
       // v4 published the rulebook PDF: older content gets the link once (admin can still clear/replace it)
