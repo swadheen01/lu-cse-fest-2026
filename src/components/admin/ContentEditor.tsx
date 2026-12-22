@@ -10,9 +10,11 @@ import {
   ExternalLink,
   Loader2,
   Plus,
+  Download,
   RotateCcw,
   Save,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   blankSegment,
@@ -24,6 +26,8 @@ import {
   type SegmentCategory,
   type RegistrationMode,
   type RegistrationStatus,
+  type IupcSlots,
+  type IupcSlotRow,
 } from '@/lib/data';
 
 // Segments with hand-built pages: their slug must not change.
@@ -269,6 +273,9 @@ export default function ContentEditor() {
               </div>
             </div>
           </Card>
+          <div className="xl:col-span-2">
+            <SlotAllocationCard slots={draft.iupc.slots} slotDate={draft.iupc.slotPublication} update={(fn) => update((d) => { fn(d.iupc.slots); })} />
+          </div>
           <Card title="Contact & Social">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Email"><Text type="email" value={draft.fest.contactEmail} onChange={(v) => update((d) => { d.fest.contactEmail = v; })} /></Field>
@@ -442,6 +449,193 @@ function RowActions({ i, len, onMove, onRemove }: { i: number; len: number; onMo
   );
 }
 
+// ── IUPC slot allocation ────────────────────────────────────────────────────
+/** Split one CSV/TSV line (quotes allowed). */
+function splitLine(line: string, sep: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (c === '"') q = false;
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === sep) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim());
+}
+
+/** Rows from a CSV file or text copied out of Google Sheets / Excel: University, Slots, Teams (optional). */
+function parseSlotTable(text: string): IupcSlotRow[] {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) && !lines.some((l) => l.includes(',')) ? ';' : ',';
+  const table = lines.map((l) => splitLine(l, sep));
+  let uni = 0, slot = 1, team = 2;
+  const head = table[0].map((h) => h.toLowerCase());
+  const isHeader = head.some((h) => /univ|institut|slot|team/.test(h)) && !/^\d+$/.test(head[1] ?? '');
+  if (isHeader) {
+    const find = (re: RegExp) => head.findIndex((h) => re.test(h));
+    uni = Math.max(0, find(/univ|institut|name/));
+    slot = find(/slot|quota|count/);
+    team = find(/team/);
+    table.shift();
+  }
+  return table
+    .map((r) => ({
+      university: (r[uni] ?? '').slice(0, 160),
+      slots: Math.max(0, Math.min(999, Math.round(Number((slot >= 0 ? r[slot] : '') || 0)) || 0)),
+      teams: (team >= 0 ? r[team] ?? '' : '').slice(0, 1000),
+    }))
+    .filter((r) => r.university);
+}
+
+function SlotAllocationCard({ slots, slotDate, update }: { slots: IupcSlots; slotDate: string; update: (fn: (s: IupcSlots) => void) => void }) {
+  const [paste, setPaste] = useState('');
+  const [msg, setMsg] = useState('');
+  const total = slots.rows.reduce((n, r) => n + (r.slots || 0), 0);
+
+  const load = (text: string, from: string) => {
+    const rows = parseSlotTable(text);
+    if (!rows.length) { setMsg(`No rows found in ${from}. Use columns: University, Slots, Teams (optional).`); return; }
+    if (slots.rows.length && !window.confirm(`Replace the current list (${slots.rows.length} universities) with ${rows.length} from ${from}?`)) return;
+    update((s) => { s.rows = rows; });
+    setMsg(`Loaded ${rows.length} universities from ${from}. Check them, then Save & Publish.`);
+    setPaste('');
+  };
+
+  const exportCsv = () => {
+    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const csv = ['University,Slots,Teams', ...slots.rows.map((r) => [r.university, r.slots, r.teams].map(esc).join(','))].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
+    a.download = 'iupc-slot-allocation.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  return (
+    <Card
+      title="IUPC Slot Allocation (university-wise)"
+      actions={<span className="text-[10px] font-mono text-slate-500">{slots.rows.length} universities · {total} slots</span>}
+    >
+      <div className="flex flex-wrap items-center gap-4 mb-3">
+        <Toggle checked={slots.published} onChange={(v) => update((s) => { s.published = v; })} label="Publish slot list on the IUPC page" />
+      </div>
+      <p className="text-[11px] text-slate-500 mb-4">
+        Off = the IUPC page says “will be published on {slotDate || 'the slot allocation date'}” and the list is not sent to visitors. On = the list below is shown. Changes go live after Save &amp; Publish.
+      </p>
+      <Field label="Note above the list (optional)">
+        <Text value={slots.note} onChange={(v) => update((s) => { s.note = v; })} placeholder="e.g. Teams that got a slot must complete final registration by Dec 25, 2026." />
+      </Field>
+
+      <div className="mt-5 pt-4 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Upload list</span>
+          <p className="text-[11px] text-slate-500 mb-2">CSV file with columns <span className="font-mono text-slate-300">University, Slots, Teams</span> (Teams optional). From Google Sheets / Excel: File → Download → CSV.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] cursor-pointer">
+              <Upload size={13} /> Upload CSV
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt,text/csv"
+                className="sr-only"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) load(await f.text(), f.name);
+                }}
+              />
+            </label>
+            <button type="button" onClick={exportCsv} disabled={!slots.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+              <Download size={13} /> Download CSV
+            </button>
+            <button type="button" onClick={() => { if (window.confirm('Remove every row from the slot list?')) update((s) => { s.rows = []; }); }} disabled={!slots.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#E8431A] hover:text-[#E8431A] disabled:opacity-40">
+              <Trash2 size={13} /> Clear list
+            </button>
+          </div>
+        </div>
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Or paste from a sheet</span>
+          <textarea
+            rows={3}
+            value={paste}
+            onChange={(e) => setPaste(e.target.value)}
+            placeholder={'Copy the cells (University | Slots | Teams) and paste here'}
+            className={`${inputCls} font-mono text-xs`}
+          />
+          <button type="button" onClick={() => load(paste, 'the pasted text')} disabled={!paste.trim()} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+            Use pasted list
+          </button>
+        </div>
+      </div>
+      {msg && <p role="status" className="mt-3 text-xs font-mono text-[#38BDF8]">{msg}</p>}
+
+      <div className="mt-5 pt-4 border-t border-slate-800">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Universities</span>
+          <AddBtn onClick={() => update((s) => { s.rows.push({ university: '', slots: 1, teams: '' }); })} />
+        </div>
+        {slots.rows.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4">No universities yet — upload a CSV, paste a list or add rows.</p>
+        ) : (
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            {slots.rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[2rem_1fr_5rem] sm:grid-cols-[2rem_minmax(0,2fr)_5rem_minmax(0,2fr)_auto] gap-2 items-center">
+                <span className="text-[10px] font-mono text-slate-500">{i + 1}</span>
+                <Text value={r.university} onChange={(v) => update((s) => { s.rows[i].university = v; })} placeholder="University" aria-label="University" />
+                <Num value={r.slots} max={999} onChange={(v) => update((s) => { s.rows[i].slots = Math.max(0, Math.round(v || 0)); })} />
+                <Text value={r.teams} onChange={(v) => update((s) => { s.rows[i].teams = v; })} placeholder="Teams (optional)" aria-label="Teams" className="col-span-2 sm:col-span-1" />
+                <div className="col-span-3 sm:col-span-1 justify-self-end">
+                  <RowActions i={i} len={slots.rows.length} onMove={(to) => update((s) => { s.rows = move(s.rows, i, to); })} onRemove={() => update((s) => { s.rows.splice(i, 1); })} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** Opens the segment's own Google Sheet of registrations (IUPC: the main spreadsheet). */
+function SheetLink({ slug }: { slug: string }) {
+  const [state, setState] = useState<{ busy: boolean; error: string }>({ busy: false, error: '' });
+  const open = async () => {
+    const tab = window.open('', '_blank');
+    setState({ busy: true, error: '' });
+    try {
+      const res = await fetch(`/api/admin/sheet-url?segment=${encodeURIComponent(slug)}`, { cache: 'no-store' });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error || 'Could not open the sheet.');
+      if (tab) tab.location.href = data.url;
+      else window.location.href = data.url;
+      setState({ busy: false, error: '' });
+    } catch (err) {
+      tab?.close();
+      setState({ busy: false, error: err instanceof Error ? err.message : 'Could not open the sheet.' });
+    }
+  };
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl border border-slate-700 bg-white/[0.02]">
+      <div className="flex-1">
+        <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Registrations sheet</p>
+        <p className="mt-0.5 text-xs text-slate-400">
+          {slug === 'iupc' ? 'IUPC stays in the main Google Sheet (tab “iupc”).' : 'This segment has its own Google Sheet file (created the first time it is needed).'}
+        </p>
+        {state.error && <p role="alert" className="mt-1 text-xs text-[#E8431A]">{state.error}</p>}
+      </div>
+      <button type="button" onClick={open} disabled={state.busy || !slug} className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-600 text-xs font-mono font-bold uppercase tracking-wider text-slate-200 hover:border-[#38BDF8] hover:text-[#38BDF8] disabled:opacity-50">
+        {state.busy ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />} Open Google Sheet
+      </button>
+    </div>
+  );
+}
+
 // ── Segment form ────────────────────────────────────────────────────────────
 function SegmentForm({
   seg,
@@ -503,7 +697,9 @@ function SegmentForm({
           {isOpen ? 'Set to Coming soon' : 'Start registration'}
         </button>
       </div>
-      <p className="-mt-3 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>      <Card
+      <p className="-mt-3 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>
+      <SheetLink key={seg.slug} slug={seg.slug} />
+      <Card
         title="Identity"
         actions={
           <div className="flex items-center gap-2">

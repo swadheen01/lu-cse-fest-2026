@@ -97,3 +97,23 @@ export async function listTeams(segment: string): Promise<PublicTeam[]> {
     submittedAt: t['Submitted At'] ?? '',
   }));
 }
+
+/** Admin: link to a segment's own Google Sheet (Apps Script creates it on first use). */
+export async function segmentSheetUrl(segment: string): Promise<string> {
+  if (!WEBAPP_URL || !SECRET) throw new Error('Google Sheets is not configured.');
+  const res = await fetch(WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: SECRET, action: 'sheetUrl', segment }),
+    redirect: 'follow',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!res.ok) throw new Error(`sheets_http_${res.status}`);
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; url?: string } | null;
+  if (!data?.ok || !data.url) {
+    if (data?.error === 'bad_request') throw new Error('Apps Script is out of date — paste the latest Code.gs and deploy a new version.');
+    throw new Error(data?.error ?? 'Unexpected response from Google Sheets.');
+  }
+  return data.url;
+}

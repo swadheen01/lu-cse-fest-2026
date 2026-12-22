@@ -98,6 +98,8 @@ export interface SiteContent {
     poweredBy: string; // IUPC presenter ("<logo> Presents"), '' = hidden
     judge: string; // problem setters & judges / platform ('' = "to be announced")
     rulebookUrl: string; // '' = rulebook hidden; e.g. /rules/LU-IUPC-2027-Rulebook.pdf
+    /** University-wise slot allocation list (Admin → Fest & IUPC → Slot Allocation). */
+    slots: IupcSlots;
   };
   segments: Segment[];
   timeline: TimelineItem[];
@@ -110,7 +112,27 @@ export interface SiteContent {
   updatedAt?: string;
 }
 
+export interface IupcSlotRow {
+  university: string;
+  slots: number;
+  /** Optional: team names that got the slots, comma/semicolon separated */
+  teams: string;
+}
+export interface IupcSlots {
+  /** Off = the /iupc page shows "will be published on <slot allocation date>" (rows are not sent to visitors) */
+  published: boolean;
+  /** Optional line shown above the list */
+  note: string;
+  rows: IupcSlotRow[];
+}
+
 // ── Helpers (safe on server and client) ─────────────────────────────────────
+/** What visitors' browsers get: an unpublished IUPC slot list is left out of the page data. */
+export function publicContent(c: SiteContent): SiteContent {
+  if (c.iupc.slots.published) return c;
+  return { ...c, iupc: { ...c.iupc, slots: { ...c.iupc.slots, rows: [] } } };
+}
+
 export function formatBDT(n: number): string {
   // South-Asian grouping: 1,49,000
   return `BDT ${Math.round(n).toLocaleString('en-IN')}`;
@@ -231,6 +253,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     poweredBy: 'Phitron', // shown as "Phitron Presents" on every IUPC spot
     judge: '',
     rulebookUrl: '', // '' = rulebook hidden; set e.g. /rules/LU-IUPC-2027-Rulebook.pdf in admin
+    slots: { published: false, note: '', rows: [] },
   },
   segments: [
     {

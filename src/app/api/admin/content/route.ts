@@ -2,11 +2,12 @@ import { timingSafeEqual } from 'node:crypto';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { loadSiteContent, writeSiteContent } from '@/lib/content/store';
 import { CONTENT_TAG } from '@/lib/sheets';
+import { publicContent } from '@/lib/data';
 import { ADMIN_COOKIE, readCookie, verifyAdminToken } from '@/lib/server/adminSession';
 
 /**
  * Admin content API.
- *  GET  → current site content (public data, no auth)
+ *  GET  → current site content (no auth; an unpublished IUPC slot list only for the admin)
  *  PUT  → replace site content (signed-in admin cookie, or `x-admin-key` header)
  *
  * Auth: the admin login (/api/admin/login) sets a signed HttpOnly cookie.
@@ -35,9 +36,10 @@ function authorize(request: Request): { ok: true } | { ok: false; status: number
   return { ok: true };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const content = await loadSiteContent();
-  return Response.json(content, { headers: { 'Cache-Control': 'no-store' } });
+  // Unpublished IUPC slot list only for the signed-in admin
+  return Response.json(authorize(request).ok ? content : publicContent(content), { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function PUT(request: Request) {

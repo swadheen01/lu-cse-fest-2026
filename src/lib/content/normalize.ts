@@ -195,6 +195,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       // v4 published the rulebook PDF: older content gets the link once (admin can still clear/replace it)
       // v5 hides the rulebook once (empty = hidden); the admin can set the link again later
       rulebookUrl: version < 5 ? '' : typeof iupc.rulebookUrl === 'string' ? safeUrl(iupc.rulebookUrl) : d.iupc.rulebookUrl,
+      slots: normalizeSlots(iupc.slots, d.iupc.slots),
     },
     segments,
     timeline,
@@ -208,6 +209,24 @@ export function normalizeContent(raw: unknown): SiteContent {
 
 // v6: the pre-registration form shows no money info — rewrite the old default
 // guideline lines that mentioned the fee (admin-written lines are kept).
+function normalizeSlots(raw: unknown, d: SiteContent['iupc']['slots']): SiteContent['iupc']['slots'] {
+  if (!isObj(raw)) return structuredClone(d);
+  const rows = Array.isArray(raw.rows) ? raw.rows : [];
+  return {
+    published: bool(raw.published, d.published),
+    note: str(raw.note, '', 300),
+    rows: rows
+      .filter(isObj)
+      .slice(0, 400)
+      .map((r) => ({
+        university: str(r.university, '', 160).trim(),
+        slots: Math.round(num(r.slots, 0, 0, 999)),
+        teams: str(r.teams, '', 1000).trim(),
+      }))
+      .filter((r) => r.university),
+  };
+}
+
 const OLD_FEE_GUIDELINES: Record<string, string> = {
   'Pre-registration (11–17 December 2026) is free — no payment is needed at this stage.': 'Pre-registration runs 12–18 December 2026.',
   'Pre-registration runs 11–17 December 2026.': 'Pre-registration runs 12–18 December 2026.',

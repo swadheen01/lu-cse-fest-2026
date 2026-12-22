@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { ContentProvider } from "@/components/ContentProvider";
 import Toaster from "@/components/Toaster";
 import { getSiteContent } from "@/lib/content/store";
+import { publicContent } from "@/lib/data";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-display",
@@ -95,7 +96,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const content = await getSiteContent();
+  const content = publicContent(await getSiteContent());
   return (
     <html
       lang="en"

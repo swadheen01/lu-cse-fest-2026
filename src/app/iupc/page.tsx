@@ -6,6 +6,7 @@ import { getSegment, iupcFees } from '@/lib/data'
 import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
 import RegisteredTeams from '@/components/RegisteredTeams'
+import IupcSlotList from '@/components/IupcSlotList'
 import SegmentBackdrop from '@/components/SegmentBackdrop'
 import PrizeList from '@/components/PrizeList'
 import { SegmentSoonPage } from '@/components/SegmentLock'
@@ -108,6 +109,11 @@ export default function IUPCPage() {
               View Registered Teams ↓
             </a>
           )}
+          {content.iupc.slots.published && content.iupc.slots.rows.length > 0 && (
+            <a href="#slots" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
+              View Slot Allocation ↓
+            </a>
+          )}
         </div>
       </section>
 
@@ -117,6 +123,11 @@ export default function IUPCPage() {
           <RegisteredTeams segment="iupc" variant="showcase" />
         </div>
       )}
+
+      {/* ── Slot allocation — university-wise list uploaded in admin ── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+        <IupcSlotList />
+      </div>
 
       {/* ── Main Content ──────────────────────────────────────────────────── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 sm:space-y-24">

@@ -52,6 +52,18 @@ Restart `npm run dev` (or set the same variables on your hosting provider and re
 - **Duplicates:** the script refuses a second registration with the same Team Name + Institution in the same segment.
 - Don't rename the `Team ID`, `Team Name`, `Institution`, `Status` or `Submitted At` headers — the public list depends on them. Other columns can be reordered or added freely.
 
+## One Google Sheet per segment
+- **IUPC** stays where it is: tab `iupc` in this spreadsheet (with the hidden `_site_content` tab). Nothing about it changes.
+- **Every other segment** gets its own spreadsheet file in the script owner's Google Drive, named
+  `LU CSE FEST 2027 — <segment-slug> Registrations`. It is created on the segment's first registration,
+  or when you click **Open Google Sheet** on that segment in Admin → Site Content → Segments.
+- The file IDs are saved in **Project Settings → Script properties** as `SHEET_<slug>` (e.g. `SHEET_fifa`).
+  To use a sheet you made yourself, put its ID there instead (the ID is the long part of the sheet URL).
+- A segment that already has registrations in a tab of this spreadsheet keeps using that tab — no data is moved.
+- After pasting the new `Code.gs`, run **`listSegmentSheets`** once (Run ▶). Google asks for permission to
+  create spreadsheets — allow it. Then deploy a new version (see "Updating the script later").
+- You can share a segment's file with that segment's coordinator only (Share button in the sheet).
+
 ## IUPC confirmation emails
 After every IUPC pre-registration the script emails the team leader (Member 1) only — one email per team, to save the daily limit ("IUPC pre-registration successful — <team>").
 It is sent from the Google account that owns the script, with the name **LU CSE FEST 2027** and replies going to the

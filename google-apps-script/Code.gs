@@ -1,7 +1,13 @@
 /**
  * LU CSE FEST 2027 — Google Sheets registration backend (Apps Script Web App)
  *
- * One spreadsheet, one tab per segment (tab name = segment slug, e.g. "iupc").
+ * IUPC (and the hidden _site_content tab) stay in THIS spreadsheet, tab "iupc".
+ * Every other segment gets its OWN spreadsheet file in the script owner's Drive
+ * ("LU CSE FEST 2027 — <segment> Registrations"), created on its first
+ * registration (or by Admin → Site Content → Segments → "Open Google Sheet").
+ * Its ID is kept in Script properties as SHEET_<slug>; put another file's ID
+ * there to use that file instead. A segment that already has rows in a tab of
+ * this spreadsheet keeps using that tab, so no existing data is moved.
  * The website never talks to this script from the browser — only its server
  * (/api/register and /api/teams) calls it, sending SHARED_SECRET each time.
  *
@@ -20,6 +26,7 @@ function doPost(e) {
     var body = JSON.parse(e.postData.contents);
     if (!isAuthorized_(body.secret)) return json_({ ok: false, error: 'unauthorized' });
     if (body.action === 'setContent') return setContent_(body.content);
+    if (body.action === 'sheetUrl') return sheetUrl_(body.segment);
 
     var segment = cleanSheetName_(body.segment);
     var row = body.row || {};
@@ -71,7 +78,7 @@ function doGet(e) {
     var p = e.parameter || {};
     if (!isAuthorized_(p.secret)) return json_({ ok: false, error: 'unauthorized' });
     if (p.action === 'getContent') return getContent_();
-    var sheet = SpreadsheetApp.getActive().getSheetByName(cleanSheetName_(p.segment));
+    var sheet = findSheet_(cleanSheetName_(p.segment));
     if (!sheet || sheet.getLastRow() < 2) return json_({ ok: true, teams: [] });
 
     var values = sheet.getDataRange().getDisplayValues();
@@ -288,7 +295,50 @@ function cleanSheetName_(name) {
   return String(name || '').replace(/[^a-z0-9-]/gi, '').slice(0, 60);
 }
 
+// ── One spreadsheet per segment ─────────────────────────────────────────────
+var MAIN_SEGMENT = 'iupc'; // stays in this spreadsheet (unchanged)
+
+/** Existing rows of this segment in the main spreadsheet → keep using that tab (nothing is moved). */
+function legacyTab_(name) {
+  var tab = SpreadsheetApp.getActive().getSheetByName(name);
+  return tab && tab.getLastRow() > 1 ? tab : null;
+}
+
+/** The segment's own spreadsheet (null if not created yet, unless create = true). */
+function segmentSpreadsheet_(name, create) {
+  var props = PropertiesService.getScriptProperties();
+  var key = 'SHEET_' + name;
+  var id = props.getProperty(key);
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (err) { if (!create) return null; }
+  }
+  if (!create) return null;
+  var ss = SpreadsheetApp.create('LU CSE FEST 2027 — ' + name + ' Registrations');
+  ss.getSheets()[0].setName(name).setFrozenRows(1);
+  props.setProperty(key, ss.getId());
+  return ss;
+}
+
+/** Sheet to read for a segment (null = no registrations yet). */
+function findSheet_(name) {
+  if (!name) return null;
+  if (name === MAIN_SEGMENT) return SpreadsheetApp.getActive().getSheetByName(name);
+  var legacy = legacyTab_(name);
+  if (legacy) return legacy;
+  var ss = segmentSpreadsheet_(name, false);
+  return ss ? ss.getSheetByName(name) || ss.getSheets()[0] : null;
+}
+
+/** Sheet to write a registration to (creates the segment's spreadsheet on first use). */
 function getOrCreateSheet_(name) {
+  if (name !== MAIN_SEGMENT) {
+    var legacy = legacyTab_(name);
+    if (legacy) return legacy;
+    var own = segmentSpreadsheet_(name, true);
+    var tab = own.getSheetByName(name);
+    if (!tab) { tab = own.insertSheet(name); tab.setFrozenRows(1); }
+    return tab;
+  }
   var ss = SpreadsheetApp.getActive();
   var sheet = ss.getSheetByName(name);
   if (!sheet) {
@@ -296,6 +346,31 @@ function getOrCreateSheet_(name) {
     sheet.setFrozenRows(1);
   }
   return sheet;
+}
+
+/** Admin: link to a segment's spreadsheet (creates it if needed). */
+function sheetUrl_(segment) {
+  var name = cleanSheetName_(segment);
+  if (!name) return json_({ ok: false, error: 'bad_request' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sheet = getOrCreateSheet_(name);
+    var ss = sheet.getParent();
+    return json_({ ok: true, url: ss.getUrl() + '#gid=' + sheet.getSheetId(), own: name !== MAIN_SEGMENT && ss.getId() !== SpreadsheetApp.getActive().getId() });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Run by hand: logs every segment spreadsheet link (also grants the "create spreadsheets" permission). */
+function listSegmentSheets() {
+  var props = PropertiesService.getScriptProperties().getProperties();
+  Logger.log('iupc → ' + SpreadsheetApp.getActive().getUrl());
+  Object.keys(props).filter(function (k) { return k.indexOf('SHEET_') === 0; }).forEach(function (k) {
+    try { Logger.log(k.slice(6) + ' → ' + SpreadsheetApp.openById(props[k]).getUrl()); }
+    catch (err) { Logger.log(k.slice(6) + ' → cannot open (' + err + ')'); }
+  });
 }
 
 /** Make sure every key has a header column; appends new columns on the right. */
