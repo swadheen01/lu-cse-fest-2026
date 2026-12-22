@@ -129,12 +129,13 @@ export function normalizeContent(raw: unknown): SiteContent {
       .map((s) => normalizeSegment(s, isObj(s) ? d.segments.find((x) => x.slug === s.slug) : undefined))
       .filter((s): s is Segment => !!s && !seen.has(s.slug) && (seen.add(s.slug), true))
       .map((s) => (legacy && s.slug !== 'iupc' ? { ...s, registrationStatus: 'upcoming' as const } : s))
-      .map(applyV3);
+      .map(applyV3)
+      .map((s) => (version < 10 ? { ...s, highlights: s.highlights.map(v10Text) } : s));
   }
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
     ? raw.timeline.filter(isObj).slice(0, 30).map((t) => ({
-        date: v6Date(str(t.title, '', 100), str(t.date, '', 40), version),
+        date: v10Date(str(t.title, '', 100), v6Date(str(t.title, '', 100), str(t.date, '', 40), version), version),
         title: str(t.title, '', 100),
         description: str(t.description, '', 200),
       }))
@@ -185,7 +186,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       feeWithoutCoach: preV3 ? d.iupc.feeWithoutCoach : num(iupc.feeWithoutCoach, d.iupc.feeWithoutCoach),
       feeWithCoach: preV3 ? d.iupc.feeWithCoach : num(iupc.feeWithCoach, d.iupc.feeWithCoach),
       activePhase: oneOf(iupc.activePhase, ['prereg', 'registration'] as const, d.iupc.activePhase),
-      slotPublication: preV3 ? d.iupc.slotPublication : v6Swap(str(iupc.slotPublication, d.iupc.slotPublication, 30), version),
+      slotPublication: preV3 ? d.iupc.slotPublication : v10Slot(v6Swap(str(iupc.slotPublication, d.iupc.slotPublication, 30), version), version),
       guidelines: preV3 ? d.iupc.guidelines : stripFeeGuidelines(strList(iupc.guidelines, d.iupc.guidelines, 20, 300), version),
       // Empty = sponsor not disclosed yet ("Announcing soon"). v5 clears it once (Phitron asked not to be named yet).
       // v5 cleared it; v9 brings back the presenter ("Phitron Presents") once. Admin can change or clear it.
@@ -239,7 +240,18 @@ const V8_GUIDELINES: Record<string, string> = {
 };
 function stripFeeGuidelines(list: string[], version: number): string[] {
   const v6 = version < 6 ? list.map((g) => OLD_FEE_GUIDELINES[g] ?? g) : list;
-  return version < 8 ? v6.map((g) => V8_GUIDELINES[g] ?? g) : v6;
+  const v8 = version < 8 ? v6.map((g) => V8_GUIDELINES[g] ?? g) : v6;
+  return version < 10 ? v8.map(v10Text) : v8;
+}
+
+// v10 (22 Dec 2026): IUPC slot allocation moved from 20 to 23 December 2026.
+// Only the old default date/wording is changed, once; final registration dates stay.
+const v10Text = (t: string) =>
+  t.replace('Slot allocation is announced on 20 December 2026', 'Slot allocation is announced on 23 December 2026')
+    .replace('Slot allocation announced on 20 December 2026', 'Slot allocation announced on 23 December 2026');
+const v10Slot = (v: string, version: number) => (version < 10 && v === 'Dec 20, 2026' ? 'Dec 23, 2026' : v);
+function v10Date(title: string, date: string, version: number): string {
+  return version < 10 && title === 'IUPC Slot Allocation' && date === 'Dec 20, 2026' ? 'Dec 23, 2026' : date;
 }
 
 // v6 (Dec 2026): official IUPC dates moved — pre-registration 12–18 Dec, slot

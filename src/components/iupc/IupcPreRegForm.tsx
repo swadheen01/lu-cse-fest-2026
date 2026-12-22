@@ -220,6 +220,7 @@ export default function IupcPreRegForm() {
 
   // ── Closed state ──
   const closed = content.iupc.activePhase !== 'prereg' || iupc?.registrationStatus !== 'open';
+  const finalOpen = content.iupc.activePhase === 'registration' && iupc?.registrationStatus === 'open';
 
   return (
     <div className="relative min-h-screen pt-36 pb-24 px-4 bg-[var(--bg-primary)] overflow-hidden">
@@ -242,8 +243,13 @@ export default function IupcPreRegForm() {
           <div className="lux-card rounded-[28px] p-10 text-center">
             <Lock size={36} className="mx-auto text-slate-400 mb-4" />
             <h2 className="text-2xl font-black text-white font-display">Pre-registration is closed</h2>
-            <p className="mt-2 text-sm text-slate-400">Follow the IUPC page for the shortlist and next steps.</p>
-            <Link href="/iupc" className="mt-6 inline-flex btn-ghost px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details →</Link>
+            <p className="mt-2 text-sm text-slate-400">
+              {finalOpen ? 'Final registration is open for teams that got a slot.' : `Slot allocation: ${content.iupc.slotPublication}. Final registration will start soon.`}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              {finalOpen && <Link href="/register/iupc/final" className="inline-flex btn-lux px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">Final Registration →</Link>}
+              <Link href="/iupc" className="inline-flex btn-ghost px-5 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details →</Link>
+            </div>
           </div>
         ) : submitted ? (
           <div className="lux-card rounded-[28px] p-8 sm:p-12 text-center" style={{ ['--lux-accent' as string]: '#10B981' }}>

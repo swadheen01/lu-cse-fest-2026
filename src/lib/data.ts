@@ -241,13 +241,13 @@ export const DEFAULT_CONTENT: SiteContent = {
     feeWithoutCoach: 4500,
     feeWithCoach: 6000,
     activePhase: 'prereg',
-    slotPublication: 'Dec 20, 2026',
+    slotPublication: 'Dec 23, 2026',
     guidelines: [
       'Pre-registration runs 12–18 December 2026.',
       'Each team has 3 contestants and 1 coach. Coach details are required for pre-registration.',
       'Use active WhatsApp numbers and email addresses — all updates are sent there.',
       "Enter each member's correct Codeforces handle.",
-      'Slot allocation is announced on 20 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
+      'Slot allocation is announced on 23 December 2026. Teams that get a slot complete final registration (20–25 December 2026).',
       'Submitting false information may lead to disqualification.',
     ],
     poweredBy: 'Phitron', // shown as "Phitron Presents" on every IUPC spot
@@ -296,7 +296,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       ],
       highlights: [
         'Free pre-registration: 12–18 December 2026.',
-        'Slot allocation announced on 20 December 2026.',
+        'Slot allocation announced on 23 December 2026.',
         'Final registration (with fee): 20–25 December 2026.',
         'Rulebook: TBA. Problem setters & judges will be announced later.',
       ],
@@ -504,7 +504,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   timeline: [
     { date: 'Dec 12, 2026', title: 'IUPC Pre-Registration Opens', description: 'Free team pre-registration starts.' },
     { date: 'Dec 18, 2026', title: 'IUPC Pre-Registration Closes', description: 'Last date for free pre-registration.' },
-    { date: 'Dec 20, 2026', title: 'IUPC Slot Allocation', description: 'Teams with a slot are announced.' },
+    { date: 'Dec 23, 2026', title: 'IUPC Slot Allocation', description: 'Teams with a slot are announced.' },
     { date: 'Dec 20, 2026', title: 'IUPC Final Registration Opens', description: 'Allocated teams pay the fee to confirm.' },
     { date: 'Dec 25, 2026', title: 'IUPC Final Registration Closes', description: 'Last date to confirm a slot.' },
     { date: 'Jan 29, 2027', title: 'Day 1 — Pre-Fest & Mock Contest', description: 'Mock Contest, Poster Presentation, E-Sports.' },
@@ -520,7 +520,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 9,
+  contentVersion: 10,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

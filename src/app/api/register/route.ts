@@ -68,7 +68,12 @@ export async function POST(request: Request) {
   if (segment.registrationMode !== 'online' || segment.registrationStatus !== 'open') {
     return Response.json({ ok: false, error: `Online registration for ${segment.shortTitle} is not open.` }, { status: 403 });
   }
-  if (slug === 'iupc' && content.iupc.activePhase !== 'prereg') {
+  // IUPC has two phases: pre-registration (sheet "iupc") and final registration (own sheet "iupc-final")
+  const iupcFinal = slug === 'iupc' && record.phase === 'final';
+  if (iupcFinal && content.iupc.activePhase !== 'registration') {
+    return Response.json({ ok: false, error: 'IUPC final registration has not started yet.' }, { status: 403 });
+  }
+  if (slug === 'iupc' && !iupcFinal && content.iupc.activePhase !== 'prereg') {
     return Response.json({ ok: false, error: 'IUPC pre-registration is closed.' }, { status: 403 });
   }
   if (!teamName || !institution) {
@@ -77,7 +82,8 @@ export async function POST(request: Request) {
 
   // Status is decided by the server, never by the browser
   const hasPayment = !!(record.payment && typeof record.payment === 'object' && (record.payment as Record<string, unknown>).trxId);
-  const status = slug === 'iupc' ? 'Pre-Registered' : hasPayment ? 'Payment Pending' : 'Registered';
+  const status = iupcFinal ? 'Payment Pending' : slug === 'iupc' ? 'Pre-Registered' : hasPayment ? 'Payment Pending' : 'Registered';
+  const sheet = iupcFinal ? 'iupc-final' : slug;
 
   const extra: Record<string, string> = {};
   if (body.fields && typeof body.fields === 'object') {
@@ -104,10 +110,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await appendRegistration(slug, row);
+    const result = await appendRegistration(sheet, row);
     if (!result.ok) {
       if (result.error === 'duplicate') {
-        return Response.json({ ok: false, error: `"${teamName}" from ${institution} is already registered for ${segment.shortTitle}.` }, { status: 409 });
+        return Response.json({ ok: false, error: `"${teamName}" from ${institution} is already registered for ${iupcFinal ? 'IUPC final registration' : segment.shortTitle}.` }, { status: 409 });
       }
       console.error('[register] sheets error:', result.error);
       return Response.json({ ok: false, error: 'Could not save your registration. Please try again.' }, { status: 502 });

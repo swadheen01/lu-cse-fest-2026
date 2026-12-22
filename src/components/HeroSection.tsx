@@ -35,7 +35,7 @@ function getTimeLeft(target: number, now: number): TimeLeft {
 }
 
 export default function HeroSection() {
-  const { fest, segments } = useContent();
+  const { fest, segments, iupc: iupcInfo } = useContent();
   const target = new Date(fest.festDateISO).getTime();
   const [taglineIndex, setTaglineIndex] = useState(0);
   const [displayed, setDisplayed] = useState('Code. Compete. Celebrate at LU CSE Fest.');
@@ -77,6 +77,16 @@ export default function HeroSection() {
   }, [displayed, typing, taglineIndex]);
 
   const iupc = segments.find((s) => s.slug === 'iupc');
+  // Countdown-bar link follows the IUPC phase (pre-registration → slots → final registration)
+  const iupcRegOpen = iupc?.registrationStatus === 'open';
+  const iupcStrip =
+    iupcInfo.activePhase === 'prereg' && iupcRegOpen
+      ? { href: '/register/iupc', text: 'pre-registration open' }
+      : iupcInfo.activePhase === 'registration' && iupcRegOpen
+        ? { href: '/register/iupc/final', text: 'final registration open' }
+        : iupcInfo.slots.published && iupcInfo.slots.rows.length
+          ? { href: '/iupc#slots', text: 'slot allocation published' }
+          : { href: '/iupc#slots', text: `slot allocation · ${iupcInfo.slotPublication}` };
   const facts = [
     { icon: Calendar, label: 'Dates', value: fest.datesLabel },
     { icon: Trophy, label: 'Prize pool', value: fest.totalPrizePool },
@@ -101,8 +111,8 @@ export default function HeroSection() {
           </span>
           <CountdownOrbit time={timeLeft} variant="strip" />
           {iupc && (
-            <Link href="/register/iupc" className="hero-strip-link group">
-              <span><b>IUPC</b> pre-registration open</span>
+            <Link href={iupcStrip.href} className="hero-strip-link group">
+              <span><b>IUPC</b> {iupcStrip.text}</span>
               <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
             </Link>
           )}

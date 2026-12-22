@@ -14,14 +14,18 @@ export const SOON_TEXT = 'Segment will be announced soon';
  */
 
 const SOON_EVENT = 'lu:segment-soon';
-/** Open the global "announced soon" dialog (works from menus that unmount on blur). */
-export const showSoon = () => window.dispatchEvent(new Event(SOON_EVENT));
+type SoonMessage = { title: string; sub: string };
+const DEFAULT_SOON: SoonMessage = { title: SOON_TEXT, sub: 'Stay tuned — details will be revealed here.' };
+/** Open the global "soon" dialog (works from menus that unmount on blur). Default: "Segment will be announced soon". */
+export const showSoon = (msg?: Partial<SoonMessage>) =>
+  window.dispatchEvent(new CustomEvent<SoonMessage>(SOON_EVENT, { detail: { ...DEFAULT_SOON, ...msg } }));
 
 /** Single global host for the dialog — mounted once in layout.tsx. */
 export function SoonHost() {
   const [open, setOpen] = useState(false);
+  const [msg, setMsg] = useState<SoonMessage>(DEFAULT_SOON);
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = (e: Event) => { setMsg((e as CustomEvent<SoonMessage>).detail ?? DEFAULT_SOON); setOpen(true); };
     window.addEventListener(SOON_EVENT, show);
     return () => window.removeEventListener(SOON_EVENT, show);
   }, []);
@@ -31,19 +35,19 @@ export function SoonHost() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
-  return <SoonDialog open={open} onClose={() => setOpen(false)} />;
+  return <SoonDialog open={open} msg={msg} onClose={() => setOpen(false)} />;
 }
 
 /** Small modal shown when a locked segment is clicked. */
-function SoonDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SoonDialog({ open, msg, onClose }: { open: boolean; msg: SoonMessage; onClose: () => void }) {
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
-    <div className="soon-overlay" role="dialog" aria-modal="true" aria-label={SOON_TEXT} onClick={onClose}>
+    <div className="soon-overlay" role="dialog" aria-modal="true" aria-label={msg.title} onClick={onClose}>
       <div className="soon-card" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="soon-close" onClick={onClose} aria-label="Close"><X size={16} /></button>
         <span className="soon-icon"><Lock size={22} /></span>
-        <p className="soon-title">{SOON_TEXT}</p>
-        <p className="soon-sub">Stay tuned — details will be revealed here.</p>
+        <p className="soon-title">{msg.title}</p>
+        <p className="soon-sub">{msg.sub}</p>
         <button type="button" onClick={onClose} className="btn-lux mt-5 px-6 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">Okay</button>
       </div>
     </div>,

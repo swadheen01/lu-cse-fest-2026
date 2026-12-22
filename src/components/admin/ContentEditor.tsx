@@ -246,11 +246,11 @@ export default function ContentEditor() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Fee without coach (BDT)"><Num value={draft.iupc.feeWithoutCoach} onChange={(v) => update((d) => { d.iupc.feeWithoutCoach = v; })} /></Field>
               <Field label="Fee with coach (BDT)"><Num value={draft.iupc.feeWithCoach} onChange={(v) => update((d) => { d.iupc.feeWithCoach = v; })} /></Field>
-              <Field label="Active phase" hint="Which registration button is enabled">
+              <Field label="Active phase" hint="Final registration opens when this is Phase 2 AND the IUPC segment's registration is Open">
                 <Select
                   value={draft.iupc.activePhase}
                   onChange={(v) => update((d) => { d.iupc.activePhase = v; })}
-                  options={[{ value: 'prereg', label: 'Phase 1 — Pre-Registration' }, { value: 'registration', label: 'Phase 2 — Registration & Payment' }]}
+                  options={[{ value: 'prereg', label: 'Phase 1 — Pre-Registration' }, { value: 'registration', label: 'Phase 2 — Final Registration & Payment' }]}
                 />
               </Field>
               <Field label="Slot allocation date"><Text value={draft.iupc.slotPublication} onChange={(v) => update((d) => { d.iupc.slotPublication = v; })} /></Field>
@@ -523,12 +523,25 @@ function SlotAllocationCard({ slots, slotDate, update }: { slots: IupcSlots; slo
       title="IUPC Slot Allocation (university-wise)"
       actions={<span className="text-[10px] font-mono text-slate-500">{slots.rows.length} universities · {total} slots</span>}
     >
-      <div className="flex flex-wrap items-center gap-4 mb-3">
-        <Toggle checked={slots.published} onChange={(v) => update((s) => { s.published = v; })} label="Publish slot list on the IUPC page" />
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 mb-4 rounded-2xl border ${slots.published ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-[#F5A623]/35 bg-[#F5A623]/[0.06]'}`}>
+        <div className="flex-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Slot list on the website</p>
+          <p className="mt-0.5 text-sm text-white">
+            <span className={`font-bold ${slots.published ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{slots.published ? 'ON — published' : 'OFF — not published'}</span>
+            <span className="text-slate-400">
+              {slots.published ? ' · The list below is shown on the IUPC page.' : ` · The IUPC page says “will be published on ${slotDate || 'the slot allocation date'}”.`}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => update((s) => { s.published = !s.published; })}
+          className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider ${slots.published ? 'border border-slate-600 text-slate-200 hover:border-[#F5A623]' : 'bg-emerald-500 text-[#04130D] hover:bg-emerald-400'}`}
+        >
+          {slots.published ? 'Turn OFF' : 'Turn ON (publish)'}
+        </button>
       </div>
-      <p className="text-[11px] text-slate-500 mb-4">
-        Off = the IUPC page says “will be published on {slotDate || 'the slot allocation date'}” and the list is not sent to visitors. On = the list below is shown. Changes go live after Save &amp; Publish.
-      </p>
+      <p className="-mt-2 mb-4 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>
       <Field label="Note above the list (optional)">
         <Text value={slots.note} onChange={(v) => update((s) => { s.note = v; })} placeholder="e.g. Teams that got a slot must complete final registration by Dec 25, 2026." />
       </Field>
@@ -623,9 +636,13 @@ function SheetLink({ slug }: { slug: string }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-2xl border border-slate-700 bg-white/[0.02]">
       <div className="flex-1">
-        <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Registrations sheet</p>
+        <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">{slug === 'iupc' ? 'Pre-registration sheet' : slug === 'iupc-final' ? 'Final registration sheet' : 'Registrations sheet'}</p>
         <p className="mt-0.5 text-xs text-slate-400">
-          {slug === 'iupc' ? 'IUPC stays in the main Google Sheet (tab “iupc”).' : 'This segment has its own Google Sheet file (created the first time it is needed).'}
+          {slug === 'iupc'
+            ? 'IUPC pre-registrations stay in the main Google Sheet (tab “iupc”).'
+            : slug === 'iupc-final'
+              ? 'IUPC final registrations (payments) have their own Google Sheet file.'
+              : 'This segment has its own Google Sheet file (created the first time it is needed).'}
         </p>
         {state.error && <p role="alert" className="mt-1 text-xs text-[#E8431A]">{state.error}</p>}
       </div>
@@ -685,7 +702,7 @@ function SegmentForm({
           <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Registration</p>
           <p className="mt-0.5 text-sm text-white">
             <span className={`font-bold ${isOpen ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{statusLabel}</span>
-            {seg.slug === 'iupc' && <span className="text-slate-400"> · IUPC phase (Pre-registration / Registration) is set in Fest &amp; IUPC</span>}
+            {seg.slug === 'iupc' && <span className="text-slate-400"> · Which phase (Pre-registration / Final registration) is set in Fest &amp; IUPC → Active phase</span>}
             {!isOpen && <span className="text-slate-400"> · Visitors see “Coming soon”, the form is hidden.</span>}
           </p>
         </div>
@@ -698,7 +715,13 @@ function SegmentForm({
         </button>
       </div>
       <p className="-mt-3 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>
+      {seg.slug === 'iupc' && (
+        <p className="-mt-2 text-[11px] text-slate-400">
+          IUPC slot list (upload + ON/OFF): <strong className="text-slate-200">Fest &amp; IUPC</strong> tab → “IUPC Slot Allocation”. Final registration uses the <strong className="text-slate-200">bKash / Nagad number</strong> below (Registration card).
+        </p>
+      )}
       <SheetLink key={seg.slug} slug={seg.slug} />
+      {seg.slug === 'iupc' && <SheetLink key="iupc-final" slug="iupc-final" />}
       <Card
         title="Identity"
         actions={
