@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from '@/components/AppLink';
-import { AlertCircle, Building2, Check, CheckCircle2, CreditCard, GraduationCap, Loader2, Lock, User } from 'lucide-react';
+import { AlertCircle, Building2, Check, CheckCircle2, CreditCard, DownloadCloud, GraduationCap, Loader2, Lock, User, Users } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
 import { formatBDT, getSegment } from '@/lib/data';
 import { submitRegistration } from '@/lib/registration';
@@ -16,25 +16,34 @@ import { SegmentSoonPage } from '@/components/SegmentLock';
  * segment's registration is Open. Rows go to their own sheet ("iupc-final").
  */
 
+interface Member {
+  name: string;
+  whatsapp: string;
+  email: string;
+  tshirt: string;
+  cf: string;
+}
 interface Draft {
   university: string;
   teamName: string;
-  leader: { name: string; whatsapp: string; email: string };
   withCoach: boolean | null;
-  coach: { name: string; whatsapp: string };
+  coach: { name: string; designation: string; email: string; whatsapp: string };
+  members: [Member, Member, Member];
   method: 'bKash' | 'Nagad';
   sender: string;
   trxId: string;
   agreed: boolean;
 }
 
-const DRAFT_KEY = 'lu-iupc-final-draft';
+const DRAFT_KEY = 'lu-iupc-final-draft-v2';
+const TSHIRT_SIZES = ['S', 'M', 'L', 'XL', 'XXL', '3XL'];
+const emptyMember = (): Member => ({ name: '', whatsapp: '', email: '', tshirt: '', cf: '' });
 const emptyDraft = (): Draft => ({
   university: '',
   teamName: '',
-  leader: { name: '', whatsapp: '', email: '' },
   withCoach: null,
-  coach: { name: '', whatsapp: '' },
+  coach: { name: '', designation: '', email: '', whatsapp: '' },
+  members: [emptyMember(), emptyMember(), emptyMember()],
   method: 'bKash',
   sender: '',
   trxId: '',
@@ -47,7 +56,9 @@ function loadDraft(): Draft {
     if (raw) {
       const d = JSON.parse(raw) as Partial<Draft>;
       const base = emptyDraft();
-      return { ...base, ...d, leader: { ...base.leader, ...d.leader }, coach: { ...base.coach, ...d.coach }, trxId: '', agreed: false };
+      const members = (Array.isArray(d.members) ? d.members : []).slice(0, 3).map((m) => ({ ...emptyMember(), ...m }));
+      while (members.length < 3) members.push(emptyMember());
+      return { ...base, ...d, coach: { ...base.coach, ...d.coach }, members: members as Draft['members'], trxId: '', agreed: false };
     }
   } catch {
     /* ignore */
@@ -58,6 +69,7 @@ function loadDraft(): Draft {
 const cleanPhone = (v: string) => v.replace(/[\s()-]/g, '');
 const isBdMobile = (v: string) => /^(\+?88)?01[3-9]\d{8}$/.test(cleanPhone(v));
 const isTrxId = (v: string) => /^[A-Za-z0-9]{6,20}$/.test(v.trim());
+const isCfHandle = (v: string) => /^[A-Za-z0-9_.-]{3,24}$/.test(v.trim());
 
 const inputCls =
   'w-full px-4 py-3 rounded-xl bg-[#0D0F1A] border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/15 transition';
@@ -92,6 +104,7 @@ export default function IupcFinalRegForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [lookup, setLookup] = useState<{ state: 'idle' | 'busy' | 'ok' | 'miss'; msg: string }>({ state: 'idle', msg: '' });
   const honeypot = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -114,13 +127,66 @@ export default function IupcFinalRegForm() {
   const slotUnis = content.iupc.slots.published ? content.iupc.slots.rows.filter((r) => r.slots > 0).map((r) => r.university) : [];
   const set = (fn: (d: Draft) => Draft) => setDraft(fn);
 
+  const setMember = (i: number, k: keyof Member, v: string) =>
+    set((d) => {
+      const members = [...d.members] as Draft['members'];
+      members[i] = { ...members[i], [k]: v };
+      return { ...d, members };
+    });
+
+  /** Fill the form from the team's pre-registration (everything stays editable). */
+  const loadPrereg = async () => {
+    const leaderEmail = draft.members[0].email.trim();
+    if (!draft.university.trim() || !draft.teamName.trim() || !leaderEmail) {
+      setLookup({ state: 'miss', msg: 'Enter university, team name and team leader email first.' });
+      return;
+    }
+    setLookup({ state: 'busy', msg: '' });
+    try {
+      const res = await fetch('/api/iupc/prereg', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ team: draft.teamName, university: draft.university, email: leaderEmail }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { found?: boolean; team?: Record<string, string>; error?: string };
+      if (!res.ok || !data.found || !data.team) {
+        setLookup({ state: 'miss', msg: data.error ?? 'Could not find your pre-registration. You can fill in the form yourself.' });
+        return;
+      }
+      const t = data.team;
+      const g = (k: string) => (t[k] ?? '').trim();
+      set((d) => ({
+        ...d,
+        coach: { ...d.coach, name: g('Coach Name') || d.coach.name, designation: g('Coach Designation') || d.coach.designation, email: g('Coach Email') || d.coach.email },
+        members: [0, 1, 2].map((i) => {
+          const n = i + 1;
+          const m = d.members[i];
+          return {
+            name: g(`Member ${n} Name`) || m.name,
+            whatsapp: g(`Member ${n} WhatsApp`) || m.whatsapp,
+            email: g(`Member ${n} Email`) || m.email,
+            tshirt: TSHIRT_SIZES.includes(g(`Member ${n} T-shirt`)) ? g(`Member ${n} T-shirt`) : m.tshirt,
+            cf: g(`Member ${n} Codeforces`) || m.cf,
+          };
+        }) as Draft['members'],
+      }));
+      setLookup({ state: 'ok', msg: 'Pre-registration loaded. Check every field below and edit anything that changed.' });
+    } catch {
+      setLookup({ state: 'miss', msg: 'Network error. You can fill in the form yourself.' });
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); // native `required` checks have already passed
     setError(null);
     if (!payTo) return setError('The payment number is not published yet. Please try again later.');
     if (draft.withCoach === null) return setError('Choose whether your team comes with a coach.');
-    if (!isBdMobile(draft.leader.whatsapp)) return setError('Enter a valid WhatsApp number for the team leader (e.g. 01712345678).');
     if (draft.withCoach && !isBdMobile(draft.coach.whatsapp)) return setError('Enter a valid WhatsApp number for the coach (e.g. 01712345678).');
+    for (let i = 0; i < 3; i++) {
+      const m = draft.members[i];
+      if (!isBdMobile(m.whatsapp)) return setError(`Member ${i + 1}: enter a valid WhatsApp number (e.g. 01712345678).`);
+      if (!isCfHandle(m.cf)) return setError(`Member ${i + 1}: Codeforces handle should be 3–24 letters, digits, _ . or -`);
+    }
     if (!isBdMobile(draft.sender)) return setError(`Enter the ${draft.method} number you paid from (e.g. 01712345678).`);
     if (!isTrxId(draft.trxId)) return setError('Transaction ID should be 6–20 letters and digits, exactly as in the payment SMS.');
 
@@ -135,18 +201,27 @@ export default function IupcFinalRegForm() {
       entryFee: amount,
     };
     const fields: Record<string, string> = {
-      'Leader Name': draft.leader.name.trim(),
-      'Leader WhatsApp': cleanPhone(draft.leader.whatsapp),
-      'Leader Email': draft.leader.email.trim(),
       'Coach Attending': draft.withCoach ? 'Yes' : 'No',
       'Coach Name': draft.withCoach ? draft.coach.name.trim() : '',
+      'Coach Designation': draft.withCoach ? draft.coach.designation.trim() : '',
+      'Coach Email': draft.withCoach ? draft.coach.email.trim() : '',
       'Coach WhatsApp': draft.withCoach ? cleanPhone(draft.coach.whatsapp) : '',
+    };
+    draft.members.forEach((m, i) => {
+      const n = i + 1;
+      fields[`Member ${n} Name`] = m.name.trim();
+      fields[`Member ${n} WhatsApp`] = cleanPhone(m.whatsapp);
+      fields[`Member ${n} Email`] = m.email.trim();
+      fields[`Member ${n} T-shirt`] = m.tshirt;
+      fields[`Member ${n} Codeforces`] = m.cf.trim();
+    });
+    Object.assign(fields, {
       'Amount': amount,
       'Payment Method': draft.method,
       'Paid To': payTo,
       'Sender Number': cleanPhone(draft.sender),
       'TrxID': draft.trxId.trim().toUpperCase(),
-    };
+    });
     const result = await submitRegistration(record, fields, honeypot.current?.value ?? '');
     setSubmitting(false);
     if (!result.ok) return setError(result.error);
@@ -188,7 +263,7 @@ export default function IupcFinalRegForm() {
             <CheckCircle2 size={52} className="mx-auto text-[#10B981] mb-5" />
             <h2 className="text-2xl sm:text-4xl font-black text-white font-display">Final Registration Submitted</h2>
             <p className="mt-3 text-sm text-slate-400 max-w-md mx-auto">
-              <strong className="text-white">{draft.teamName}</strong> from {draft.university}: we received your payment details. A confirmation email is on its way to the team leader ({draft.leader.email}). The committee will verify the transaction and confirm your slot.
+              <strong className="text-white">{draft.teamName}</strong> from {draft.university}: we received your payment details. A confirmation email is on its way to the team leader ({draft.members[0].email}). The committee will verify the transaction and confirm your slot.
             </p>
             <div className="mt-8 flex justify-center">
               <Link href="/iupc" className="btn-lux px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details</Link>
@@ -198,11 +273,11 @@ export default function IupcFinalRegForm() {
           <form onSubmit={submit} className="lux-card rounded-[28px] p-6 sm:p-9 space-y-7">
             <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
             <p className="text-sm text-slate-400">
-              For teams that got a slot. Use the <strong className="text-slate-200">same team name and university</strong> as in pre-registration.
+              For teams that got a slot. Use the <strong className="text-slate-200">same team name and university</strong> as in pre-registration, then load your details and check them.
               <span className="text-slate-600"> · Draft saved automatically</span>
             </p>
 
-            <Section n={1} title="Team" Icon={Building2}>
+            <Section n={1} title="Find Your Team" Icon={Building2}>
               <Field id="uni" label="University Name *" hint={slotUnis.length ? 'Universities that got a slot.' : undefined}>
                 {slotUnis.length ? (
                   <select id="uni" required value={draft.university} onChange={(e) => set((d) => ({ ...d, university: e.target.value }))} className={inputCls}>
@@ -213,28 +288,26 @@ export default function IupcFinalRegForm() {
                   <UniversityInput id="uni" required maxLength={160} value={draft.university} onChange={(v) => set((d) => ({ ...d, university: v }))} className={inputCls} />
                 )}
               </Field>
-              <Field id="team" label="Team Name *" hint="Exactly as in pre-registration.">
-                <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />
-              </Field>
-            </Section>
-
-            <Section n={2} title="Team Leader" Icon={User}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <Field id="lname" label="Full Name *">
-                    <input id="lname" required maxLength={100} autoComplete="name" value={draft.leader.name} onChange={(e) => set((d) => ({ ...d, leader: { ...d.leader, name: e.target.value } }))} className={inputCls} />
-                  </Field>
-                </div>
-                <Field id="lwa" label="WhatsApp Number *">
-                  <input id="lwa" type="tel" required inputMode="tel" autoComplete="tel" value={draft.leader.whatsapp} onChange={(e) => set((d) => ({ ...d, leader: { ...d.leader, whatsapp: e.target.value } }))} placeholder="01XXXXXXXXX" className={`${inputCls} font-mono`} />
+                <Field id="team" label="Team Name *" hint="As in pre-registration.">
+                  <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />
                 </Field>
-                <Field id="lemail" label="Email *">
-                  <input id="lemail" type="email" required maxLength={120} autoComplete="email" value={draft.leader.email} onChange={(e) => set((d) => ({ ...d, leader: { ...d.leader, email: e.target.value } }))} className={inputCls} />
+                <Field id="lemail" label="Team Leader Email *" hint="Member 1's email from pre-registration.">
+                  <input id="lemail" type="email" required maxLength={120} autoComplete="email" value={draft.members[0].email} onChange={(e) => setMember(0, 'email', e.target.value)} className={inputCls} />
                 </Field>
               </div>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <button type="button" onClick={loadPrereg} disabled={lookup.state === 'busy'} className="btn-ghost inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider disabled:opacity-60">
+                  {lookup.state === 'busy' ? <Loader2 size={14} className="animate-spin" /> : <DownloadCloud size={14} />} Load my pre-registration
+                </button>
+                <span className="text-[11px] text-slate-500">Fills in coach and members from your pre-registration. You can edit everything.</span>
+              </div>
+              {lookup.msg && (
+                <p role="status" className={`text-xs ${lookup.state === 'ok' ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{lookup.msg}</p>
+              )}
             </Section>
 
-            <Section n={3} title="Coach" Icon={GraduationCap}>
+            <Section n={2} title="Coach" Icon={GraduationCap}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Coach">
                 {([
                   [true, 'With coach', content.iupc.feeWithCoach],
@@ -261,11 +334,56 @@ export default function IupcFinalRegForm() {
                   <Field id="cname" label="Coach Name *">
                     <input id="cname" required maxLength={100} value={draft.coach.name} onChange={(e) => set((d) => ({ ...d, coach: { ...d.coach, name: e.target.value } }))} className={inputCls} />
                   </Field>
+                  <Field id="cdes" label="Designation *">
+                    <input id="cdes" required maxLength={120} value={draft.coach.designation} onChange={(e) => set((d) => ({ ...d, coach: { ...d.coach, designation: e.target.value } }))} className={inputCls} />
+                  </Field>
+                  <Field id="cemail" label="Coach Email *">
+                    <input id="cemail" type="email" required maxLength={120} value={draft.coach.email} onChange={(e) => set((d) => ({ ...d, coach: { ...d.coach, email: e.target.value } }))} className={inputCls} />
+                  </Field>
                   <Field id="cwa" label="Coach WhatsApp *">
                     <input id="cwa" type="tel" required inputMode="tel" value={draft.coach.whatsapp} onChange={(e) => set((d) => ({ ...d, coach: { ...d.coach, whatsapp: e.target.value } }))} placeholder="01XXXXXXXXX" className={`${inputCls} font-mono`} />
                   </Field>
                 </div>
               )}
+            </Section>
+
+            <Section n={3} title="Team Members" Icon={Users}>
+              {draft.members.map((m, i) => (
+                <div key={i} className="p-4 sm:p-5 rounded-2xl border border-white/[0.07] bg-white/[0.02] space-y-4">
+                  <p className="flex items-center gap-2 text-sm font-bold text-white">
+                    <User size={14} className="text-[#F5A623]" /> Member {i + 1}
+                    {i === 0 && <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-full bg-[#F5A623]/15 text-[#F5A623]">Team Leader</span>}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="sm:col-span-2">
+                      <Field id={`n${i}`} label="Full Name *">
+                        <input id={`n${i}`} required maxLength={100} value={m.name} onChange={(e) => setMember(i, 'name', e.target.value)} className={inputCls} />
+                      </Field>
+                    </div>
+                    <Field id={`w${i}`} label="WhatsApp Number *">
+                      <input id={`w${i}`} type="tel" required inputMode="tel" value={m.whatsapp} onChange={(e) => setMember(i, 'whatsapp', e.target.value)} placeholder="01XXXXXXXXX" className={`${inputCls} font-mono`} />
+                    </Field>
+                    {i === 0 ? (
+                      <Field id="e0" label="Email *" hint="Edit it in step 1 (Team Leader Email).">
+                        <input id="e0" type="email" readOnly tabIndex={-1} value={m.email} className={`${inputCls} opacity-70`} />
+                      </Field>
+                    ) : (
+                      <Field id={`e${i}`} label="Email *">
+                        <input id={`e${i}`} type="email" required maxLength={120} value={m.email} onChange={(e) => setMember(i, 'email', e.target.value)} className={inputCls} />
+                      </Field>
+                    )}
+                    <Field id={`t${i}`} label="T-shirt Size *">
+                      <select id={`t${i}`} required value={m.tshirt} onChange={(e) => setMember(i, 'tshirt', e.target.value)} className={inputCls}>
+                        <option value="" disabled>Select size</option>
+                        {TSHIRT_SIZES.map((z) => <option key={z} value={z}>{z}</option>)}
+                      </select>
+                    </Field>
+                    <Field id={`c${i}`} label="Codeforces Handle *">
+                      <input id={`c${i}`} required maxLength={24} autoCapitalize="none" spellCheck={false} value={m.cf} onChange={(e) => setMember(i, 'cf', e.target.value)} className={`${inputCls} font-mono`} />
+                    </Field>
+                  </div>
+                </div>
+              ))}
             </Section>
 
             <Section n={4} title="Payment" Icon={CreditCard}>

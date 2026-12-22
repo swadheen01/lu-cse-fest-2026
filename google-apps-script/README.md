@@ -82,10 +82,10 @@ Functions you can run from the editor (choose it in the toolbar, then **Run ▶*
 
 ## IUPC final registration
 - Goes to its own spreadsheet `LU CSE FEST 2027 — iupc-final Registrations` (Admin → Segments → IUPC → "Final registration sheet").
-- Each row also gets the team's **pre-registration details** (coach, members, T-shirts, Codeforces), matched by Team Name + Institution.
-  `Pre-Registration Found` = `Yes`, or `No — check team name / university` if the team typed them differently.
-  Columns the final form also has are copied with a `Pre-Reg ` prefix (e.g. `Pre-Reg Coach Name`).
-- The team leader (`Leader Email`) gets a "final registration received" email; result in the `Email Sent` column.
+- The form loads the team's pre-registration (team name + university + team leader email must match) and the team
+  can edit every field, so each row has the full, confirmed team details (coach, 3 members, T-shirts, Codeforces).
+  `Pre-Registration Found` = `Yes`, or `No — check team name / university` if no pre-registration matches.
+- The team leader (`Member 1 Email`) gets a "final registration received" email; result in the `Email Sent` column.
   `sendPendingIupcEmails` and the hourly trigger cover these rows too. Preview: run `testIupcFinalEmail`.
 - Committee: verify the TrxID, then set `Status` (e.g. `Confirmed`).
 

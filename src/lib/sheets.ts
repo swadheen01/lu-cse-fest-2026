@@ -117,3 +117,22 @@ export async function segmentSheetUrl(segment: string): Promise<string> {
   }
   return data.url;
 }
+
+export type PreregTeam = Record<string, string>;
+
+/** IUPC final registration: a team's pre-registration (needs the leader's email to match). */
+export async function getPrereg(team: string, institution: string, email: string): Promise<PreregTeam | null> {
+  if (!WEBAPP_URL || !SECRET) throw new Error('not_configured');
+  const res = await fetch(WEBAPP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: SECRET, action: 'getPrereg', team, institution, email }),
+    redirect: 'follow',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!res.ok) throw new Error(`sheets_http_${res.status}`);
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; found?: boolean; team?: PreregTeam } | null;
+  if (!data?.ok) throw new Error(data?.error === 'bad_request' ? 'script_out_of_date' : data?.error ?? 'sheets_error');
+  return data.found && data.team ? data.team : null;
+}

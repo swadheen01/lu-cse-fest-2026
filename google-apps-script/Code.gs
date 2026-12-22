@@ -27,6 +27,7 @@ function doPost(e) {
     if (!isAuthorized_(body.secret)) return json_({ ok: false, error: 'unauthorized' });
     if (body.action === 'setContent') return setContent_(body.content);
     if (body.action === 'sheetUrl') return sheetUrl_(body.segment);
+    if (body.action === 'getPrereg') return getPrereg_(body.team, body.institution, body.email);
 
     var segment = cleanSheetName_(body.segment);
     var row = body.row || {};
@@ -211,7 +212,7 @@ function emailRow_(sheet, headers, rowNum, row) {
   // Only the team leader gets it — 1 recipient per team saves the daily limit
   var isFinal = sheet.getName() === FINAL_SEGMENT;
   var to = [];
-  var e = String(row[isFinal ? 'Leader Email' : 'Member 1 Email'] || '').replace(/^'/, '').trim().toLowerCase();
+  var e = String(row['Member 1 Email'] || '').replace(/^'/, '').trim().toLowerCase();
   if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) to.push(e);
   if (!to.length) { setEmailStatus_(sheet, headers, rowNum, 'No valid email'); return 'none'; }
   if (MailApp.getRemainingDailyQuota() < to.length) {
@@ -301,7 +302,7 @@ function buildIupcEmail_(row) {
 function testIupcFinalEmail() {
   var me = Session.getEffectiveUser().getEmail();
   var msg = buildIupcFinalEmail_({
-    'Team Name': 'Sample_Team', 'Institution': 'Leading University, Sylhet', 'Leader Name': 'Member One',
+    'Team Name': 'Sample_Team', 'Institution': 'Leading University, Sylhet', 'Member 1 Name': 'Member One',
     'Coach Attending': 'Yes', 'Coach Name': 'Sample Coach', 'Amount': 'BDT 6,000',
     'Payment Method': 'bKash', 'Sender Number': '01700000000', 'TrxID': 'ABC123XYZ',
   });
@@ -309,31 +310,60 @@ function testIupcFinalEmail() {
   Logger.log('Test email sent to ' + me + ' · daily quota left: ' + MailApp.getRemainingDailyQuota());
 }
 
+/** Pre-registration row of a team (Team Name + Institution), newest first; null if none. */
+function findPrereg_(team, institution) {
+  var pre = SpreadsheetApp.getActive().getSheetByName(EMAIL_SEGMENT);
+  if (!pre || pre.getLastRow() < 2) return null;
+  var values = pre.getDataRange().getDisplayValues();
+  var h = values[0];
+  var ti = h.indexOf('Team Name'), ii = h.indexOf('Institution');
+  if (ti < 0 || ii < 0) return null;
+  var key = norm_(team) + '|' + norm_(institution);
+  for (var r = values.length - 1; r >= 1; r--) {
+    if (norm_(values[r][ti]) + '|' + norm_(values[r][ii]) !== key) continue;
+    var o = {};
+    h.forEach(function (col, c) { if (col) o[col] = String(values[r][c]).replace(/^'/, ''); });
+    return o;
+  }
+  return null;
+}
+
 /**
- * Final registration row + the team's pre-registration details (matched by Team Name + Institution).
- * Pre-registration columns are added after the final ones; a name the final form already uses
- * gets a "Pre-Reg " prefix (e.g. "Pre-Reg Coach Name", "Pre-Reg Submitted At").
+ * Final registration form: load a team's pre-registration so the team can edit it.
+ * Needs the team leader's (Member 1) email as well, so phone numbers/emails are not
+ * handed to anyone who only knows a public team name.
+ */
+var PREREG_FIELDS = ['Coach Name', 'Coach Designation', 'Coach Email',
+  'Member 1 Name', 'Member 1 WhatsApp', 'Member 1 Email', 'Member 1 T-shirt', 'Member 1 Codeforces',
+  'Member 2 Name', 'Member 2 WhatsApp', 'Member 2 Email', 'Member 2 T-shirt', 'Member 2 Codeforces',
+  'Member 3 Name', 'Member 3 WhatsApp', 'Member 3 Email', 'Member 3 T-shirt', 'Member 3 Codeforces'];
+function getPrereg_(team, institution, email) {
+  var row = findPrereg_(team, institution);
+  if (!row || norm_(row['Member 1 Email']) !== norm_(email) || !norm_(email)) return json_({ ok: true, found: false });
+  if (/rejected/i.test(row['Status'] || '')) return json_({ ok: true, found: false });
+  var out = { 'Team Name': row['Team Name'], 'Institution': row['Institution'] };
+  PREREG_FIELDS.forEach(function (k) { out[k] = row[k] || ''; });
+  return json_({ ok: true, found: true, team: out });
+}
+
+/**
+ * Final registration row (everything the team confirmed/edited in the form) +
+ * "Pre-Registration Found" and any pre-registration column the form does not have.
  */
 function withPrereg_(row) {
   var out = {};
   Object.keys(row).forEach(function (k) { out[k] = row[k]; });
   var found = 'No — check team name / university';
   try {
-    var pre = SpreadsheetApp.getActive().getSheetByName(EMAIL_SEGMENT);
-    if (pre && pre.getLastRow() > 1) {
-      var values = pre.getDataRange().getDisplayValues();
-      var h = values[0];
-      var ti = h.indexOf('Team Name'), ii = h.indexOf('Institution');
-      var key = norm_(row['Team Name']) + '|' + norm_(row['Institution']);
-      for (var r = values.length - 1; r >= 1 && ti >= 0 && ii >= 0; r--) {
-        if (norm_(values[r][ti]) + '|' + norm_(values[r][ii]) !== key) continue;
-        found = 'Yes';
-        h.forEach(function (col, c) {
-          if (!col || col === 'Team Name' || col === 'Institution' || col === EMAIL_COL || col === 'Fee' || col === 'Coach Included') return;
-          out[Object.prototype.hasOwnProperty.call(row, col) ? 'Pre-Reg ' + col : col] = values[r][c];
-        });
-        break;
-      }
+    var pre = findPrereg_(row['Team Name'], row['Institution']);
+    if (pre) {
+      found = 'Yes';
+      out['Pre-Reg Submitted At'] = pre['Submitted At'] || '';
+      Object.keys(pre).forEach(function (col) {
+        if (Object.prototype.hasOwnProperty.call(out, col)) return;
+        if (col === EMAIL_COL || col === 'Fee' || col === 'Coach Included' || col === 'Submitted At') return;
+        out[col] = pre[col];
+      });
     }
   } catch (err) {
     found = 'Lookup failed: ' + String(err).slice(0, 80);
@@ -357,7 +387,7 @@ function buildIupcFinalEmail_(row) {
   var text = [
     'Dear ' + team + ' team,', '',
     'We have received your final registration for the Inter-University Programming Contest (IUPC) at LU CSE FEST 2027.', '',
-    'Team: ' + team, 'University: ' + uni, 'Team leader: ' + v('Leader Name'), 'Coach: ' + coach,
+    'Team: ' + team, 'University: ' + uni, 'Team leader: ' + v('Member 1 Name'), 'Coach: ' + coach,
     'Payment: ' + pay, 'TrxID: ' + v('TrxID'), '', "What's next:",
   ].concat(next.map(function (n) { return '  - ' + n; }))
     .concat(['', 'IUPC page: ' + SITE_URL + '/iupc', 'Questions? Reply to this email or write to ' + info.contact + '.', '',
@@ -377,7 +407,7 @@ function buildIupcFinalEmail_(row) {
     '<p style="color:#0f172a;font-size:15px;margin:16px 0 4px">Dear <b>' + esc(team) + '</b> team,</p>' +
     '<p style="color:#334155;font-size:14px;line-height:1.6;margin:0 0 16px">We have received your final registration for the Inter-University Programming Contest (IUPC) at LU CSE FEST 2027.</p>' +
     '<table style="width:100%;border-collapse:collapse;font-size:14px;border-top:1px solid #e3e7ef;border-bottom:1px solid #e3e7ef;margin-bottom:16px">' +
-    rowHtml('Team', esc(team)) + rowHtml('University', esc(uni)) + rowHtml('Team leader', esc(v('Leader Name'))) + rowHtml('Coach', esc(coach)) +
+    rowHtml('Team', esc(team)) + rowHtml('University', esc(uni)) + rowHtml('Team leader', esc(v('Member 1 Name'))) + rowHtml('Coach', esc(coach)) +
     rowHtml('Payment', esc(pay)) + rowHtml('TrxID', esc(v('TrxID'))) +
     '</table>' +
     '<p style="color:#1E4BAE;font-size:14px;font-weight:700;margin:0 0 6px">What\'s next</p>' +
