@@ -188,7 +188,7 @@ export default function IupcFinalRegForm() {
             <CheckCircle2 size={52} className="mx-auto text-[#10B981] mb-5" />
             <h2 className="text-2xl sm:text-4xl font-black text-white font-display">Final Registration Submitted</h2>
             <p className="mt-3 text-sm text-slate-400 max-w-md mx-auto">
-              <strong className="text-white">{draft.teamName}</strong> from {draft.university}: we received your payment details. The committee will verify the transaction and confirm your slot.
+              <strong className="text-white">{draft.teamName}</strong> from {draft.university}: we received your payment details. A confirmation email is on its way to the team leader ({draft.leader.email}). The committee will verify the transaction and confirm your slot.
             </p>
             <div className="mt-8 flex justify-center">
               <Link href="/iupc" className="btn-lux px-7 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider">IUPC Details</Link>

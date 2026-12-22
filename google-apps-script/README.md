@@ -80,6 +80,15 @@ Functions you can run from the editor (choose it in the toolbar, then **Run ▶*
 - `sendPendingIupcEmails` — emails every team that has not had it yet (use once for teams registered before emails existed).
 - `setupEmailTrigger` — runs `sendPendingIupcEmails` every hour, so teams held back by the daily limit get it automatically.
 
+## IUPC final registration
+- Goes to its own spreadsheet `LU CSE FEST 2027 — iupc-final Registrations` (Admin → Segments → IUPC → "Final registration sheet").
+- Each row also gets the team's **pre-registration details** (coach, members, T-shirts, Codeforces), matched by Team Name + Institution.
+  `Pre-Registration Found` = `Yes`, or `No — check team name / university` if the team typed them differently.
+  Columns the final form also has are copied with a `Pre-Reg ` prefix (e.g. `Pre-Reg Coach Name`).
+- The team leader (`Leader Email`) gets a "final registration received" email; result in the `Email Sent` column.
+  `sendPendingIupcEmails` and the hourly trigger cover these rows too. Preview: run `testIupcFinalEmail`.
+- Committee: verify the TrxID, then set `Status` (e.g. `Confirmed`).
+
 ## Updating the script later
 After editing `Code.gs`: **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The URL stays the same.
 
