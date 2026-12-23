@@ -89,6 +89,22 @@ Functions you can run from the editor (choose it in the toolbar, then **Run ▶*
   `sendPendingIupcEmails` and the hourly trigger cover these rows too. Preview: run `testIupcFinalEmail`.
 - Committee: verify the TrxID, then set `Status` (e.g. `Confirmed`).
 
+## IUPC slot allocation emails (to coaches)
+
+Emails each university how many slots it got and asks for its selected team names (by reply).
+One email per **unique coach email** of that university's pre-registered teams; a team with no
+coach email → its Member 1 (team leader). Slot counts come from Admin → Fest & IUPC → IUPC Slot
+Allocation (Save & Publish first; it may stay unpublished on the website). Rejected teams are skipped.
+
+1. In Code.gs set `SLOT_REPLY_BY` (e.g. `'27 December 2026'`), save.
+2. Run **previewSlotEmails** — sends nothing; the log lists every email it would send, slot-list
+   universities with no matching pre-registration (fix the spelling) and teams with no valid email.
+3. Run **testSlotEmail** — a sample to your own inbox.
+4. Run **sendSlotEmails**. Results go to the **Slot Emails** tab. Running it again only sends the
+   missing ones (e.g. after the 100/day Gmail limit). Delete a row there to resend that one.
+
+Running these by hand needs no new deployment.
+
 ## bKash numbers (one per 10 teams) and payment verification
 
 - **Numbers:** Admin → Site Content → Fest & IUPC → "IUPC bKash Numbers" — one number per line,
