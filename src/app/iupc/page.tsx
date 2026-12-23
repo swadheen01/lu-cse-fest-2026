@@ -7,6 +7,7 @@ import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
 import RegisteredTeams from '@/components/RegisteredTeams'
 import IupcSlotList from '@/components/IupcSlotList'
+import IupcSelectedTeams from '@/components/IupcSelectedTeams'
 import SegmentBackdrop from '@/components/SegmentBackdrop'
 import PrizeList from '@/components/PrizeList'
 import { SegmentSoonPage } from '@/components/SegmentLock'
@@ -104,6 +105,11 @@ export default function IUPCPage() {
               Rulebook
             </a>
           ) : null /* rulebook hidden until the link is set in admin */}
+          {content.iupc.selected.published && content.iupc.selected.rows.length > 0 && (
+            <a href="#selected" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
+              View Selected Teams ↓
+            </a>
+          )}
           {iupc?.showTeams && (
             <a href="#teams" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
               View Registered Teams ↓
@@ -116,6 +122,13 @@ export default function IUPCPage() {
           )}
         </div>
       </section>
+
+      {/* ── Selected teams (chosen by universities) with Paid / Unpaid — once the slot list is out ── */}
+      {(content.iupc.selected.published || content.iupc.slots.published) && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+          <IupcSelectedTeams />
+        </div>
+      )}
 
       {/* ── Registered Teams — large showcase, only when published by admin ── */}
       {iupc?.showTeams && (

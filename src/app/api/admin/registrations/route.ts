@@ -1,6 +1,7 @@
 import { ADMIN_COOKIE, readCookie, verifyAdminToken } from '@/lib/server/adminSession';
 import { loadSiteContent } from '@/lib/content/store';
-import { listRows, setRowStatus, sheetsConfigured } from '@/lib/sheets';
+import { revalidateTag } from 'next/cache';
+import { listRows, setRowStatus, sheetsConfigured, teamsTag } from '@/lib/sheets';
 
 /**
  * Admin only — real registrations from the Google Sheets (Admin → Teams / Payments).
@@ -39,6 +40,7 @@ export async function POST(request: Request) {
   if (!sheet || !STATUSES.includes(status)) return Response.json({ error: 'Bad request.' }, { status: 400 });
   try {
     await setRowStatus({ sheet, row: Number(b.row) || 0, team: str(b.team, 160), institution: str(b.institution, 200), status });
+    revalidateTag(teamsTag(sheet), { expire: 0 }); // public lists (e.g. Paid on /iupc) update at once
     return Response.json({ ok: true });
   } catch (err) {
     const msg = err instanceof Error && err.message === 'not_found' ? 'Row not found — the sheet changed. Refresh and try again.' : errMsg(err);

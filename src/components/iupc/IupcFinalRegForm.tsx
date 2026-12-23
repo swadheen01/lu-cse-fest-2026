@@ -130,7 +130,11 @@ export default function IupcFinalRegForm() {
   // Each team pays to its own bKash number (one number per 10 teams), given when it loads its pre-registration
   const payTo = draft.payTo && draft.payFor === teamKey(draft.teamName, draft.university) ? draft.payTo : '';
   const fee = draft.withCoach === null ? null : draft.withCoach ? content.iupc.feeWithCoach : content.iupc.feeWithoutCoach;
-  const slotUnis = content.iupc.slots.published ? content.iupc.slots.rows.filter((r) => r.slots > 0).map((r) => r.university) : [];
+  // Published selected list → pick university, then team from it (names then match the list exactly)
+  const selected = content.iupc.selected.published ? content.iupc.selected.rows : [];
+  const selUnis = [...new Set(selected.map((r) => r.university))];
+  const selTeams = selected.filter((r) => r.university === draft.university).map((r) => r.team);
+  const slotUnis = selected.length ? selUnis : content.iupc.slots.published ? content.iupc.slots.rows.filter((r) => r.slots > 0).map((r) => r.university) : [];
   const set = (fn: (d: Draft) => Draft) => setDraft(fn);
 
   const setMember = (i: number, k: keyof Member, v: string) =>
@@ -287,9 +291,9 @@ export default function IupcFinalRegForm() {
             </p>
 
             <Section n={1} title="Find Your Team" Icon={Building2}>
-              <Field id="uni" label="University Name *" hint={slotUnis.length ? 'Universities that got a slot.' : undefined}>
+              <Field id="uni" label="University Name *" hint={selected.length ? 'Universities with selected teams.' : slotUnis.length ? 'Universities that got a slot.' : undefined}>
                 {slotUnis.length ? (
-                  <select id="uni" required value={draft.university} onChange={(e) => set((d) => ({ ...d, university: e.target.value }))} className={inputCls}>
+                  <select id="uni" required value={draft.university} onChange={(e) => set((d) => ({ ...d, university: e.target.value, teamName: selected.length ? '' : d.teamName }))} className={inputCls}>
                     <option value="" disabled>Select your university</option>
                     {slotUnis.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
@@ -298,8 +302,15 @@ export default function IupcFinalRegForm() {
                 )}
               </Field>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field id="team" label="Team Name *" hint="As in pre-registration.">
-                  <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />
+                <Field id="team" label="Team Name *" hint={selected.length ? 'Selected teams of your university.' : 'As in pre-registration.'}>
+                  {selected.length ? (
+                    <select id="team" required value={draft.teamName} disabled={!draft.university} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} className={`${inputCls} disabled:opacity-60`}>
+                      <option value="" disabled>{draft.university ? 'Select your team' : 'Select university first'}</option>
+                      {selTeams.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  ) : (
+                    <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />
+                  )}
                 </Field>
                 <Field id="lemail" label="Team Leader Email *" hint="Member 1's email from pre-registration.">
                   <input id="lemail" type="email" required maxLength={120} autoComplete="email" value={draft.members[0].email} onChange={(e) => setMember(0, 'email', e.target.value)} className={inputCls} />

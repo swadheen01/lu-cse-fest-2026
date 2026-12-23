@@ -108,6 +108,8 @@ export interface SiteContent {
      */
     bkashNumbers: string[];
     teamsPerNumber: number;
+    /** Teams selected by their universities for the slots; shown on /iupc with Paid / Unpaid. */
+    selected: IupcSelected;
   };
   segments: Segment[];
   timeline: TimelineItem[];
@@ -126,6 +128,22 @@ export interface IupcSlotRow {
   /** Optional: team names that got the slots, comma/semicolon separated */
   teams: string;
 }
+/** One team chosen by its university for the slot (Admin → Fest & IUPC → Selected Teams). */
+export interface IupcSelectedRow {
+  team: string;
+  university: string;
+}
+export interface IupcSelected {
+  /** Off = /iupc says "will be published soon" (rows are not sent to visitors) */
+  published: boolean;
+  note: string;
+  rows: IupcSelectedRow[];
+}
+
+/** Final registration is only for the published selected teams (when that list is on). */
+export const teamKey = (team: string, university: string) =>
+  `${team.trim().toLowerCase().replace(/\s+/g, ' ')}|${university.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+
 export interface IupcSlots {
   /** Off = the /iupc page shows "will be published on <slot allocation date>" (rows are not sent to visitors) */
   published: boolean;
@@ -139,8 +157,9 @@ export interface IupcSlots {
 export function publicContent(c: SiteContent): SiteContent {
   // bKash numbers are given to each team privately (one number per 10 teams)
   const iupc = { ...c.iupc, bkashNumbers: [] };
-  if (c.iupc.slots.published) return { ...c, iupc };
-  return { ...c, iupc: { ...iupc, slots: { ...c.iupc.slots, rows: [] } } };
+  if (!c.iupc.slots.published) iupc.slots = { ...c.iupc.slots, rows: [] };
+  if (!c.iupc.selected.published) iupc.selected = { ...c.iupc.selected, rows: [] };
+  return { ...c, iupc };
 }
 
 export function formatBDT(n: number): string {
@@ -266,6 +285,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     slots: { published: false, note: '', rows: [] },
     bkashNumbers: [],
     teamsPerNumber: 10,
+    selected: { published: false, note: '', rows: [] },
   },
   segments: [
     {

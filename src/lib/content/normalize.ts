@@ -203,6 +203,7 @@ export function normalizeContent(raw: unknown): SiteContent {
         ? [...new Set(iupc.bkashNumbers.filter((n): n is string => typeof n === 'string').map((n) => n.replace(/[^\d+]/g, '').slice(0, 15)).filter((n) => n.length >= 11))].slice(0, 50)
         : d.iupc.bkashNumbers,
       teamsPerNumber: Math.round(num(iupc.teamsPerNumber, d.iupc.teamsPerNumber, 1, 1000)),
+      selected: normalizeSelected(iupc.selected, d.iupc.selected),
     },
     segments,
     timeline,
@@ -231,6 +232,20 @@ function normalizeSlots(raw: unknown, d: SiteContent['iupc']['slots']): SiteCont
         teams: str(r.teams, '', 1000).trim(),
       }))
       .filter((r) => r.university),
+  };
+}
+
+function normalizeSelected(raw: unknown, d: SiteContent['iupc']['selected']): SiteContent['iupc']['selected'] {
+  if (!isObj(raw)) return structuredClone(d);
+  const rows = Array.isArray(raw.rows) ? raw.rows : [];
+  return {
+    published: bool(raw.published, d.published),
+    note: str(raw.note, '', 300),
+    rows: rows
+      .filter(isObj)
+      .slice(0, 600)
+      .map((r) => ({ team: str(r.team, '', 120).trim(), university: str(r.university, '', 160).trim() }))
+      .filter((r) => r.team),
   };
 }
 

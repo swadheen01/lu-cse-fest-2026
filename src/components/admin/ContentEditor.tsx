@@ -28,6 +28,8 @@ import {
   type RegistrationStatus,
   type IupcSlots,
   type IupcSlotRow,
+  type IupcSelected,
+  type IupcSelectedRow,
 } from '@/lib/data';
 
 // Segments with hand-built pages: their slug must not change.
@@ -277,6 +279,9 @@ export default function ContentEditor() {
             <SlotAllocationCard slots={draft.iupc.slots} slotDate={draft.iupc.slotPublication} update={(fn) => update((d) => { fn(d.iupc.slots); })} />
           </div>
           <div className="xl:col-span-2">
+            <SelectedTeamsCard selected={draft.iupc.selected} slots={draft.iupc.slots.rows} update={(fn) => update((d) => { fn(d.iupc.selected); })} />
+          </div>
+          <div className="xl:col-span-2">
             <BkashNumbersCard
               numbers={draft.iupc.bkashNumbers}
               perNumber={draft.iupc.teamsPerNumber}
@@ -501,6 +506,147 @@ function parseSlotTable(text: string): IupcSlotRow[] {
       teams: (team >= 0 ? r[team] ?? '' : '').slice(0, 1000),
     }))
     .filter((r) => r.university);
+}
+
+function parseSelectedTable(text: string): IupcSelectedRow[] {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) && !lines.some((l) => l.includes(',')) ? ';' : ',';
+  const table = lines.map((l) => splitLine(l, sep).map((c) => c.trim()));
+  let team = 0, uni = 1;
+  const head = table[0].map((h) => h.toLowerCase());
+  if (head.some((h) => /team|univ|institut/.test(h))) {
+    const find = (re: RegExp) => head.findIndex((h) => re.test(h));
+    team = Math.max(0, find(/team/));
+    uni = find(/univ|institut|college/);
+    table.shift();
+  }
+  return table
+    .map((r) => ({ team: (r[team] ?? '').slice(0, 120), university: (uni >= 0 ? r[uni] ?? '' : '').slice(0, 160) }))
+    .filter((r) => r.team);
+}
+
+/**
+ * Teams selected by their universities for the slots. Published = shown on /iupc
+ * (#selected) with Paid / Verifying / Unpaid, and only these teams can do final registration.
+ */
+function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected; slots: IupcSlotRow[]; update: (fn: (s: IupcSelected) => void) => void }) {
+  const [paste, setPaste] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = (text: string, from: string) => {
+    const rows = parseSelectedTable(text);
+    if (!rows.length) { setMsg(`No rows found in ${from}. Use columns: Team Name, University.`); return; }
+    if (selected.rows.length && !window.confirm(`Replace the current list (${selected.rows.length} teams) with ${rows.length} from ${from}?`)) return;
+    update((s) => { s.rows = rows; });
+    setMsg(`Loaded ${rows.length} teams from ${from}. Check them, then Save & Publish.`);
+    setPaste('');
+  };
+
+  const exportCsv = () => {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = ['Team Name,University', ...selected.rows.map((r) => [r.team, r.university].map(esc).join(','))].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
+    a.download = 'iupc-selected-teams.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  // Selected teams per university vs. its slots
+  const key = (u: string) => u.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const count = new Map<string, number>();
+  selected.rows.forEach((r) => count.set(key(r.university), (count.get(key(r.university)) ?? 0) + 1));
+  const over = slots.filter((s) => (count.get(key(s.university)) ?? 0) > s.slots).map((s) => `${s.university} (${count.get(key(s.university))}/${s.slots})`);
+  const slotKeys = new Set(slots.map((s) => key(s.university)));
+  const notInSlots = slots.length ? [...new Set(selected.rows.filter((r) => !slotKeys.has(key(r.university))).map((r) => r.university || '(no university)'))] : [];
+  const dupes = selected.rows.filter((r, i) => selected.rows.findIndex((x) => x.team.trim().toLowerCase() === r.team.trim().toLowerCase() && key(x.university) === key(r.university)) !== i).map((r) => r.team);
+
+  return (
+    <Card title="IUPC Selected Teams (final registration)" actions={<span className="text-[10px] font-mono text-slate-500">{selected.rows.length} teams</span>}>
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 mb-4 rounded-2xl border ${selected.published ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-[#F5A623]/35 bg-[#F5A623]/[0.06]'}`}>
+        <div className="flex-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Selected team list on the website</p>
+          <p className="mt-0.5 text-sm text-white">
+            <span className={`font-bold ${selected.published ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{selected.published ? 'ON — published' : 'OFF — not published'}</span>
+            <span className="text-slate-400">
+              {selected.published
+                ? ' · Shown on the IUPC page with Paid / Unpaid. Only these teams can do final registration.'
+                : ' · The IUPC page says “will be published soon”. Any team can use the final registration form.'}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => update((s) => { s.published = !s.published; })}
+          className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider ${selected.published ? 'border border-slate-600 text-slate-200 hover:border-[#F5A623]' : 'bg-emerald-500 text-[#04130D] hover:bg-emerald-400'}`}
+        >
+          {selected.published ? 'Turn OFF' : 'Turn ON (publish)'}
+        </button>
+      </div>
+      <p className="-mt-2 mb-4 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top). Paid / Unpaid comes from the final registration sheet: Status “Confirmed” = Paid (Admin → Payments → Verify).</p>
+      <Field label="Note above the list (optional)">
+        <Text value={selected.note} onChange={(v) => update((s) => { s.note = v; })} placeholder="e.g. Selected teams: complete final registration and payment by Jan 2, 2027." />
+      </Field>
+
+      <div className="mt-5 pt-4 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Upload list</span>
+          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Team Name, University</span> — spelled exactly as in pre-registration.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] cursor-pointer">
+              <Upload size={13} /> Upload CSV
+              <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) load(await f.text(), f.name); }} />
+            </label>
+            <button type="button" onClick={exportCsv} disabled={!selected.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+              <Download size={13} /> Download CSV
+            </button>
+            <button type="button" onClick={() => { if (window.confirm('Remove every team from the selected list?')) update((s) => { s.rows = []; }); }} disabled={!selected.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#E8431A] hover:text-[#E8431A] disabled:opacity-40">
+              <Trash2 size={13} /> Clear list
+            </button>
+          </div>
+        </div>
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Or paste from a sheet</span>
+          <textarea rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Copy the cells (Team Name | University) and paste here'} className={`${inputCls} font-mono text-xs`} />
+          <button type="button" onClick={() => load(paste, 'the pasted text')} disabled={!paste.trim()} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+            Use pasted list
+          </button>
+        </div>
+      </div>
+      {msg && <p role="status" className="mt-3 text-xs font-mono text-[#38BDF8]">{msg}</p>}
+      {(over.length > 0 || notInSlots.length > 0 || dupes.length > 0) && (
+        <div className="mt-3 space-y-1 text-[11px] text-[#F5A623]">
+          {over.length > 0 && <p>More teams than slots: {over.join(' · ')}</p>}
+          {notInSlots.length > 0 && <p>University not in the slot list (check spelling): {notInSlots.join(' · ')}</p>}
+          {dupes.length > 0 && <p>Listed twice: {dupes.join(', ')}</p>}
+        </div>
+      )}
+
+      <div className="mt-5 pt-4 border-t border-slate-800">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Teams</span>
+          <AddBtn onClick={() => update((s) => { s.rows.push({ team: '', university: '' }); })} />
+        </div>
+        {selected.rows.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4">No teams yet — upload a CSV, paste a list or add rows.</p>
+        ) : (
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            {selected.rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[2rem_1fr] sm:grid-cols-[2rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-2 items-center">
+                <span className="text-[10px] font-mono text-slate-500">{i + 1}</span>
+                <Text value={r.team} onChange={(v) => update((s) => { s.rows[i].team = v; })} placeholder="Team name" aria-label="Team name" />
+                <Text value={r.university} onChange={(v) => update((s) => { s.rows[i].university = v; })} placeholder="University" aria-label="University" className="col-span-2 sm:col-span-1" />
+                <div className="col-span-2 sm:col-span-1 justify-self-end">
+                  <RowActions i={i} len={selected.rows.length} onMove={(to) => update((s) => { s.rows = move(s.rows, i, to); })} onRemove={() => update((s) => { s.rows.splice(i, 1); })} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
 }
 
 /**

@@ -1,6 +1,7 @@
 import { loadSiteContent } from '@/lib/content/store';
 import { revalidateTag } from 'next/cache';
 import { appendRegistration, sheetsConfigured, teamsTag } from '@/lib/sheets';
+import { teamKey } from '@/lib/data';
 
 /**
  * POST /api/register — receives a registration from any segment form and
@@ -79,6 +80,11 @@ export async function POST(request: Request) {
   if (!teamName || !institution) {
     return Response.json({ ok: false, error: 'Missing team name or institution.' }, { status: 400 });
   }
+  // Once the selected team list is published, only those teams can do final registration
+  const sel = content.iupc.selected;
+  if (iupcFinal && sel.published && sel.rows.length && !sel.rows.some((r) => teamKey(r.team, r.university) === teamKey(teamName, institution))) {
+    return Response.json({ ok: false, error: `"${teamName}" from ${institution} is not on the selected team list. Choose your team from the list, or contact the organisers.` }, { status: 403 });
+  }
 
   // Status is decided by the server, never by the browser
   const hasPayment = !!(record.payment && typeof record.payment === 'object' && (record.payment as Record<string, unknown>).trxId);
@@ -124,6 +130,6 @@ export async function POST(request: Request) {
   }
 
   // New team shows up in the public list on the next request
-  revalidateTag(teamsTag(slug), { expire: 0 });
+  revalidateTag(teamsTag(sheet), { expire: 0 });
   return Response.json({ ok: true, status });
 }

@@ -1,5 +1,6 @@
 import { loadSiteContent } from '@/lib/content/store';
 import { getPrereg, sheetsConfigured } from '@/lib/sheets';
+import { teamKey } from '@/lib/data';
 
 /**
  * POST /api/iupc/prereg — IUPC final registration form loads a team's pre-registration.
@@ -37,6 +38,10 @@ export async function POST(request: Request) {
   const iupc = content.segments.find((s) => s.slug === 'iupc');
   if (content.iupc.activePhase !== 'registration' || iupc?.registrationStatus !== 'open') {
     return Response.json({ error: 'Final registration is not open.' }, { status: 403 });
+  }
+  const sel = content.iupc.selected;
+  if (sel.published && sel.rows.length && !sel.rows.some((r) => teamKey(r.team, r.university) === teamKey(team, university))) {
+    return Response.json({ found: false, error: 'This team is not on the selected team list.' }, { status: 403 });
   }
   if (!sheetsConfigured()) return Response.json({ error: 'Not available right now.' }, { status: 503 });
 
