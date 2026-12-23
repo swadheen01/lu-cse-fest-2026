@@ -1,34 +1,44 @@
 'use client';
 
 /**
- * Admin dashboard data layer (TEMPORARY).
- * Combines seeded demo records with any registrations submitted from this
- * browser (saved by the /register/* forms as `team_<ID>` in localStorage).
- * Swap `loadTeams` / `updateTeamStatus` for Supabase queries later — the
- * shapes mirror the `teams` table in CLAUDE.md §8.
+ * Admin dashboard data — real registrations from the Google Sheets
+ * (GET /api/admin/registrations, admin cookie only). Status changes are written
+ * back to the sheet's Status column (POST /api/admin/registrations).
+ * No demo data.
  */
 
-export type TeamStatus = 'prereg' | 'shortlist' | 'payment_pending' | 'confirmed' | 'rejected';
+export type TeamStatus = 'prereg' | 'shortlist' | 'registered' | 'payment_pending' | 'confirmed' | 'rejected';
+
+/** Status values written to the sheet (same list as STATUS_VALUES in Code.gs). */
+export const SHEET_STATUSES = ['Pre-Registered', 'Shortlisted', 'Registered', 'Payment Pending', 'Confirmed', 'Rejected'] as const;
+export type SheetStatus = (typeof SHEET_STATUSES)[number];
 
 export interface AdminTeam {
-  id: string;
+  id: string; // "<sheet>:<row>"
+  sheet: string;
+  row: number;
   segmentSlug: string;
   segment: string;
   teamName: string;
   institution: string;
   leaderName: string;
   leaderPhone: string;
+  leaderEmail: string;
+  /** Exactly as in the sheet (committee may type its own wording). */
+  statusText: string;
   status: TeamStatus;
   fee: string;
-  payment?: { method: string; sender: string; trxId: string };
+  payment?: { method: string; sender: string; trxId: string; paidTo: string };
   submittedAt: string;
   members: number;
-  source: 'demo' | 'local';
 }
+
+export interface Assignment { team: string; institution: string; number: string; at: string }
 
 export const STATUS_LABELS: Record<TeamStatus, string> = {
   prereg: 'Pre-Registered',
   shortlist: 'Shortlisted',
+  registered: 'Registered',
   payment_pending: 'Payment Pending',
   confirmed: 'Confirmed',
   rejected: 'Rejected',
@@ -37,103 +47,95 @@ export const STATUS_LABELS: Record<TeamStatus, string> = {
 export const STATUS_COLORS: Record<TeamStatus, string> = {
   prereg: '#94A3B8',
   shortlist: '#38BDF8',
+  registered: '#A855F7',
   payment_pending: '#F5A623',
   confirmed: '#10B981',
   rejected: '#E8431A',
 };
 
-export const SEGMENT_OPTIONS = [
-  { slug: 'iupc', label: 'IUPC' },
-  { slug: 'poster-presentation', label: 'Poster Presentation' },
-  { slug: 'pubg-mobile', label: 'PUBG Mobile' },
-  { slug: 'fifa', label: 'FIFA Tournament' },
-  { slug: 'efootball', label: 'eFootball' },
-  { slug: 'fifa-open-challenge', label: 'FIFA Open Challenge' },
-  { slug: 'festival-arena', label: 'Festival Arena' },
-  { slug: 'outdoor-games', label: 'Festival Arena' },
-];
+export function statusKey(s: string): TeamStatus {
+  const t = s.toLowerCase();
+  if (/reject|cancel|invalid/.test(t)) return 'rejected';
+  if (/confirm|verified|paid/.test(t)) return 'confirmed';
+  if (/pending/.test(t)) return 'payment_pending';
+  if (/shortlist|slot/.test(t)) return 'shortlist';
+  if (/pre-?reg/.test(t)) return 'prereg';
+  return 'registered';
+}
 
-const DEMO_TEAMS: AdminTeam[] = [
-  { id: 'LU27-IUPC-4821', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Null Pointers', institution: 'SUST', leaderName: 'Sabbir Ahmed', leaderPhone: '+880 1711-000101', status: 'confirmed', fee: 'BDT 6,000', payment: { method: 'bKash', sender: '01711000101', trxId: 'BK7H2K9QXA' }, submittedAt: '2027-01-03', members: 3, source: 'demo' },
-  { id: 'LU27-IUPC-4822', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Bit Wizards', institution: 'KUET', leaderName: 'Tahsin Reza', leaderPhone: '+880 1711-000102', status: 'payment_pending', fee: 'BDT 6,000', payment: { method: 'Nagad', sender: '01811000102', trxId: 'NG93KD02LP' }, submittedAt: '2027-01-04', members: 3, source: 'demo' },
-  { id: 'LU27-IUPC-4823', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Segfault Kings', institution: 'RUET', leaderName: 'Mahir Hasan', leaderPhone: '+880 1711-000103', status: 'shortlist', fee: 'BDT 5,000', submittedAt: '2027-01-05', members: 3, source: 'demo' },
-  { id: 'LU27-IUPC-4824', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Team Compiler', institution: 'Leading University', leaderName: 'Rafiq Uddin', leaderPhone: '+880 1711-000104', status: 'prereg', fee: 'BDT 6,000', submittedAt: '2027-01-06', members: 3, source: 'demo' },
-  { id: 'LU27-IUPC-4825', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Runtime Errors', institution: 'NSU', leaderName: 'Nayeem Khan', leaderPhone: '+880 1711-000105', status: 'prereg', fee: 'BDT 5,000', submittedAt: '2027-01-07', members: 3, source: 'demo' },
-  { id: 'LU27-IUPC-4826', segmentSlug: 'iupc', segment: 'IUPC', teamName: 'Stack Overflow FC', institution: 'BUET', leaderName: 'Ishraq Islam', leaderPhone: '+880 1711-000106', status: 'payment_pending', fee: 'BDT 5,000', payment: { method: 'bKash', sender: '01911000106', trxId: 'BK1M8Z4WTR' }, submittedAt: '2027-01-08', members: 3, source: 'demo' },
-  { id: 'LU-POSTER-310442', segmentSlug: 'poster-presentation', segment: 'Poster Presentation', teamName: 'Edge Vision', institution: 'MU Sylhet', leaderName: 'Nusrat Jahan', leaderPhone: '+880 1711-000201', status: 'payment_pending', fee: 'BDT 1,000', payment: { method: 'bKash', sender: '01711000201', trxId: 'BK5P0Q2NNE' }, submittedAt: '2027-01-09', members: 2, source: 'demo' },
-  { id: 'LU-POSTER-310443', segmentSlug: 'poster-presentation', segment: 'Poster Presentation', teamName: 'AgriSense IoT', institution: 'SAU', leaderName: 'Fardin Alam', leaderPhone: '+880 1711-000202', status: 'confirmed', fee: 'BDT 1,000', payment: { method: 'Nagad', sender: '01611000202', trxId: 'NG22JD81AA' }, submittedAt: '2027-01-10', members: 3, source: 'demo' },
-  { id: 'LU-PUBG-552190', segmentSlug: 'pubg-mobile', segment: 'PUBG Mobile', teamName: 'Surma Snipers', institution: 'Leading University', leaderName: 'Rafi Kabir', leaderPhone: '+880 1711-000301', status: 'confirmed', fee: 'BDT 400', payment: { method: 'bKash', sender: '01711000301', trxId: 'BK9Q7W3EXT' }, submittedAt: '2027-01-11', members: 5, source: 'demo' },
-  { id: 'LU-PUBG-552191', segmentSlug: 'pubg-mobile', segment: 'PUBG Mobile', teamName: 'Tea Garden Titans', institution: 'SUST', leaderName: 'Arif Hossain', leaderPhone: '+880 1711-000302', status: 'payment_pending', fee: 'BDT 400', payment: { method: 'Nagad', sender: '01511000302', trxId: 'NG77LL20QZ' }, submittedAt: '2027-01-12', members: 4, source: 'demo' },
-  { id: 'LU-FIFA-701233', segmentSlug: 'fifa', segment: 'FIFA Tournament', teamName: 'Surma Strikers', institution: 'MU Sylhet', leaderName: 'Tanvir Ahmed', leaderPhone: '+880 1711-000401', status: 'confirmed', fee: 'BDT 500', payment: { method: 'bKash', sender: '01711000401', trxId: 'BK3R6T8YUI' }, submittedAt: '2027-01-12', members: 5, source: 'demo' },
-  { id: 'LU-EFB-801344', segmentSlug: 'efootball', segment: 'eFootball', teamName: 'Fahim (FS_Ronin)', institution: 'Leading University', leaderName: 'Fahim Shahriar', leaderPhone: '+880 1711-000501', status: 'payment_pending', fee: 'BDT 100', payment: { method: 'bKash', sender: '01711000501', trxId: 'BK0O9I8U7Y' }, submittedAt: '2027-01-13', members: 1, source: 'demo' },
-];
+/** Phone numbers saved before the sheet fix lost their leading 0. */
+export const fixPhone = (v: string) => {
+  const s = v.replace(/^'/, '').trim();
+  return /^1[3-9]\d{8}$/.test(s) ? `0${s}` : s;
+};
 
-const STATUS_OVERRIDES_KEY = 'lu-admin-status-overrides';
+interface SheetRows { headers: string[]; rows: { n: number; cells: string[] }[] }
 
-function readOverrides(): Record<string, TeamStatus> {
-  try {
-    return JSON.parse(localStorage.getItem(STATUS_OVERRIDES_KEY) || '{}');
-  } catch {
-    return {};
+function toTeam(sheet: string, label: string, headers: string[], n: number, cells: string[]): AdminTeam {
+  const rec: Record<string, string> = {};
+  headers.forEach((h, i) => { if (h) rec[h] = (cells[i] ?? '').replace(/^'/, '').trim(); });
+  const first = (...keys: string[]) => keys.map((k) => rec[k]).find((v) => v) ?? '';
+  const match = (re: RegExp, not?: RegExp) => headers.find((h) => re.test(h) && !(not && not.test(h)) && rec[h]) ?? '';
+  const leaderNameKey = match(/^(member 1|captain|leader|player 1)?.*name$/i, /team|coach|institution|university/i);
+  const phoneKey = match(/whatsapp|phone|mobile|contact/i, /coach|sender|paid/i);
+  const emailKey = match(/email/i, /coach|sent/i);
+  const trxId = first('TrxID', 'Transaction ID', 'payment.trxId');
+  const statusText = rec['Status'] || '';
+  return {
+    id: `${sheet}:${n}`,
+    sheet,
+    row: n,
+    segmentSlug: sheet,
+    segment: label,
+    teamName: rec['Team Name'] || '—',
+    institution: rec['Institution'] || '—',
+    leaderName: first('Member 1 Name') || (leaderNameKey ? rec[leaderNameKey] : '') || '—',
+    leaderPhone: fixPhone(first('Member 1 WhatsApp') || (phoneKey ? rec[phoneKey] : '')) || '—',
+    leaderEmail: first('Member 1 Email') || (emailKey ? rec[emailKey] : ''),
+    statusText: statusText || '—',
+    status: statusKey(statusText),
+    fee: first('Amount', 'Fee') || '—',
+    payment: trxId
+      ? {
+          method: first('Payment Method', 'payment.method') || 'bKash',
+          sender: fixPhone(first('Sender Number', 'payment.sender')),
+          trxId: trxId.toUpperCase(),
+          paidTo: fixPhone(first('Paid To')),
+        }
+      : undefined,
+    submittedAt: rec['Submitted At'] || '',
+    members: headers.filter((h) => /^member \d+ name$/i.test(h) && rec[h]).length || 1,
+  };
+}
+
+/** Loads every registration. `labels`: sheet name → segment label shown in admin. */
+export async function loadAdminData(labels: Record<string, string>): Promise<{ teams: AdminTeam[]; assignments: Assignment[] }> {
+  const res = await fetch('/api/admin/registrations', { cache: 'no-store' });
+  const data = (await res.json().catch(() => ({}))) as { sheets?: Record<string, SheetRows>; assignments?: string[][]; error?: string };
+  if (!res.ok || !data.sheets) throw new Error(data.error ?? 'Could not load registrations.');
+  const teams: AdminTeam[] = [];
+  for (const [sheet, { headers, rows }] of Object.entries(data.sheets)) {
+    for (const r of rows) teams.push(toTeam(sheet, labels[sheet] ?? sheet, headers, r.n, r.cells));
   }
+  // Newest first ("Submitted At" is "24/12/2026, 10:15:30" — en-GB, Dhaka time)
+  const time = (t: AdminTeam) => {
+    const m = t.submittedAt.match(/(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] ?? 0)) : 0;
+  };
+  teams.sort((a, b) => time(b) - time(a) || b.row - a.row);
+  const assignments = (data.assignments ?? []).map(([team = '', institution = '', number = '', at = '']) => ({ team, institution, number: fixPhone(number), at }));
+  return { teams, assignments };
 }
 
-function labelFor(slug: string, fallback: string) {
-  return SEGMENT_OPTIONS.find((s) => s.slug === slug)?.label ?? fallback;
-}
-
-/** Registrations submitted from the public forms in this browser. */
-function loadLocalSubmissions(): AdminTeam[] {
-  const out: AdminTeam[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith('team_')) continue;
-    try {
-      const r = JSON.parse(localStorage.getItem(key) || '{}');
-      const contestants: { name?: string; phone?: string }[] = Array.isArray(r.contestants) ? r.contestants : [];
-      const leader = r.captain ?? contestants[0] ?? {};
-      out.push({
-        id: r.id ?? key.slice(5),
-        segmentSlug: r.slug ?? 'unknown',
-        segment: labelFor(r.slug, r.segment ?? 'Unknown'),
-        teamName: r.teamName ?? '—',
-        institution: r.university ?? r.institution ?? '—',
-        leaderName: leader.name || '—',
-        leaderPhone: leader.phone || '—',
-        status: (r.status as TeamStatus) ?? 'prereg',
-        fee: typeof r.entryFee === 'string' ? r.entryFee.split(' / ')[0] : '—',
-        payment: r.payment?.trxId ? r.payment : undefined,
-        submittedAt: r.submittedAt ?? '—',
-        members: contestants.length,
-        source: 'local',
-      });
-    } catch {
-      /* ignore malformed entries */
-    }
-  }
-  return out;
-}
-
-export function loadTeams(): AdminTeam[] {
-  const overrides = readOverrides();
-  return [...loadLocalSubmissions(), ...DEMO_TEAMS].map((t) =>
-    overrides[t.id] ? { ...t, status: overrides[t.id] } : t,
-  );
-}
-
-export function updateTeamStatus(id: string, status: TeamStatus) {
-  const overrides = readOverrides();
-  overrides[id] = status;
-  localStorage.setItem(STATUS_OVERRIDES_KEY, JSON.stringify(overrides));
-  // Keep the participant-facing record (used by /dashboard) in sync
-  const raw = localStorage.getItem(`team_${id}`);
-  if (raw) {
-    try {
-      localStorage.setItem(`team_${id}`, JSON.stringify({ ...JSON.parse(raw), status }));
-    } catch {
-      /* ignore */
-    }
-  }
+/** Writes the Status cell of one row in its sheet. */
+export async function saveStatus(t: AdminTeam, status: SheetStatus): Promise<void> {
+  const res = await fetch('/api/admin/registrations', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sheet: t.sheet, row: t.row, team: t.teamName, institution: t.institution, status }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? 'Could not update the sheet.');
 }
 
 /** Parse "BDT 6,000" → 6000. */
@@ -148,10 +150,10 @@ export function formatBDT(n: number): string {
 }
 
 export function teamsToCsv(teams: AdminTeam[]): string {
-  const header = ['Team ID', 'Segment', 'Team Name', 'Institution', 'Leader', 'Phone', 'Status', 'Fee', 'Payment Method', 'TrxID', 'Submitted'];
+  const header = ['Segment', 'Team Name', 'Institution', 'Leader', 'Phone', 'Email', 'Status', 'Amount', 'Paid To', 'Sender', 'TrxID', 'Submitted'];
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = teams.map((t) =>
-    [t.id, t.segment, t.teamName, t.institution, t.leaderName, t.leaderPhone, STATUS_LABELS[t.status], t.fee, t.payment?.method ?? '', t.payment?.trxId ?? '', t.submittedAt]
+    [t.segment, t.teamName, t.institution, t.leaderName, t.leaderPhone, t.leaderEmail, t.statusText, t.fee, t.payment?.paidTo ?? '', t.payment?.sender ?? '', t.payment?.trxId ?? '', t.submittedAt]
       .map(esc)
       .join(','),
   );

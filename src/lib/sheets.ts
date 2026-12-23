@@ -119,20 +119,41 @@ export async function segmentSheetUrl(segment: string): Promise<string> {
 }
 
 export type PreregTeam = Record<string, string>;
+export interface PreregResult { team: PreregTeam; bkash: string; bkashFull: boolean }
 
-/** IUPC final registration: a team's pre-registration (needs the leader's email to match). */
-export async function getPrereg(team: string, institution: string, email: string): Promise<PreregTeam | null> {
+async function callScript<T extends { ok?: boolean; error?: string }>(payload: Record<string, unknown>, timeout = 20_000): Promise<T> {
   if (!WEBAPP_URL || !SECRET) throw new Error('not_configured');
   const res = await fetch(WEBAPP_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ secret: SECRET, action: 'getPrereg', team, institution, email }),
+    body: JSON.stringify({ secret: SECRET, ...payload }),
     redirect: 'follow',
     cache: 'no-store',
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeout),
   });
   if (!res.ok) throw new Error(`sheets_http_${res.status}`);
-  const data = (await res.json().catch(() => null)) as { ok?: boolean; error?: string; found?: boolean; team?: PreregTeam } | null;
+  const data = (await res.json().catch(() => null)) as T | null;
   if (!data?.ok) throw new Error(data?.error === 'bad_request' ? 'script_out_of_date' : data?.error ?? 'sheets_error');
-  return data.found && data.team ? data.team : null;
+  return data;
+}
+
+/** IUPC final registration: a team's pre-registration (needs the leader's email to match) + its bKash number. */
+export async function getPrereg(team: string, institution: string, email: string): Promise<PreregResult | null> {
+  const data = await callScript<{ ok?: boolean; error?: string; found?: boolean; team?: PreregTeam; bkash?: string; bkashFull?: boolean }>({ action: 'getPrereg', team, institution, email });
+  return data.found && data.team ? { team: data.team, bkash: data.bkash ?? '', bkashFull: !!data.bkashFull } : null;
+}
+
+export interface SheetRows { headers: string[]; rows: { n: number; cells: string[] }[] }
+export interface AllRows { sheets: Record<string, SheetRows>; assignments: string[][] }
+
+/** Admin: every row of these sheets (full columns — admin only!) + bKash assignments. */
+export async function listRows(sheets: string[]): Promise<AllRows> {
+  const data = await callScript<{ ok?: boolean; error?: string } & Partial<AllRows>>({ action: 'listRows', sheets }, 45_000);
+  if (!data.sheets) throw new Error('script_out_of_date');
+  return { sheets: data.sheets, assignments: data.assignments ?? [] };
+}
+
+/** Admin: set one row's Status in its sheet. */
+export async function setRowStatus(p: { sheet: string; row: number; team: string; institution: string; status: string }): Promise<void> {
+  await callScript({ action: 'setStatus', ...p });
 }

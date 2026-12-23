@@ -220,7 +220,7 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
               <CreditCard size={18} className="text-[#F5A623]" /> Payment · <span className="font-mono text-[#F5A623]">{fee}</span>
             </h2>
             <div className="flex gap-3 mb-4" role="radiogroup" aria-label="Payment method">
-              {(['bKash', 'Nagad'] as const).map((m) => (
+              {(['bKash'] as const).map((m) => (
                 <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={`flex-1 py-3 rounded-xl text-xs font-mono font-bold ${method === m ? 'btn-lux' : 'btn-ghost'}`}>
                   {m}
                 </button>

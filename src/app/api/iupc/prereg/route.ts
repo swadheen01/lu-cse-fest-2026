@@ -44,13 +44,13 @@ export async function POST(request: Request) {
     const found = await getPrereg(team, university, email);
     if (!found) {
       return Response.json(
-        { found: false, error: 'No pre-registration matches this team name, university and team leader email. Check them, or fill in the form yourself.' },
+        { found: false, error: 'No pre-registration matches this team name, university and team leader email. Use exactly what you gave in pre-registration. Still not found? Contact the organisers.' },
         { headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    return Response.json({ found: true, team: found }, { headers: { 'Cache-Control': 'no-store' } });
+    return Response.json({ found: true, team: found.team, bkash: found.bkash, bkashFull: found.bkashFull }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('[iupc/prereg]', err);
-    return Response.json({ error: 'Could not load your pre-registration right now. You can fill in the form yourself.' }, { status: 502 });
+    return Response.json({ error: 'Could not load your pre-registration right now. Please try again in a minute.' }, { status: 502 });
   }
 }

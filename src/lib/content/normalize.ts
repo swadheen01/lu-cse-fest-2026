@@ -199,6 +199,10 @@ export function normalizeContent(raw: unknown): SiteContent {
       // v5 hides the rulebook once (empty = hidden); the admin can set the link again later
       rulebookUrl: version < 5 ? '' : typeof iupc.rulebookUrl === 'string' ? safeUrl(iupc.rulebookUrl) : d.iupc.rulebookUrl,
       slots: normalizeSlots(iupc.slots, d.iupc.slots),
+      bkashNumbers: Array.isArray(iupc.bkashNumbers)
+        ? [...new Set(iupc.bkashNumbers.filter((n): n is string => typeof n === 'string').map((n) => n.replace(/[^\d+]/g, '').slice(0, 15)).filter((n) => n.length >= 11))].slice(0, 50)
+        : d.iupc.bkashNumbers,
+      teamsPerNumber: Math.round(num(iupc.teamsPerNumber, d.iupc.teamsPerNumber, 1, 1000)),
     },
     segments,
     timeline,

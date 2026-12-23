@@ -100,6 +100,14 @@ export interface SiteContent {
     rulebookUrl: string; // '' = rulebook hidden; e.g. /rules/LU-IUPC-2027-Rulebook.pdf
     /** University-wise slot allocation list (Admin → Fest & IUPC → Slot Allocation). */
     slots: IupcSlots;
+    /**
+     * Final registration bKash numbers (Admin → Fest & IUPC → bKash Numbers). Each team gets
+     * one when it loads its pre-registration; every number takes `teamsPerNumber` teams
+     * (assigned by Code.gs, kept in the "bKash Assignments" tab). Hidden from visitors.
+     * Empty = everyone pays to the IUPC segment's payment number.
+     */
+    bkashNumbers: string[];
+    teamsPerNumber: number;
   };
   segments: Segment[];
   timeline: TimelineItem[];
@@ -129,8 +137,10 @@ export interface IupcSlots {
 // ── Helpers (safe on server and client) ─────────────────────────────────────
 /** What visitors' browsers get: an unpublished IUPC slot list is left out of the page data. */
 export function publicContent(c: SiteContent): SiteContent {
-  if (c.iupc.slots.published) return c;
-  return { ...c, iupc: { ...c.iupc, slots: { ...c.iupc.slots, rows: [] } } };
+  // bKash numbers are given to each team privately (one number per 10 teams)
+  const iupc = { ...c.iupc, bkashNumbers: [] };
+  if (c.iupc.slots.published) return { ...c, iupc };
+  return { ...c, iupc: { ...iupc, slots: { ...c.iupc.slots, rows: [] } } };
 }
 
 export function formatBDT(n: number): string {
@@ -254,6 +264,8 @@ export const DEFAULT_CONTENT: SiteContent = {
     judge: '',
     rulebookUrl: '', // '' = rulebook hidden; set e.g. /rules/LU-IUPC-2027-Rulebook.pdf in admin
     slots: { published: false, note: '', rows: [] },
+    bkashNumbers: [],
+    teamsPerNumber: 10,
   },
   segments: [
     {

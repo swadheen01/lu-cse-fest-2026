@@ -28,6 +28,8 @@ function doPost(e) {
     if (body.action === 'setContent') return setContent_(body.content);
     if (body.action === 'sheetUrl') return sheetUrl_(body.segment);
     if (body.action === 'getPrereg') return getPrereg_(body.team, body.institution, body.email);
+    if (body.action === 'listRows') return listRows_(body.sheets);
+    if (body.action === 'setStatus') return setStatus_(body);
 
     var segment = cleanSheetName_(body.segment);
     var row = body.row || {};
@@ -57,6 +59,7 @@ function doPost(e) {
       }
 
       sheet.appendRow(headers.map(function (h) { return safeCell_(row[h]); }));
+      if (segment === FINAL_SEGMENT) { try { stylePaymentSheet_(sheet, headers, false); } catch (styleErr) { /* never block a registration */ } }
 
       // IUPC (pre- and final registration): email the team leader right away. Never fails
       // the registration itself — problems are written to the "Email Sent" column instead.
@@ -343,8 +346,10 @@ function getPrereg_(team, institution, email) {
   if (!row || norm_(row['Member 1 Email']) !== norm_(email) || !norm_(email)) return json_({ ok: true, found: false });
   if (/rejected/i.test(row['Status'] || '')) return json_({ ok: true, found: false });
   var out = { 'Team Name': row['Team Name'], 'Institution': row['Institution'] };
-  PREREG_FIELDS.forEach(function (k) { out[k] = row[k] || ''; });
-  return json_({ ok: true, found: true, team: out });
+  PREREG_FIELDS.forEach(function (k) { out[k] = /WhatsApp/.test(k) ? fixPhone_(row[k]) : row[k] || ''; });
+  // The team's own bKash number (one number per N teams, see assignBkash_)
+  var pay = assignBkash_(row['Team Name'], row['Institution']);
+  return json_({ ok: true, found: true, team: out, bkash: pay.number, bkashFull: pay.full });
 }
 
 /**
@@ -370,7 +375,176 @@ function withPrereg_(row) {
     found = 'Lookup failed: ' + String(err).slice(0, 80);
   }
   out['Pre-Registration Found'] = found;
+  // The number this team was given wins over what the browser sent
+  try {
+    var given = findAssignment_(row['Team Name'], row['Institution']);
+    if (given) out['Paid To'] = given.number;
+  } catch (err) { /* keep the submitted value */ }
   return out;
+}
+
+// ── bKash numbers: one number per N teams (Admin → Fest & IUPC → bKash Numbers) ──
+var ASSIGN_TAB = 'bKash Assignments';
+
+/** Numbers + teams per number from the saved site content (fallback: the IUPC payment number). */
+function bkashConfig_() {
+  var cfg = { numbers: [], per: 10 };
+  try {
+    var sheet = SpreadsheetApp.getActive().getSheetByName(CONTENT_SHEET);
+    if (!sheet || sheet.getLastRow() < 1) return cfg;
+    var c = JSON.parse(sheet.getRange(1, 1, sheet.getLastRow(), 1).getValues().map(function (r) { return String(r[0]); }).join(''));
+    var list = (c.iupc && c.iupc.bkashNumbers) || [];
+    cfg.numbers = list.map(String).filter(function (n) { return n; });
+    if (c.iupc && c.iupc.teamsPerNumber > 0) cfg.per = Number(c.iupc.teamsPerNumber);
+    if (!cfg.numbers.length) {
+      var seg = (c.segments || []).filter(function (x) { return x.slug === 'iupc'; })[0];
+      if (seg && seg.paymentNumber) { cfg.numbers = [String(seg.paymentNumber)]; cfg.per = 100000; }
+    }
+  } catch (e) { /* no numbers */ }
+  return cfg;
+}
+
+/** The assignments tab (in the iupc-final spreadsheet). */
+function assignSheet_() {
+  var ss = getOrCreateSheet_(FINAL_SEGMENT).getParent();
+  var tab = ss.getSheetByName(ASSIGN_TAB);
+  if (!tab) {
+    tab = ss.insertSheet(ASSIGN_TAB);
+    tab.getRange(1, 1, 1, 4).setValues([['Team Name', 'Institution', 'bKash Number', 'Assigned At']]).setFontWeight('bold');
+    tab.setFrozenRows(1);
+  }
+  return tab;
+}
+
+function findAssignment_(team, institution) {
+  var tab = assignSheet_();
+  if (tab.getLastRow() < 2) return null;
+  var v = tab.getRange(2, 1, tab.getLastRow() - 1, 3).getDisplayValues();
+  var key = norm_(team) + '|' + norm_(institution);
+  for (var i = 0; i < v.length; i++) {
+    if (norm_(v[i][0]) + '|' + norm_(v[i][1]) === key && v[i][2]) return { row: i + 2, number: String(v[i][2]).replace(/^'/, '') };
+  }
+  return null;
+}
+
+/**
+ * Gives a team its bKash number (same team → same number every time). Numbers are filled
+ * in the order they are listed in admin: the first N teams get number 1, the next N number 2…
+ * Committee can change a team's number by editing the "bKash Assignments" tab.
+ */
+function assignBkash_(team, institution) {
+  var cfg = bkashConfig_();
+  if (!cfg.numbers.length) return { number: '', full: false };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var tab = assignSheet_();
+    var have = findAssignment_(team, institution);
+    if (have && cfg.numbers.indexOf(have.number) >= 0) return { number: have.number, full: false };
+    var count = {};
+    if (tab.getLastRow() >= 2) {
+      tab.getRange(2, 3, tab.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) {
+        var n = String(r[0]).replace(/^'/, ''); count[n] = (count[n] || 0) + 1;
+      });
+    }
+    var pick = '';
+    for (var i = 0; i < cfg.numbers.length; i++) {
+      if ((count[cfg.numbers[i]] || 0) < cfg.per) { pick = cfg.numbers[i]; break; }
+    }
+    if (!pick) return { number: '', full: true };
+    var stamp = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'dd MMM yyyy, h:mm a');
+    if (have) tab.getRange(have.row, 3, 1, 2).setValues([["'" + pick, stamp]]); // old number was removed in admin
+    else tab.appendRow([safeCell_(team), safeCell_(institution), "'" + pick, stamp]);
+    return { number: pick, full: false };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ── Payment verification (Admin → Payments, or the Status dropdown in the sheet) ──
+var STATUS_VALUES = ['Pre-Registered', 'Shortlisted', 'Registered', 'Payment Pending', 'Confirmed', 'Rejected'];
+
+/** Status dropdown + colours + duplicate-TrxID warning on the final registration sheet. */
+function stylePaymentSheet_(sheet, headers, force) {
+  var props = PropertiesService.getScriptProperties();
+  var flag = 'STYLED_' + sheet.getSheetId() + '_' + headers.length;
+  if (!force && props.getProperty(flag)) return;
+  var st = headers.indexOf('Status') + 1, trx = headers.indexOf('TrxID') + 1;
+  if (st < 1) return;
+  var max = Math.max(sheet.getMaxRows() - 1, 500);
+  var status = sheet.getRange(2, st, max, 1);
+  status.setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Payment Pending', 'Confirmed', 'Rejected'], true).setAllowInvalid(true).build());
+  var col = function (c) { return sheet.getRange(1, c).getA1Notation().replace(/\d+/g, ''); };
+  var rules = [
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Confirmed').setBackground('#D1FAE5').setFontColor('#065F46').setRanges([status]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Rejected').setBackground('#FEE2E2').setFontColor('#991B1B').setRanges([status]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Payment Pending').setBackground('#FEF3C7').setFontColor('#92400E').setRanges([status]).build(),
+  ];
+  if (trx > 0) {
+    var L = col(trx);
+    rules.push(SpreadsheetApp.newConditionalFormatRule()
+      .whenFormulaSatisfied('=AND($' + L + '2<>"",COUNTIF($' + L + ':$' + L + ',$' + L + '2)>1)')
+      .setBackground('#FECACA').setRanges([sheet.getRange(2, trx, max, 1)]).build());
+  }
+  sheet.setConditionalFormatRules(rules);
+  props.setProperty(flag, '1');
+}
+
+/** Run by hand to (re)apply the Status dropdown and colours to the final registration sheet. */
+function setupPaymentSheet() {
+  var sheet = findSheet_(FINAL_SEGMENT);
+  if (!sheet || sheet.getLastColumn() < 1) { Logger.log('No final registrations yet — it is set up automatically with the first one.'); return; }
+  var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
+  stylePaymentSheet_(sheet, headers, true);
+  Logger.log('Status dropdown and colours are on: ' + sheet.getParent().getUrl());
+}
+
+/** Admin: every row of the given sheets (with row numbers) + the bKash assignments. */
+function listRows_(names) {
+  var out = { ok: true, sheets: {}, assignments: [] };
+  (Array.isArray(names) ? names : []).slice(0, 40).forEach(function (n) {
+    var name = cleanSheetName_(n);
+    var sheet = name ? findSheet_(name) : null;
+    if (!sheet || sheet.getLastRow() < 1) { out.sheets[name] = { headers: [], rows: [] }; return; }
+    var v = sheet.getDataRange().getDisplayValues();
+    var rows = [];
+    for (var r = 1; r < v.length; r++) if (v[r].join('').trim() !== '') rows.push({ n: r + 1, cells: v[r] });
+    out.sheets[name] = { headers: v[0], rows: rows };
+  });
+  try {
+    var fin = findSheet_(FINAL_SEGMENT);
+    var tab = fin ? fin.getParent().getSheetByName(ASSIGN_TAB) : null;
+    if (tab && tab.getLastRow() >= 2) out.assignments = tab.getRange(2, 1, tab.getLastRow() - 1, 4).getDisplayValues();
+  } catch (e) { /* none yet */ }
+  return json_(out);
+}
+
+/** Admin: change one row's Status (row number + team name must still match; else found by team + institution). */
+function setStatus_(b) {
+  var name = cleanSheetName_(b.sheet);
+  if (STATUS_VALUES.indexOf(b.status) < 0) return json_({ ok: false, error: 'bad_status' });
+  var sheet = name ? findSheet_(name) : null;
+  if (!sheet) return json_({ ok: false, error: 'no_sheet' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var headers = ensureHeaders_(sheet, ['Status', 'Status Updated At']);
+    var ti = headers.indexOf('Team Name'), ii = headers.indexOf('Institution');
+    var v = sheet.getRange(1, 1, sheet.getLastRow(), headers.length).getDisplayValues();
+    var row = Number(b.row) || 0;
+    var same = function (r) { return r >= 2 && r <= v.length && ti >= 0 && norm_(v[r - 1][ti]) === norm_(b.team) && (ii < 0 || !b.institution || norm_(v[r - 1][ii]) === norm_(b.institution)); };
+    if (!same(row)) {
+      row = 0;
+      for (var r = 2; r <= v.length; r++) if (same(r)) { row = r; break; }
+    }
+    if (!row) return json_({ ok: false, error: 'not_found' });
+    sheet.getRange(row, headers.indexOf('Status') + 1).setValue(b.status);
+    sheet.getRange(row, headers.indexOf('Status Updated At') + 1).setValue(Utilities.formatDate(new Date(), 'Asia/Dhaka', 'dd MMM yyyy, h:mm a'));
+    return json_({ ok: true, row: row });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function buildIupcFinalEmail_(row) {
@@ -527,7 +701,15 @@ function ensureHeaders_(sheet, keys) {
 function safeCell_(v) {
   if (v === null || v === undefined) return '';
   var s = String(v).slice(0, 1000);
-  return /^[=+\-@]/.test(s) ? "'" + s : s;
+  // Leading ' keeps text as text: formulas (=,+,-,@) and long digit strings like
+  // phone numbers / TrxIDs (otherwise Sheets drops the leading 0 of 01712345678)
+  return /^[=+\-@]/.test(s) || /^\d{6,}$/.test(s) ? "'" + s : s;
+}
+
+/** Phone numbers saved before the fix lost their leading 0 (1712345678 → 01712345678). */
+function fixPhone_(v) {
+  var s = String(v || '').replace(/^'/, '').trim();
+  return /^1[3-9]\d{8}$/.test(s) ? '0' + s : s;
 }
 
 function norm_(v) {

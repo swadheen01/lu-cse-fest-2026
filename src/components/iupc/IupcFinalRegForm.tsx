@@ -29,7 +29,9 @@ interface Draft {
   withCoach: boolean | null;
   coach: { name: string; designation: string; email: string; whatsapp: string };
   members: [Member, Member, Member];
-  method: 'bKash' | 'Nagad';
+  /** bKash number given to this team (from "Load my pre-registration"), and for which team. */
+  payTo: string;
+  payFor: string;
   sender: string;
   trxId: string;
   agreed: boolean;
@@ -44,7 +46,8 @@ const emptyDraft = (): Draft => ({
   withCoach: null,
   coach: { name: '', designation: '', email: '', whatsapp: '' },
   members: [emptyMember(), emptyMember(), emptyMember()],
-  method: 'bKash',
+  payTo: '',
+  payFor: '',
   sender: '',
   trxId: '',
   agreed: false,
@@ -67,6 +70,7 @@ function loadDraft(): Draft {
 }
 
 const cleanPhone = (v: string) => v.replace(/[\s()-]/g, '');
+const teamKey = (team: string, uni: string) => `${team.trim().toLowerCase()}|${uni.trim().toLowerCase()}`;
 const isBdMobile = (v: string) => /^(\+?88)?01[3-9]\d{8}$/.test(cleanPhone(v));
 const isTrxId = (v: string) => /^[A-Za-z0-9]{6,20}$/.test(v.trim());
 const isCfHandle = (v: string) => /^[A-Za-z0-9_.-]{3,24}$/.test(v.trim());
@@ -105,6 +109,7 @@ export default function IupcFinalRegForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [lookup, setLookup] = useState<{ state: 'idle' | 'busy' | 'ok' | 'miss'; msg: string }>({ state: 'idle', msg: '' });
+  const [payFull, setPayFull] = useState(false);
   const honeypot = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -122,7 +127,8 @@ export default function IupcFinalRegForm() {
   if (iupc && !iupc.announced) return <SegmentSoonPage />;
 
   const open = content.iupc.activePhase === 'registration' && iupc?.registrationStatus === 'open';
-  const payTo = (iupc?.paymentNumber ?? '').trim();
+  // Each team pays to its own bKash number (one number per 10 teams), given when it loads its pre-registration
+  const payTo = draft.payTo && draft.payFor === teamKey(draft.teamName, draft.university) ? draft.payTo : '';
   const fee = draft.withCoach === null ? null : draft.withCoach ? content.iupc.feeWithCoach : content.iupc.feeWithoutCoach;
   const slotUnis = content.iupc.slots.published ? content.iupc.slots.rows.filter((r) => r.slots > 0).map((r) => r.university) : [];
   const set = (fn: (d: Draft) => Draft) => setDraft(fn);
@@ -148,15 +154,18 @@ export default function IupcFinalRegForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ team: draft.teamName, university: draft.university, email: leaderEmail }),
       });
-      const data = (await res.json().catch(() => ({}))) as { found?: boolean; team?: Record<string, string>; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { found?: boolean; team?: Record<string, string>; error?: string; bkash?: string; bkashFull?: boolean };
       if (!res.ok || !data.found || !data.team) {
-        setLookup({ state: 'miss', msg: data.error ?? 'Could not find your pre-registration. You can fill in the form yourself.' });
+        setLookup({ state: 'miss', msg: data.error ?? 'Could not find your pre-registration. Check team name, university and team leader email.' });
         return;
       }
       const t = data.team;
       const g = (k: string) => (t[k] ?? '').trim();
+      setPayFull(!!data.bkashFull);
       set((d) => ({
         ...d,
+        payTo: (data.bkash ?? '').trim(),
+        payFor: teamKey(d.teamName, d.university),
         coach: { ...d.coach, name: g('Coach Name') || d.coach.name, designation: g('Coach Designation') || d.coach.designation, email: g('Coach Email') || d.coach.email },
         members: [0, 1, 2].map((i) => {
           const n = i + 1;
@@ -172,14 +181,14 @@ export default function IupcFinalRegForm() {
       }));
       setLookup({ state: 'ok', msg: 'Pre-registration loaded. Check every field below and edit anything that changed.' });
     } catch {
-      setLookup({ state: 'miss', msg: 'Network error. You can fill in the form yourself.' });
+      setLookup({ state: 'miss', msg: 'Network error. Please try again.' });
     }
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); // native `required` checks have already passed
     setError(null);
-    if (!payTo) return setError('The payment number is not published yet. Please try again later.');
+    if (!payTo) return setError('Press "Load my pre-registration" in step 1 to get your bKash number first.');
     if (draft.withCoach === null) return setError('Choose whether your team comes with a coach.');
     if (draft.withCoach && !isBdMobile(draft.coach.whatsapp)) return setError('Enter a valid WhatsApp number for the coach (e.g. 01712345678).');
     for (let i = 0; i < 3; i++) {
@@ -187,7 +196,7 @@ export default function IupcFinalRegForm() {
       if (!isBdMobile(m.whatsapp)) return setError(`Member ${i + 1}: enter a valid WhatsApp number (e.g. 01712345678).`);
       if (!isCfHandle(m.cf)) return setError(`Member ${i + 1}: Codeforces handle should be 3–24 letters, digits, _ . or -`);
     }
-    if (!isBdMobile(draft.sender)) return setError(`Enter the ${draft.method} number you paid from (e.g. 01712345678).`);
+    if (!isBdMobile(draft.sender)) return setError('Enter the bKash number you paid from (e.g. 01712345678).');
     if (!isTrxId(draft.trxId)) return setError('Transaction ID should be 6–20 letters and digits, exactly as in the payment SMS.');
 
     setSubmitting(true);
@@ -217,7 +226,7 @@ export default function IupcFinalRegForm() {
     });
     Object.assign(fields, {
       'Amount': amount,
-      'Payment Method': draft.method,
+      'Payment Method': 'bKash',
       'Paid To': payTo,
       'Sender Number': cleanPhone(draft.sender),
       'TrxID': draft.trxId.trim().toUpperCase(),
@@ -387,32 +396,22 @@ export default function IupcFinalRegForm() {
             </Section>
 
             <Section n={4} title="Payment" Icon={CreditCard}>
-              <div className="flex gap-3">
-                {(['bKash', 'Nagad'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={draft.method === m}
-                    onClick={() => set((d) => ({ ...d, method: m }))}
-                    className={`flex-1 py-3 rounded-xl border text-xs font-mono font-bold transition ${draft.method === m ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]' : 'border-slate-700 text-slate-400 hover:border-slate-500'}`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <div className="p-4 rounded-xl border border-[#38BDF8]/30 bg-[#38BDF8]/[0.06] text-sm text-slate-300 space-y-1">
+              <div className="p-4 rounded-xl border border-[#E2136E]/35 bg-[#E2136E]/[0.07] text-sm text-slate-300 space-y-1.5">
+                <p className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#F472B6]">bKash only · Send Money</p>
                 {payTo ? (
                   <p>
-                    Send Money <strong className="font-mono text-[#F5A623]">{fee === null ? '(choose coach option)' : formatBDT(fee)}</strong> to{' '}
-                    <strong className="font-mono text-[#38BDF8]">{payTo}</strong> ({draft.method} Personal), then enter the details below.
+                    Send Money <strong className="font-mono text-[#F5A623]">{fee === null ? '(choose coach option)' : formatBDT(fee)}</strong> to your team&apos;s bKash number{' '}
+                    <strong className="font-mono text-lg text-white tracking-wider">{payTo}</strong> (bKash Personal), then enter the details below.
                   </p>
+                ) : payFull ? (
+                  <p className="text-[#F5A623]">All payment numbers are full right now. Please contact the organisers{content.fest.contactPhone ? ` (${content.fest.contactPhone})` : ''}.</p>
                 ) : (
-                  <p className="text-[#F5A623]">The payment number will be shown here soon.</p>
+                  <p className="text-[#F5A623]">Your team&apos;s bKash number appears here after you press <strong>Load my pre-registration</strong> in step 1.</p>
                 )}
-                <p className="text-[11px] text-slate-500">Keep the payment SMS until your slot is confirmed.</p>
+                <p className="text-[11px] text-slate-500">Each team has its own payment number — pay only to the number shown here. Keep the payment SMS until your slot is confirmed.</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field id="sender" label={`${draft.method} Number You Paid From *`}>
+                <Field id="sender" label="bKash Number You Paid From *">
                   <input id="sender" type="tel" required inputMode="tel" value={draft.sender} onChange={(e) => set((d) => ({ ...d, sender: e.target.value }))} placeholder="01XXXXXXXXX" className={`${inputCls} font-mono`} />
                 </Field>
                 <Field id="trx" label="Transaction ID (TrxID) *">

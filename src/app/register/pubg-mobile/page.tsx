@@ -415,7 +415,7 @@ function PubgMobileRegistrationPageForm() {
               {/* Payment Box */}
               <div className="p-4 rounded-2xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-800 border-slate-300 space-y-4">
                 <div className="flex gap-4">
-                  {(['bKash', 'Nagad'] as const).map((method) => (
+                  {(['bKash'] as const).map((method) => (
                     <button
                       key={method}
                       type="button"

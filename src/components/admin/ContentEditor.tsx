@@ -276,6 +276,15 @@ export default function ContentEditor() {
           <div className="xl:col-span-2">
             <SlotAllocationCard slots={draft.iupc.slots} slotDate={draft.iupc.slotPublication} update={(fn) => update((d) => { fn(d.iupc.slots); })} />
           </div>
+          <div className="xl:col-span-2">
+            <BkashNumbersCard
+              numbers={draft.iupc.bkashNumbers}
+              perNumber={draft.iupc.teamsPerNumber}
+              teams={draft.iupc.slots.rows.reduce((n, r) => n + (r.slots || 0), 0)}
+              onNumbers={(list) => update((d) => { d.iupc.bkashNumbers = list; })}
+              onPer={(v) => update((d) => { d.iupc.teamsPerNumber = v; })}
+            />
+          </div>
           <Card title="Contact & Social">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Email"><Text type="email" value={draft.fest.contactEmail} onChange={(v) => update((d) => { d.fest.contactEmail = v; })} /></Field>
@@ -492,6 +501,53 @@ function parseSlotTable(text: string): IupcSlotRow[] {
       teams: (team >= 0 ? r[team] ?? '' : '').slice(0, 1000),
     }))
     .filter((r) => r.university);
+}
+
+/**
+ * IUPC final registration bKash numbers: every number takes N teams (default 10).
+ * Code.gs gives each team its number when it loads its pre-registration
+ * (first N teams → number 1, next N → number 2, …) and keeps the list in the
+ * "bKash Assignments" tab of the IUPC final registration spreadsheet.
+ */
+function BkashNumbersCard({ numbers, perNumber, teams, onNumbers, onPer }: { numbers: string[]; perNumber: number; teams: number; onNumbers: (l: string[]) => void; onPer: (v: number) => void }) {
+  const [text, setText] = useState(numbers.join('\n'));
+  const lines = text.split(/[\n,]+/).map((l) => l.trim()).filter(Boolean);
+  const clean = (l: string) => l.replace(/[^\d+]/g, '');
+  const valid = (l: string) => /^(\+?88)?01[3-9]\d{8}$/.test(clean(l));
+  const bad = lines.filter((l) => !valid(l));
+  const capacity = numbers.length * perNumber;
+  const change = (v: string) => {
+    setText(v);
+    onNumbers([...new Set(v.split(/[\n,]+/).map((l) => clean(l.trim())).filter((l) => /^(\+?88)?01[3-9]\d{8}$/.test(l)))]);
+  };
+  return (
+    <Card title="IUPC bKash Numbers (final registration)">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-5">
+        <div>
+          <Field label="bKash numbers — one per line" hint="Teams get them in this order: the first teams fill number 1, the next teams number 2, and so on.">
+            <textarea value={text} onChange={(e) => change(e.target.value)} rows={8} placeholder={'01XXXXXXXXX\n01XXXXXXXXX'} className={`${inputCls} font-mono`} />
+          </Field>
+          {bad.length > 0 && <p className="mt-1 text-[11px] text-[#FCA5A5]">Not a valid bKash number (skipped): {bad.join(', ')}</p>}
+        </div>
+        <div className="space-y-4">
+          <Field label="Teams per number"><Num value={perNumber} min={1} max={1000} onChange={(v) => onPer(Math.max(1, Math.round(v) || 1))} /></Field>
+          <div className="p-3 rounded-xl border border-slate-800 bg-[#0D0F1A] text-xs font-mono space-y-1">
+            <p className="text-slate-400">{numbers.length} numbers × {perNumber} teams = <span className="text-white font-bold">{capacity}</span> teams</p>
+            {teams > 0 && (
+              <p className={capacity >= teams ? 'text-emerald-400' : 'text-[#F5A623]'}>
+                Slot list: {teams} slots{capacity < teams ? ` — add ${Math.ceil((teams - capacity) / perNumber)} more number(s)` : ' — enough'}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+      <p className="mt-4 text-[11px] text-slate-500 leading-relaxed">
+        A team sees its own number on the final registration page after it presses “Load my pre-registration”, and the same team always gets the same number.
+        Who got which number: “Open Google Sheet” for <span className="font-mono">iupc-final</span> → tab <strong className="text-slate-300">bKash Assignments</strong> (edit a cell there to move a team).
+        These numbers are never shown on the public website. Empty list = everyone pays to the IUPC segment&apos;s bKash number.
+      </p>
+    </Card>
+  );
 }
 
 function SlotAllocationCard({ slots, slotDate, update }: { slots: IupcSlots; slotDate: string; update: (fn: (s: IupcSlots) => void) => void }) {
@@ -717,7 +773,7 @@ function SegmentForm({
       <p className="-mt-3 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top) to put it live.</p>
       {seg.slug === 'iupc' && (
         <p className="-mt-2 text-[11px] text-slate-400">
-          IUPC slot list (upload + ON/OFF): <strong className="text-slate-200">Fest &amp; IUPC</strong> tab → “IUPC Slot Allocation”. Final registration uses the <strong className="text-slate-200">bKash / Nagad number</strong> below (Registration card).
+          IUPC slot list (upload + ON/OFF): <strong className="text-slate-200">Fest &amp; IUPC</strong> tab → “IUPC Slot Allocation”. Final registration bKash numbers (one per 10 teams): <strong className="text-slate-200">Fest &amp; IUPC</strong> tab → “bKash Numbers”.
         </p>
       )}
       <SheetLink key={seg.slug} slug={seg.slug} />
@@ -781,7 +837,7 @@ function SegmentForm({
           <Field label="Registration deadline" hint={seg.slug === 'iupc' ? 'IUPC deadline follows the Timeline (pre-registration / final registration closes)' : undefined}>
             <Text value={seg.regDeadline} disabled={seg.slug === 'iupc'} onChange={(v) => set('regDeadline', v)} className="disabled:opacity-50" />
           </Field>
-          <Field label="bKash / Nagad number" hint="Leave empty for no online payment"><Text value={seg.paymentNumber} onChange={(v) => set('paymentNumber', v)} className="font-mono" /></Field>
+          <Field label="bKash number" hint={seg.slug === 'iupc' ? 'IUPC final registration uses the bKash numbers list in Fest & IUPC (this one is used only if that list is empty)' : 'Leave empty for no online payment'}><Text value={seg.paymentNumber} onChange={(v) => set('paymentNumber', v)} className="font-mono" /></Field>
           <Field label="Registration mode">
             <Select<RegistrationMode> value={seg.registrationMode} onChange={(v) => set('registrationMode', v)} options={[{ value: 'online', label: 'Online form' }, { value: 'onsite', label: 'On-site only' }, { value: 'none', label: 'No registration' }]} />
           </Field>

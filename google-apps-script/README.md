@@ -89,6 +89,24 @@ Functions you can run from the editor (choose it in the toolbar, then **Run ▶*
   `sendPendingIupcEmails` and the hourly trigger cover these rows too. Preview: run `testIupcFinalEmail`.
 - Committee: verify the TrxID, then set `Status` (e.g. `Confirmed`).
 
+## bKash numbers (one per 10 teams) and payment verification
+
+- **Numbers:** Admin → Site Content → Fest & IUPC → "IUPC bKash Numbers" — one number per line,
+  "Teams per number" (default 10). Save & Publish. When a team presses "Load my pre-registration"
+  on the final registration page, the script gives it a number (first 10 teams → number 1, next 10
+  → number 2, …; the same team always gets the same number) and writes it to the
+  **bKash Assignments** tab of the `iupc-final` spreadsheet. Edit a cell there to move a team.
+  On submit, `Paid To` is always the team's assigned number. The numbers are never sent to visitors.
+- **Verify a payment (easiest):** Admin → Payments → pick your bKash number → find the TrxID in that
+  bKash app's statement → check amount + sender → **Verify** (or Reject). The script writes
+  `Confirmed` / `Rejected` in the Status column and the time in `Status Updated At`. Undo moves it back
+  to `Payment Pending`. Admin → Teams can set any status for any sheet.
+- **In the sheet itself:** the `iupc-final` Status column has a dropdown (Payment Pending / Confirmed /
+  Rejected) with colours, and a TrxID used twice turns red. Run `setupPaymentSheet` once by hand to
+  apply them to an existing sheet.
+- Phone numbers and TrxIDs are now saved as text (rows saved earlier may show `1712345678` without
+  the leading 0 — the admin panel and the final-registration loader add it back).
+
 ## Updating the script later
 After editing `Code.gs`: **Deploy → Manage deployments → ✏ Edit → Version: New version → Deploy**. The URL stays the same.
 
