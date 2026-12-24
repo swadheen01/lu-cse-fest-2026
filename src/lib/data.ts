@@ -110,6 +110,8 @@ export interface SiteContent {
     teamsPerNumber: number;
     /** Teams selected by their universities for the slots; shown on /iupc with Paid / Unpaid. */
     selected: IupcSelected;
+    /** Waiting list: get a slot (in serial order) if a selected university gives one up. */
+    waiting: IupcWaiting;
   };
   segments: Segment[];
   timeline: TimelineItem[];
@@ -140,6 +142,19 @@ export interface IupcSelected {
   rows: IupcSelectedRow[];
 }
 
+/** One waiting-list place (Admin → Fest & IUPC → Waiting List). */
+export interface IupcWaitingRow {
+  /** As given by the committee, e.g. "101"; empty = numbered by position */
+  serial: string;
+  university: string;
+}
+export interface IupcWaiting {
+  /** Off = section hidden on /iupc (rows are not sent to visitors) */
+  published: boolean;
+  note: string;
+  rows: IupcWaitingRow[];
+}
+
 /** Final registration is only for the published selected teams (when that list is on). */
 export const teamKey = (team: string, university: string) =>
   `${team.trim().toLowerCase().replace(/\s+/g, ' ')}|${university.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}`;
@@ -159,6 +174,7 @@ export function publicContent(c: SiteContent): SiteContent {
   const iupc = { ...c.iupc, bkashNumbers: [] };
   if (!c.iupc.slots.published) iupc.slots = { ...c.iupc.slots, rows: [] };
   if (!c.iupc.selected.published) iupc.selected = { ...c.iupc.selected, rows: [] };
+  if (!c.iupc.waiting.published) iupc.waiting = { ...c.iupc.waiting, rows: [] };
   return { ...c, iupc };
 }
 
@@ -286,6 +302,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     bkashNumbers: [],
     teamsPerNumber: 10,
     selected: { published: false, note: '', rows: [] },
+    waiting: { published: false, note: '', rows: [] },
   },
   segments: [
     {

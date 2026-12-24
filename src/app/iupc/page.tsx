@@ -7,6 +7,7 @@ import { useContent } from '@/components/ContentProvider'
 import IupcRegistrationButtons from '@/components/IupcRegistrationButtons'
 import RegisteredTeams from '@/components/RegisteredTeams'
 import IupcSlotList from '@/components/IupcSlotList'
+import IupcWaitingList from '@/components/IupcWaitingList'
 import IupcSelectedTeams from '@/components/IupcSelectedTeams'
 import SegmentBackdrop from '@/components/SegmentBackdrop'
 import PrizeList from '@/components/PrizeList'
@@ -115,6 +116,11 @@ export default function IUPCPage() {
               View Slot Allocation ↓
             </a>
           )}
+          {content.iupc.waiting.published && content.iupc.waiting.rows.length > 0 && (
+            <a href="#waiting" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
+              View Waiting List ↓
+            </a>
+          )}
           {content.iupc.selected.published && content.iupc.selected.rows.length > 0 && (
             <a href="#selected" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
               View Selected Teams ↓
@@ -134,6 +140,13 @@ export default function IUPCPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         <IupcSlotList />
       </div>
+
+      {/* ── Waiting list — gets a slot if a university gives one up; only when turned on in admin ── */}
+      {content.iupc.waiting.published && content.iupc.waiting.rows.length > 0 && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+          <IupcWaitingList />
+        </div>
+      )}
 
       {/* ── Selected teams (chosen by universities) with Paid / Unpaid — once the slot list is out ── */}
       {(content.iupc.selected.published || content.iupc.slots.published) && (

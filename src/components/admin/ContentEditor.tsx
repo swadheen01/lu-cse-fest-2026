@@ -28,6 +28,8 @@ import {
   type RegistrationStatus,
   type IupcSlots,
   type IupcSlotRow,
+  type IupcWaiting,
+  type IupcWaitingRow,
   type IupcSelected,
   type IupcSelectedRow,
 } from '@/lib/data';
@@ -279,6 +281,9 @@ export default function ContentEditor() {
             <SlotAllocationCard slots={draft.iupc.slots} slotDate={draft.iupc.slotPublication} update={(fn) => update((d) => { fn(d.iupc.slots); })} />
           </div>
           <div className="xl:col-span-2">
+            <WaitingListCard waiting={draft.iupc.waiting} slots={draft.iupc.slots.rows} update={(fn) => update((d) => { fn(d.iupc.waiting); })} />
+          </div>
+          <div className="xl:col-span-2">
             <SelectedTeamsCard selected={draft.iupc.selected} slots={draft.iupc.slots.rows} update={(fn) => update((d) => { fn(d.iupc.selected); })} />
           </div>
           <div className="xl:col-span-2">
@@ -524,6 +529,146 @@ function parseSelectedTable(text: string): IupcSelectedRow[] {
   return table
     .map((r) => ({ team: (r[team] ?? '').slice(0, 120), university: (uni >= 0 ? r[uni] ?? '' : '').slice(0, 160) }))
     .filter((r) => r.team);
+}
+
+/** Rows from a CSV / pasted cells: Serial, Institution (Serial optional). */
+function parseWaitingTable(text: string): IupcWaitingRow[] {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) && !lines.some((l) => l.includes(',')) ? ';' : ',';
+  const table = lines.map((l) => splitLine(l, sep).map((c) => c.trim()));
+  let serial = -1, uni = 0;
+  const head = table[0].map((h) => h.toLowerCase());
+  if (head.some((h) => /^(serial|serial no\.?|sl\.?|sl\.? no\.?|s\.? ?no\.?|no\.?|#|university|institution|institute|university name|name)$/.test(h))) {
+    const find = (re: RegExp) => head.findIndex((h) => re.test(h));
+    serial = find(/serial|^sl|^no|^#/);
+    uni = Math.max(0, find(/univ|institut|college|name/));
+    table.shift();
+  } else if (table[0].length > 1 && /^\d+$/.test(table[0][0])) {
+    serial = 0; uni = 1; // no header: "101 | University"
+  }
+  return table
+    .map((r) => ({ serial: (serial >= 0 ? r[serial] ?? '' : '').slice(0, 12), university: (r[uni] ?? '').slice(0, 160) }))
+    .filter((r) => r.university);
+}
+
+/**
+ * Waiting list: universities that get a slot, in serial order, if a university with a slot
+ * gives it up. Shown on /iupc (#waiting) right after the slot list, only while ON.
+ */
+function WaitingListCard({ waiting, slots, update }: { waiting: IupcWaiting; slots: IupcSlotRow[]; update: (fn: (s: IupcWaiting) => void) => void }) {
+  const [paste, setPaste] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const load = (text: string, from: string) => {
+    const rows = parseWaitingTable(text);
+    if (!rows.length) { setMsg(`No rows found in ${from}. Use columns: Serial, Institution.`); return; }
+    if (waiting.rows.length && !window.confirm(`Replace the current waiting list (${waiting.rows.length} rows) with ${rows.length} from ${from}?`)) return;
+    update((s) => { s.rows = rows; });
+    setMsg(`Loaded ${rows.length} rows from ${from}. Check them, then Save & Publish.`);
+    setPaste('');
+  };
+
+  const exportCsv = () => {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const csv = ['Serial,Institution', ...waiting.rows.map((r, i) => [r.serial || String(i + 1), r.university].map(esc).join(','))].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
+    a.download = 'iupc-waiting-list.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const serials = waiting.rows.map((r) => r.serial).filter(Boolean);
+  const dupSerials = [...new Set(serials.filter((x, i) => serials.indexOf(x) !== i))];
+  const key = (u: string) => u.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const slotKeys = new Set(slots.map((s) => key(s.university)));
+  const notInSlots = slots.length ? [...new Set(waiting.rows.filter((r) => !slotKeys.has(key(r.university))).map((r) => r.university))] : [];
+
+  return (
+    <Card title="IUPC Waiting List" actions={<span className="text-[10px] font-mono text-slate-500">{waiting.rows.length} rows</span>}>
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 p-4 mb-4 rounded-2xl border ${waiting.published ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-[#F5A623]/35 bg-[#F5A623]/[0.06]'}`}>
+        <div className="flex-1">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Waiting list on the website</p>
+          <p className="mt-0.5 text-sm text-white">
+            <span className={`font-bold ${waiting.published ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{waiting.published ? 'ON — published' : 'OFF — hidden'}</span>
+            <span className="text-slate-400">
+              {waiting.published ? ' · Shown on the IUPC page right after the slot allocation list.' : ' · Nothing about it is shown on the website.'}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => update((s) => { s.published = !s.published; })}
+          className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider ${waiting.published ? 'border border-slate-600 text-slate-200 hover:border-[#F5A623]' : 'bg-emerald-500 text-[#04130D] hover:bg-emerald-400'}`}
+        >
+          {waiting.published ? 'Turn OFF' : 'Turn ON (publish)'}
+        </button>
+      </div>
+      <p className="-mt-2 mb-4 text-[11px] text-slate-500">Then click <strong className="text-slate-300">Save &amp; Publish</strong> (top).</p>
+      <Field label="Note above the list (optional)">
+        <Text value={waiting.note} onChange={(v) => update((s) => { s.note = v; })} placeholder="Default: If a university does not use its slot, it goes to the next university on this list, in serial order." />
+      </Field>
+
+      <div className="mt-5 pt-4 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Upload list</span>
+          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Serial, Institution</span> (Serial optional — empty = numbered 1, 2, 3…). A university can appear more than once.</p>
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] cursor-pointer">
+              <Upload size={13} /> Upload CSV
+              <input type="file" accept=".csv,.tsv,.txt,text/csv" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) load(await f.text(), f.name); }} />
+            </label>
+            <button type="button" onClick={exportCsv} disabled={!waiting.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+              <Download size={13} /> Download CSV
+            </button>
+            <button type="button" onClick={() => { if (window.confirm('Remove every row from the waiting list?')) update((s) => { s.rows = []; }); }} disabled={!waiting.rows.length} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#E8431A] hover:text-[#E8431A] disabled:opacity-40">
+              <Trash2 size={13} /> Clear list
+            </button>
+          </div>
+        </div>
+        <div>
+          <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Or paste from a sheet</span>
+          <textarea rows={3} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Copy the cells (Serial | Institution) and paste here'} className={`${inputCls} font-mono text-xs`} />
+          <button type="button" onClick={() => load(paste, 'the pasted text')} disabled={!paste.trim()} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] disabled:opacity-40">
+            Use pasted list
+          </button>
+        </div>
+      </div>
+      {msg && <p role="status" className="mt-3 text-xs font-mono text-[#38BDF8]">{msg}</p>}
+      {(dupSerials.length > 0 || notInSlots.length > 0) && (
+        <div className="mt-3 space-y-1 text-[11px] text-[#F5A623]">
+          {dupSerials.length > 0 && <p>Serial used twice: {dupSerials.join(', ')}</p>}
+          {notInSlots.length > 0 && <p>Not in the slot list (fine if intended, else check spelling): {notInSlots.join(' · ')}</p>}
+        </div>
+      )}
+
+      <div className="mt-5 pt-4 border-t border-slate-800">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Waiting list (in order)</span>
+          <AddBtn onClick={() => update((s) => {
+            const last = Number(s.rows[s.rows.length - 1]?.serial);
+            s.rows.push({ serial: Number.isFinite(last) && last > 0 ? String(last + 1) : '', university: '' });
+          })} />
+        </div>
+        {waiting.rows.length === 0 ? (
+          <p className="text-xs text-slate-500 py-4">No rows yet — upload a CSV, paste a list or add rows.</p>
+        ) : (
+          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
+            {waiting.rows.map((r, i) => (
+              <div key={i} className="grid grid-cols-[5rem_1fr] sm:grid-cols-[5rem_minmax(0,1fr)_auto] gap-2 items-center">
+                <Text value={r.serial} onChange={(v) => update((s) => { s.rows[i].serial = v.slice(0, 12); })} placeholder={String(i + 1)} aria-label="Serial" />
+                <Text value={r.university} onChange={(v) => update((s) => { s.rows[i].university = v; })} placeholder="University" aria-label="University" />
+                <div className="col-span-2 sm:col-span-1 justify-self-end">
+                  <RowActions i={i} len={waiting.rows.length} onMove={(to) => update((s) => { s.rows = move(s.rows, i, to); })} onRemove={() => update((s) => { s.rows.splice(i, 1); })} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
 }
 
 /**
