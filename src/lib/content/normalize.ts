@@ -136,7 +136,7 @@ export function normalizeContent(raw: unknown): SiteContent {
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
     ? raw.timeline.filter(isObj).slice(0, 30).map((t) => ({
-        date: v10Date(str(t.title, '', 100), v6Date(str(t.title, '', 100), str(t.date, '', 40), version), version),
+        date: v11Date(str(t.title, '', 100), v10Date(str(t.title, '', 100), v6Date(str(t.title, '', 100), str(t.date, '', 40), version), version), version),
         title: str(t.title, '', 100),
         description: str(t.description, '', 200),
       }))
@@ -271,6 +271,12 @@ const v10Text = (t: string) =>
   t.replace('Slot allocation is announced on 20 December 2026', 'Slot allocation is announced on 23 December 2026')
     .replace('Slot allocation announced on 20 December 2026', 'Slot allocation announced on 23 December 2026');
 const v10Slot = (v: string, version: number) => (version < 10 && v === 'Dec 20, 2026' ? 'Dec 23, 2026' : v);
+// v11 (25 Dec 2026): IUPC final registration opens on 26 December 2026 (user request).
+// Applied once to older saved content; after the next admin save the admin's value is kept.
+function v11Date(title: string, date: string, version: number): string {
+  return version < 11 && title === 'IUPC Final Registration Opens' ? 'Dec 26, 2026' : date;
+}
+
 function v10Date(title: string, date: string, version: number): string {
   return version < 10 && title === 'IUPC Slot Allocation' && date === 'Dec 20, 2026' ? 'Dec 23, 2026' : date;
 }

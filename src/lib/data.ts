@@ -537,7 +537,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { date: 'Dec 12, 2026', title: 'IUPC Pre-Registration Opens', description: 'Free team pre-registration starts.' },
     { date: 'Dec 21, 2026', title: 'IUPC Pre-Registration Closes', description: 'Last date for free pre-registration.' },
     { date: 'Dec 25, 2026', title: 'IUPC Slot Allocation', description: 'Teams with a slot are announced.' },
-    { date: 'Dec 25, 2026', title: 'IUPC Final Registration Opens', description: 'Allocated teams pay the fee to confirm.' },
+    { date: 'Dec 26, 2026', title: 'IUPC Final Registration Opens', description: 'Allocated teams pay the fee to confirm.' },
     { date: 'Jan 2, 2027', title: 'IUPC Final Registration Closes', description: 'Last date to confirm a slot.' },
     { date: 'Jan 29, 2027', title: 'Day 1 — Pre-Fest & Mock Contest', description: 'Mock Contest, Poster Presentation, E-Sports.' },
     { date: 'Jan 30, 2027', title: 'Day 2 — IUPC & Gala', description: 'IUPC (9 AM – 2 PM), Festival Arena, Award Ceremony.' },
@@ -552,7 +552,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 29–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 10,
+  contentVersion: 11,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },
