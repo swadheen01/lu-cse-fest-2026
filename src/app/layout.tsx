@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://lucsefest.com'),
   title: "LU CSE FEST 2027 | Leading University, Sylhet",
   description:
-    "LU CSE FEST 2027 — the biggest inter-university tech carnival in Sylhet. IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027 at Leading University, Ragib Nagar, Sylhet.",
+    "LU CSE FEST 2027 — the biggest inter-university tech carnival in Sylhet. IUPC, Poster Presentation, Robotics, E-Sports & Outdoor Sports. January 28–30, 2027 at Leading University, Ragib Nagar, Sylhet.",
   keywords: [
     "LU CSE FEST",
     "Leading University",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "LU CSE FEST 2027 | Leading University, Sylhet",
     description:
-      "The grandest inter-university tech carnival in Sylhet — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
+      "The grandest inter-university tech carnival in Sylhet — IUPC, Poster Presentation, Robotics, E-Sports & Outdoor Sports. January 28–30, 2027.",
     url: "/",
     siteName: "LU CSE FEST 2027",
     locale: "en_US",
@@ -86,7 +86,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "LU CSE FEST 2027 | Leading University, Sylhet",
     description:
-      "The grandest inter-university tech carnival in Sylhet — IUPC, Divisional Poster Presentation, E-Sports & Festival Arena. January 29–30, 2027.",
+      "The grandest inter-university tech carnival in Sylhet — IUPC, Poster Presentation, Robotics, E-Sports & Outdoor Sports. January 28–30, 2027.",
     images: ["/og-image.png"],
   },
 };

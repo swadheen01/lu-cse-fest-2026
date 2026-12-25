@@ -46,7 +46,7 @@ export default function IUPCPage() {
   const IUPC_PRIZE_POOL = iupc?.prizePool ?? ''
   // IUPC dates come from the admin-editable master timeline (IUPC items + fest days)
   const IUPC_TIMELINE = content.timeline
-    .filter((t) => /IUPC|^Day\s*[12]/i.test(t.title))
+    .filter((t) => /IUPC/i.test(t.title) || (/^Day\s*\d/i.test(t.title) && /IUPC|mock/i.test(`${t.title} ${t.description}`)))
     .map((t) => ({ date: t.date, label: t.title.replace(/^IUPC\s+/i, ''), desc: t.description }))
   const judge = content.iupc.judge.trim()
   const rulebook = content.iupc.rulebookUrl.trim()

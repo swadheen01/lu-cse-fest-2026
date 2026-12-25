@@ -68,7 +68,7 @@ const FAQS: FAQ[] = [
   },
   {
     q: 'Can teams arrive the previous evening?',
-    a: 'Yes! For IUPC teams especially, arriving on January 29 (Pre-Fest Day) is encouraged. The Mock Contest on January 29 afternoon (3:00 PM) is also an essential practice run. Partner hotels in the accommodation list are available for booking.',
+    a: 'Yes! For IUPC teams especially, arriving by January 29 (Day 2) is encouraged — the IUPC Mock Contest is on January 29, the day before the main contest. Partner hotels in the accommodation list are available for booking.',
   },
   {
     q: 'Is food provided during the contest?',
@@ -149,7 +149,7 @@ export default function LogisticsPage() {
         <section>
           <SectionHeader
             title="Shuttle Schedule"
-            subtitle="Free shuttles on January 29–30, 2027. First-come, first-served."
+            subtitle="Free shuttles on January 28–30, 2027. First-come, first-served."
           />
           <div className="rounded-xl border border-slate-700/60 overflow-hidden">
             {/* Header */}

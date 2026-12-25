@@ -234,7 +234,7 @@ export default function ContentEditor() {
               <Field label="Year"><Num value={draft.fest.year} min={2000} max={2100} onChange={(v) => update((d) => { d.fest.year = v; })} /></Field>
               <Field label="Tagline" className="sm:col-span-2"><Text value={draft.fest.tagline} onChange={(v) => update((d) => { d.fest.tagline = v; })} /></Field>
               <Field label="Dates label" hint="Shown in hero & menus"><Text value={draft.fest.datesLabel} onChange={(v) => update((d) => { d.fest.datesLabel = v; })} /></Field>
-              <Field label="Countdown target" hint="ISO date-time, e.g. 2027-01-29T09:00:00+06:00"><Text value={draft.fest.festDateISO} onChange={(v) => update((d) => { d.fest.festDateISO = v; })} className="font-mono" /></Field>
+              <Field label="Countdown target" hint="ISO date-time, e.g. 2027-01-28T09:00:00+06:00"><Text value={draft.fest.festDateISO} onChange={(v) => update((d) => { d.fest.festDateISO = v; })} className="font-mono" /></Field>
               <Field label="Venue name"><Text value={draft.fest.venueName} onChange={(v) => update((d) => { d.fest.venueName = v; })} /></Field>
               <Field label="Venue address"><Text value={draft.fest.venueAddress} onChange={(v) => update((d) => { d.fest.venueAddress = v; })} /></Field>
             </div>
@@ -381,7 +381,7 @@ export default function ContentEditor() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-slate-500">Write dates like “Jan 15, 2027” so the timeline shows the day and month. The last two items are styled as Day 1 and Day 2 (Finale).</p>
+          <p className="mt-3 text-[11px] text-slate-500">Write dates like “Jan 15, 2027” so the timeline shows the day and month. Items titled “Day 1”, “Day 2”, … are styled as fest days; the last one is the Finale.</p>
         </Card>
       )}
 

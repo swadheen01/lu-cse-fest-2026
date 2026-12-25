@@ -9,7 +9,12 @@ function splitDate(date: string) {
 }
 
 type Kind = 'normal' | 'day1' | 'day2';
-const kindOf = (i: number, n: number): Kind => (i === n - 1 ? 'day2' : i === n - 2 ? 'day1' : 'normal');
+// Fest days are the items titled "Day 1", "Day 2", … ; the last one is the finale (gold).
+const dayNo = (t: TimelineItem) => /^Day\s*(\d+)/i.exec(t.title)?.[1] ?? null;
+const kindOf = (items: TimelineItem[], i: number): Kind => {
+  if (!dayNo(items[i])) return 'normal';
+  return items.slice(i + 1).some((t) => dayNo(t)) ? 'day1' : 'day2';
+};
 const KIND_COLOR: Record<Kind, string> = { normal: '#38BDF8', day1: '#38BDF8', day2: '#F5A623' };
 
 function DateTile({ item, kind, size = 'lg' }: { item: TimelineItem; kind: Kind; size?: 'lg' | 'sm' }) {
@@ -40,15 +45,16 @@ function DateTile({ item, kind, size = 'lg' }: { item: TimelineItem; kind: Kind;
   );
 }
 
-function Tag({ kind }: { kind: Kind }) {
+function Tag({ kind, item }: { kind: Kind; item: TimelineItem }) {
   if (kind === 'normal') return null;
+  const n = dayNo(item);
   return (
     <span
       className={`inline-block mb-1.5 text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded ${
         kind === 'day2' ? 'bg-[#F5A623]/15 text-[#F5A623]' : 'bg-[#38BDF8]/15 text-[#38BDF8]'
       }`}
     >
-      {kind === 'day2' ? 'Day 2 · Finale' : 'Day 1'}
+      {kind === 'day2' ? `Day ${n} · Finale` : `Day ${n}`}
     </span>
   );
 }
@@ -80,7 +86,7 @@ export default async function TimelineSection() {
           </div>
 
           {TIMELINE.map((item, i) => {
-            const kind = kindOf(i, n);
+            const kind = kindOf(TIMELINE, i);
             const above = i % 2 === 0;
             const start = Math.max(1, 2 * i);
             const end = Math.min(2 * n + 1, 2 * i + 4);
@@ -102,7 +108,7 @@ export default async function TimelineSection() {
                   className={`lux-card w-full rounded-xl px-3.5 py-3 text-center ${kind === 'day2' ? 'tl-card-gold' : ''}`}
                   style={{ ['--lux-accent' as string]: KIND_COLOR[kind] }}
                 >
-                  <Tag kind={kind} />
+                  <Tag kind={kind} item={item} />
                   <h3 className="text-sm font-bold text-white font-display leading-snug">{item.title}</h3>
                   {item.description && <p className="mt-1 text-xs text-slate-400 leading-snug">{item.description}</p>}
                 </div>
@@ -122,12 +128,12 @@ export default async function TimelineSection() {
           </div>
           <ol className="space-y-3">
             {TIMELINE.map((item, i) => {
-              const kind = kindOf(i, n);
+              const kind = kindOf(TIMELINE, i);
               return (
                 <li key={`${item.title}-${i}`} className="relative flex items-center gap-4">
                   <div className="relative z-10 shrink-0"><DateTile item={item} kind={kind} size="sm" /></div>
                   <div className={`lux-card flex-1 rounded-xl px-4 py-3 ${kind === 'day2' ? 'tl-card-gold' : ''}`} style={{ ['--lux-accent' as string]: KIND_COLOR[kind] }}>
-                    <Tag kind={kind} />
+                    <Tag kind={kind} item={item} />
                     <h3 className="text-sm font-bold text-white font-display leading-snug">{item.title}</h3>
                     {item.description && <p className="mt-0.5 hidden sm:block text-xs text-slate-400 leading-snug">{item.description}</p>}
                   </div>

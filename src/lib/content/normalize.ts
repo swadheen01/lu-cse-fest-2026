@@ -142,6 +142,10 @@ export function normalizeContent(raw: unknown): SiteContent {
         description: str(t.description, '', 200),
       }))
     : d.timeline;
+  // v13: three fest days (Jan 28 · 29 · 30) replace the old Day 1 / Day 2 items once
+  const timelineV13 = version < 13
+    ? timeline.filter((t) => !/^Day\s*\d/i.test(t.title)).concat(d.timeline.filter((t) => /^Day\s*\d/i.test(t.title)))
+    : timeline;
 
   const cm = isObj(raw.committee) ? raw.committee : {};
   const members: CommitteeMember[] = Array.isArray(cm.members)
@@ -168,8 +172,9 @@ export function normalizeContent(raw: unknown): SiteContent {
       name: str(f.name, d.fest.name, 60),
       year: num(f.year, d.fest.year, 2000, 2100),
       tagline: str(f.tagline, d.fest.tagline, 120),
-      festDateISO: str(f.festDateISO, d.fest.festDateISO, 40),
-      datesLabel: str(f.datesLabel, d.fest.datesLabel, 60),
+      // v13: fest moved to January 28–30, 2027 (official segment details) — applied once
+      festDateISO: version < 13 ? d.fest.festDateISO : str(f.festDateISO, d.fest.festDateISO, 40),
+      datesLabel: version < 13 ? d.fest.datesLabel : str(f.datesLabel, d.fest.datesLabel, 60),
       venueName: str(f.venueName, d.fest.venueName, 80),
       venueAddress: str(f.venueAddress, d.fest.venueAddress, 160),
       totalPrizePool: str(f.totalPrizePool, d.fest.totalPrizePool, 40),
@@ -208,8 +213,8 @@ export function normalizeContent(raw: unknown): SiteContent {
       waiting: normalizeWaiting(iupc.waiting, d.iupc.waiting),
     },
     segments,
-    timeline,
-    marquee: preV3 ? d.marquee : strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)),
+    timeline: timelineV13,
+    marquee: preV3 ? d.marquee : v13Marquee(strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)), d.marquee, version),
     shuttle,
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,
@@ -240,6 +245,18 @@ function v12Segments(saved: Segment[], defaults: Segment[]): Segment[] {
   });
   const known = new Set(defaults.map((d) => d.slug));
   return out.concat(saved.filter((s) => !known.has(s.slug) && !V12_REMOVED.has(s.slug)));
+}
+
+// v13: marquee lines for removed segments go, the old FIFA/eFootball line is replaced by the
+// current segment lines, and the fest date line moves to January 28–30 (applied once).
+const V13_DROP = new Set(['FIFA Tournament & eFootball — BDT 15,000 each', 'FIFA Open Challenge — On-site — BDT 5,000', 'Festival Arena — Activities announced soon']);
+function v13Marquee(list: string[], defaults: string[], version: number): string[] {
+  if (version >= 13) return list;
+  const out = list.filter((m) => !V13_DROP.has(m)).map((m) => m.replace('January 29–30, 2027', 'January 28–30, 2027'));
+  const add = defaults.filter((m) => /^(Robotics|Free Fire|Treasure Hunt|eFootball —)/.test(m) && !out.includes(m));
+  const at = out.findIndex((m) => /January 28–30, 2027/.test(m));
+  out.splice(at < 0 ? out.length : at, 0, ...add);
+  return out.slice(0, 20);
 }
 
 function normalizeSlots(raw: unknown, d: SiteContent['iupc']['slots']): SiteContent['iupc']['slots'] {

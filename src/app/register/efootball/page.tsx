@@ -53,7 +53,7 @@ function EfootballRegistrationPageForm() {
       status: 'confirmed',
       entryFee: FEE,
       regDeadline: 'January 22, 2027',
-      contestDate: 'January 29, 2027',
+      contestDate: seg?.date ?? '',
       payment: { method: paymentMethod, sender: senderNumber, trxId },
       submittedAt: new Date().toLocaleDateString(),
     };
@@ -82,7 +82,7 @@ function EfootballRegistrationPageForm() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-6 text-xs sm:text-sm font-mono text-slate-300">
             <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl dark:bg-[#161D2E] bg-slate-100 border dark:border-slate-800 border-slate-300">
-              <Calendar size={14} className="text-[#F5A623]" /> January 29, 2027
+              <Calendar size={14} className="text-[#F5A623]" /> {seg?.date}
             </span>
             <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl dark:bg-[#161D2E] bg-slate-100 border dark:border-slate-800 border-slate-300">
               <User size={14} className="text-[#38BDF8]" /> Solo 1v1 Mobile
