@@ -86,7 +86,7 @@ export default function PreviousEventsSection() {
   const pos = useRef(0);
   const target = useRef(0);
   const vel = useRef(0);
-  const drag = useRef({ active: false, startX: 0, lastX: 0, lastT: 0, moved: 0, downIndex: -1, pointerId: -1 });
+  const drag = useRef({ active: false, locked: false, startX: 0, startY: 0, lastX: 0, lastT: 0, moved: 0, tap: false, downIndex: -1, pointerId: -1 });
   const spacing = useRef(300);
   const reducedMotion = useRef(false);
 
@@ -200,30 +200,53 @@ export default function PreviousEventsSection() {
   }, [autoplayOn, step, active]);
 
   // ── Pointer (mouse + touch + pen) drag with momentum ──
+  // Touch: the reel moves only after a clear sideways swipe; a vertical swipe is left to the
+  // page scroll (touch-action: pan-y), and opening a photo happens on `click`, which the browser
+  // does not fire when the touch became a scroll — so scrolling past never opens/jumps a card.
   const onPointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
     const cardEl = (e.target as HTMLElement).closest<HTMLElement>('[data-index]');
+    const mouse = e.pointerType === 'mouse';
     drag.current = {
       active: true,
+      locked: mouse,
       startX: e.clientX,
+      startY: e.clientY,
       lastX: e.clientX,
       lastT: performance.now(),
       moved: 0,
+      tap: false,
       downIndex: cardEl ? Number(cardEl.dataset.index) : -1,
       pointerId: e.pointerId,
     };
     vel.current = 0;
-    stageRef.current?.setPointerCapture(e.pointerId);
+    if (mouse) stageRef.current?.setPointerCapture(e.pointerId);
     kick.current();
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d.active || e.pointerId !== d.pointerId) return;
+    const adx = Math.abs(e.clientX - d.startX);
+    const ady = Math.abs(e.clientY - d.startY);
+    d.moved = Math.max(d.moved, adx, ady);
+    if (!d.locked) {
+      if (ady > 8 && ady >= adx) {
+        // Vertical swipe: hand it to the page scroll
+        d.active = false;
+        pos.current = target.current;
+        kick.current();
+        return;
+      }
+      if (adx < 10 || adx < ady * 1.2) return;
+      d.locked = true;
+      d.lastX = e.clientX;
+      d.lastT = performance.now();
+      return;
+    }
     const now = performance.now();
     const dx = e.clientX - d.lastX;
     const dt = Math.max(1, now - d.lastT);
-    d.moved = Math.max(d.moved, Math.abs(e.clientX - d.startX));
     const dp = -dx / spacing.current;
     pos.current += dp;
     // Smoothed velocity in cards/ms
@@ -236,21 +259,27 @@ export default function PreviousEventsSection() {
     const d = drag.current;
     if (!d.active || e.pointerId !== d.pointerId) return;
     d.active = false;
-    stageRef.current?.releasePointerCapture?.(e.pointerId);
+    if (stageRef.current?.hasPointerCapture?.(e.pointerId)) stageRef.current.releasePointerCapture(e.pointerId);
 
     kick.current();
-    if (d.moved < 6) {
-      // Treat as a tap / click
+    if (e.type === 'pointercancel' || !d.locked || d.moved < 6) {
+      // Not a swipe: settle back. A real tap is handled by onClick.
       pos.current = target.current;
-      if (d.downIndex >= 0) {
-        if (d.downIndex === mod(Math.round(target.current), N)) setLightbox(d.downIndex);
-        else goTo(d.downIndex);
-      }
+      d.tap = e.type !== 'pointercancel' && d.moved < 6;
       return;
     }
     // Momentum projection (max 2 cards of fling), then snap
     const fling = Math.max(-2, Math.min(2, vel.current * 260));
     target.current = Math.round(pos.current + fling);
+  };
+
+  const onStageClick = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const d = drag.current;
+    if (!d.tap || d.downIndex < 0) return;
+    d.tap = false;
+    if (d.downIndex === mod(Math.round(target.current), N)) setLightbox(d.downIndex);
+    else goTo(d.downIndex);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -293,12 +322,13 @@ export default function PreviousEventsSection() {
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
-          onMouseEnter={() => setHovering(true)}
-          onMouseLeave={() => setHovering(false)}
+          onClick={onStageClick}
+          onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovering(true); }}
+          onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHovering(false); }}
           className="pe-stage relative h-[440px] sm:h-[500px] outline-none focus-visible:ring-2 focus-visible:ring-[#F5A623]/60 rounded-3xl"
           style={{ perspective: '1400px', touchAction: 'pan-y' }}
         >
-          <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
+          <div className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
             {PAST_EVENTS.map((event, i) => (
               <div
                 key={event.id}
