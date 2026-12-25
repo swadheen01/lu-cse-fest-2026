@@ -35,7 +35,7 @@ import {
 } from '@/lib/data';
 
 // Segments with hand-built pages: their slug must not change.
-const LOCKED_SLUGS = new Set(['iupc', 'poster-presentation', 'pubg-mobile', 'fifa', 'efootball']);
+const LOCKED_SLUGS = new Set(['iupc', 'poster-presentation', 'fifa', 'efootball']);
 
 type Section = 'fest' | 'segments' | 'timeline' | 'marquee' | 'committee' | 'shuttle';
 const SECTIONS: { id: Section; label: string }[] = [
@@ -1096,7 +1096,7 @@ function SegmentForm({
             <Select<SegmentCategory>
               value={seg.category}
               onChange={(v) => set('category', v)}
-              options={[{ value: 'national', label: 'National' }, { value: 'divisional', label: 'Divisional' }, { value: 'esports', label: 'E-Sports' }, { value: 'festival', label: 'Festival' }]}
+              options={[{ value: 'national', label: 'National' }, { value: 'divisional', label: 'Divisional' }, { value: 'esports', label: 'E-Sports' }, { value: 'festival', label: 'Outdoor Sports' }]}
             />
           </Field>
           <Field label="Category label"><Text value={seg.categoryLabel} onChange={(v) => set('categoryLabel', v)} /></Field>

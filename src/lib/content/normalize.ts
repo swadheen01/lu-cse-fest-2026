@@ -132,6 +132,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       .map((s) => (legacy && s.slug !== 'iupc' ? { ...s, registrationStatus: 'upcoming' as const } : s))
       .map(applyV3)
       .map((s) => (version < 10 ? { ...s, highlights: s.highlights.map(v10Text) } : s));
+    if (version < 12) segments = v12Segments(segments, d.segments);
   }
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
@@ -218,6 +219,29 @@ export function normalizeContent(raw: unknown): SiteContent {
 
 // v6: the pre-registration form shows no money info — rewrite the old default
 // guideline lines that mentioned the fee (admin-written lines are kept).
+// v12 (Dec 2026): segment list from "CSE Fest All Segment Details" — applied once to saved content.
+// Removes segments that are not in the list, rewrites the facts (fee, team, date, prizes, key facts)
+// of the listed ones, and adds the new ones. IUPC and the admin's own choices (announce, registration
+// status, payment number, coordinator, venue, deadline) are kept. Segments the admin added stay at the end.
+const V12_REMOVED = new Set(['pubg-mobile', 'fifa-open-challenge', 'festival-arena', 'outdoor-games']);
+function v12Segments(saved: Segment[], defaults: Segment[]): Segment[] {
+  const bySlug = new Map(saved.map((s) => [s.slug, s]));
+  const out: Segment[] = defaults.map((def) => {
+    const s = bySlug.get(def.slug);
+    if (!s) return structuredClone(def);
+    if (def.slug === 'iupc') return s;
+    return {
+      ...s,
+      title: def.title, shortTitle: def.shortTitle, navLabel: def.navLabel, emoji: def.emoji,
+      category: def.category, categoryLabel: def.categoryLabel, tagline: def.tagline,
+      date: def.date, time: def.time, teamSize: def.teamSize, minMembers: def.minMembers, maxMembers: def.maxMembers,
+      entryFee: def.entryFee, prizePool: def.prizePool, prizes: structuredClone(def.prizes), highlights: [...def.highlights],
+    };
+  });
+  const known = new Set(defaults.map((d) => d.slug));
+  return out.concat(saved.filter((s) => !known.has(s.slug) && !V12_REMOVED.has(s.slug)));
+}
+
 function normalizeSlots(raw: unknown, d: SiteContent['iupc']['slots']): SiteContent['iupc']['slots'] {
   if (!isObj(raw)) return structuredClone(d);
   const rows = Array.isArray(raw.rows) ? raw.rows : [];

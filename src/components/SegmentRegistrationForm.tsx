@@ -14,9 +14,16 @@ interface Member {
   studentId: string;
   phone: string;
   email: string;
+  gameUid?: string;
+  inGameName?: string;
 }
 
 const emptyMember = (): Member => ({ name: '', studentId: '', phone: '', email: '' });
+
+/** Extra per-player fields (become sheet columns, e.g. "Contestants 1 Game Uid"). */
+const GAME_FIELDS: Record<string, { uid: string; ign: string }> = {
+  'free-fire': { uid: 'Free Fire UID', ign: 'In-game Name' },
+};
 
 const inputCls =
   'w-full px-4 py-3 rounded-xl bg-[#0D0F1A] border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-[#F5A623] focus:ring-2 focus:ring-[#F5A623]/15 transition';
@@ -87,6 +94,7 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
   const fee = s.entryFee;
   const needsPayment = !!s.paymentNumber && !/tba|free/i.test(fee);
   const isTeam = s.maxMembers > 1;
+  const game = GAME_FIELDS[s.slug];
 
   const setMember = (i: number, k: keyof Member, v: string) =>
     setMembers((m) => m.map((x, idx) => (idx === i ? { ...x, [k]: v } : x)));
@@ -101,7 +109,7 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
       slug: s.slug,
       teamName: isTeam ? teamName : members[0].name,
       university: institution,
-      contestants: members.map((m) => ({ ...m, tshirt: 'L' })),
+      contestants: members.map(({ gameUid, inGameName, ...m }) => ({ ...m, ...(game ? { gameUid: gameUid ?? '', inGameName: inGameName ?? '' } : {}), tshirt: 'L' })),
       status: needsPayment ? 'payment_pending' : 'confirmed',
       entryFee: fee,
       regDeadline: s.regDeadline,
@@ -196,6 +204,18 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
                     <label htmlFor={`e${i}`} className={labelCls}>Email {i === 0 ? '*' : ''}</label>
                     <input id={`e${i}`} type="email" required={i === 0} value={m.email} onChange={(e) => setMember(i, 'email', e.target.value)} className={inputCls} />
                   </div>
+                  {game && (
+                    <>
+                      <div>
+                        <label htmlFor={`g${i}`} className={labelCls}>{game.uid} *</label>
+                        <input id={`g${i}`} required inputMode="numeric" value={m.gameUid ?? ''} onChange={(e) => setMember(i, 'gameUid', e.target.value)} className={`${inputCls} font-mono`} />
+                      </div>
+                      <div>
+                        <label htmlFor={`ign${i}`} className={labelCls}>{game.ign} *</label>
+                        <input id={`ign${i}`} required value={m.inGameName ?? ''} onChange={(e) => setMember(i, 'inGameName', e.target.value)} className={inputCls} />
+                      </div>
+                    </>
+                  )}
                 </div>
               </fieldset>
             ))}
