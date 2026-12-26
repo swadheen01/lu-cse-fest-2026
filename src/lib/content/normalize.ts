@@ -136,6 +136,15 @@ export function normalizeContent(raw: unknown): SiteContent {
       .map((s) => (version < 10 ? { ...s, highlights: s.highlights.map(v10Text) } : s));
     if (version < 12) segments = v12Segments(segments, d.segments);
     if (version < 14) segments = segments.map((s) => v14Segment(s, d.segments));
+    // v15 (Dec 2026): every segment is announced; FIFA, Free Fire and eFootball registration opens.
+    // Applied once — other segments keep their registration status; the admin can change all of it later.
+    if (version < 15) {
+      segments = segments.map((s) => ({
+        ...s,
+        announced: true,
+        ...(V14_SLUGS.has(s.slug) ? { registrationMode: 'online' as const, registrationStatus: 'open' as const } : {}),
+      }));
+    }
   }
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3

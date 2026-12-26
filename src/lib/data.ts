@@ -410,7 +410,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '01700-000002',
       prizePool: 'BDT 10,000',
       prizes: [
@@ -451,7 +451,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '',
       prizePool: 'BDT 15,000',
       prizes: [
@@ -489,10 +489,10 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 220 / person',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
-      registrationStatus: 'upcoming',
+      registrationStatus: 'open',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '01721522090',
       prizePool: 'BDT 7,000',
       prizes: [
@@ -529,10 +529,10 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 310 / team',
       regDeadline: 'TBA',
       registrationMode: 'online',
-      registrationStatus: 'upcoming',
+      registrationStatus: 'open',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '01339655203',
       prizePool: 'BDT 20,000',
       prizes: [
@@ -571,10 +571,10 @@ export const DEFAULT_CONTENT: SiteContent = {
       entryFee: 'BDT 110 / person',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
-      registrationStatus: 'upcoming',
+      registrationStatus: 'open',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '01310352170',
       prizePool: 'BDT 15,000',
       prizes: [
@@ -614,7 +614,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '',
       prizePool: 'TBA',
       prizes: [],
@@ -648,7 +648,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '',
       prizePool: 'BDT 20,000',
       prizes: [],
@@ -682,7 +682,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
-      announced: false,
+      announced: true,
       paymentNumber: '',
       prizePool: 'TBA',
       prizes: [],
@@ -715,7 +715,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 28–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 14,
+  contentVersion: 15,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },
