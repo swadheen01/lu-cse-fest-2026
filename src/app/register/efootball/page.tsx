@@ -1,5 +1,5 @@
 'use client';
-import { RegistrationGate } from '@/components/SegmentRegistrationForm';
+import { RegistrationGate, RulebookLink } from '@/components/SegmentRegistrationForm';
 import UniversityInput from '@/components/UniversityInput';
 
 import { useState } from 'react';
@@ -19,8 +19,8 @@ import {
 
 function EfootballRegistrationPageForm() {
   const seg = getSegment(useContent(), 'efootball');
-  const FEE = seg?.entryFee ?? 'BDT 100 / player';
-  const PAY_NO = seg?.paymentNumber || '01700-000009';
+  const FEE = seg?.entryFee ?? '';
+  const PAY_NO = seg?.paymentNumber ?? '';
   const [playerName, setPlayerName] = useState('');
   const [institution, setInstitution] = useState('');
   const [studentId, setStudentId] = useState('');
@@ -52,7 +52,7 @@ function EfootballRegistrationPageForm() {
       efootballDetails: { efootballUsername, efootballUid, deviceModel, deviceOs },
       status: 'confirmed',
       entryFee: FEE,
-      regDeadline: 'January 22, 2027',
+      regDeadline: seg?.regDeadline ?? '',
       contestDate: seg?.date ?? '',
       payment: { method: paymentMethod, sender: senderNumber, trxId },
       submittedAt: new Date().toLocaleDateString(),
@@ -77,7 +77,7 @@ function EfootballRegistrationPageForm() {
             eFootball <span className="text-[#F5A623]">Mobile</span> Registration
           </h1>
           <p className="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
-            Master The Pitch. Own The Game. — Direct 1v1 mobile knockout matches on high-speed fest arena Wi-Fi.
+            Master The Pitch. Own The Game. Solo 1v1 on mobile; the Round of 16 is played at Leading University.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-6 text-xs sm:text-sm font-mono text-slate-300">
@@ -91,9 +91,10 @@ function EfootballRegistrationPageForm() {
               <DollarSign size={14} className="text-[#10B981]" /> {FEE}
             </span>
             <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl dark:bg-[#161D2E] bg-slate-100 border dark:border-slate-800 border-slate-300">
-              <Clock size={14} className="text-[#E8431A]" /> Deadline: Jan 22, 2027
+              <Clock size={14} className="text-[#E8431A]" /> Deadline: {seg?.regDeadline || 'TBA'}
             </span>
           </div>
+          {seg && <RulebookLink s={seg} />}
         </div>
 
         {/* ── Confirmation Screen ── */}

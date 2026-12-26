@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from '@/components/AppLink';
-import { ArrowLeft, Phone, Sparkles } from 'lucide-react';
+import { ArrowLeft, FileText, Phone, Sparkles } from 'lucide-react';
 import { getSiteContent } from '@/lib/content/store';
 import { getSegment, segmentFee } from '@/lib/data';
 import SegmentRegisterButton from '@/components/SegmentRegisterButton';
@@ -66,8 +66,18 @@ export default async function EventDetailPage({ params }: Props) {
             <div className="lg:text-right">
               <span className="block text-[10px] font-mono uppercase tracking-[0.25em] text-slate-500">Prize Pool</span>
               <span className="block text-2xl sm:text-3xl font-black font-mono lux-gold mt-1">{s.prizePool}</span>
-              <div className="mt-5">
+              <div className="mt-5 flex flex-col sm:flex-row lg:justify-end gap-3">
                 <SegmentRegisterButton segment={s} className="w-full lg:w-auto px-7 py-3.5" />
+                {s.rulebookUrl && (
+                  <a
+                    href={s.rulebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-ghost inline-flex items-center justify-center gap-2 w-full lg:w-auto px-6 py-3.5 rounded-xl text-xs font-mono font-bold uppercase tracking-wider whitespace-nowrap"
+                  >
+                    <FileText size={15} /> Rulebook
+                  </a>
+                )}
               </div>
             </div>
           </div>

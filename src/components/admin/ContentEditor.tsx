@@ -241,7 +241,7 @@ export default function ContentEditor() {
           </Card>
           <Card title="Headline Numbers">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field label="Total prize pool" hint="BDT only, e.g. BDT 3,00,000"><Text value={draft.fest.totalPrizePool} onChange={(v) => update((d) => { d.fest.totalPrizePool = v; })} className="font-mono" /></Field>
+              <Field label="Total prize pool" hint="BDT only, e.g. BDT 2,50,000+"><Text value={draft.fest.totalPrizePool} onChange={(v) => update((d) => { d.fest.totalPrizePool = v; })} className="font-mono" /></Field>
               <Field label="Universities"><Text value={draft.fest.universities} onChange={(v) => update((d) => { d.fest.universities = v; })} /></Field>
               <Field label="Participants"><Text value={draft.fest.participants} onChange={(v) => update((d) => { d.fest.participants = v; })} /></Field>
             </div>
@@ -1179,6 +1179,15 @@ function SegmentForm({
           <Field label="Name"><Text value={seg.coordinator.name} onChange={(v) => onChange((s) => { s.coordinator.name = v; })} /></Field>
           <Field label="Phone"><Text value={seg.coordinator.phone} onChange={(v) => onChange((s) => { s.coordinator.phone = v; })} /></Field>
         </div>
+      </Card>
+
+      <Card title="Rulebook">
+        <Field label="Rulebook link (PDF)" hint="A /rules/… file on this site or any https link (e.g. Google Drive). Empty = no rulebook button.">
+          <Text value={seg.rulebookUrl} onChange={(v) => onChange((s) => { s.rulebookUrl = v; })} placeholder="/rules/LU-CSE-FEST-2027-FIFA-Rulebook.pdf" className="font-mono" />
+        </Field>
+        {seg.rulebookUrl && (
+          <a href={seg.rulebookUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-mono text-[#F5A623] hover:underline">Open rulebook ↗</a>
+        )}
       </Card>
     </div>
   );

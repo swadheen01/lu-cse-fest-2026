@@ -45,6 +45,8 @@ export interface Segment {
   prizes: PrizeRow[];
   highlights: string[];
   coordinator: { name: string; phone: string };
+  /** Rulebook PDF link ('' = no rulebook button), e.g. /rules/LU-CSE-FEST-2027-FIFA-Rulebook.pdf */
+  rulebookUrl: string;
   isFlagship: boolean;
 }
 
@@ -255,6 +257,7 @@ export function blankSegment(title = 'New Segment'): Segment {
     prizes: [],
     highlights: [],
     coordinator: { name: 'To be announced', phone: '' },
+    rulebookUrl: '',
     isFlagship: false,
   };
 }
@@ -269,7 +272,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     datesLabel: 'January 28–30, 2027',
     venueName: 'Leading University',
     venueAddress: 'Ragib Nagar, South Surma, Sylhet, Bangladesh',
-    totalPrizePool: 'BDT 3,00,000',
+    totalPrizePool: 'BDT 2,50,000+',
     universities: '50+',
     participants: '1,000+',
     contactEmail: 'lucc@lus.ac.bd',
@@ -381,6 +384,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Rulebook: TBA. Problem setters & judges will be announced later.',
       ],
       coordinator: { name: 'Md. Rafiqul Islam', phone: '+880 1700-000001' },
+      rulebookUrl: '',
       isFlagship: true,
     },
     {
@@ -421,6 +425,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Bus schedule and rulebook provided.',
       ],
       coordinator: { name: 'Nadia Hossain', phone: '+880 1700-000002' },
+      rulebookUrl: '',
       isFlagship: false,
     },
     {
@@ -461,6 +466,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Bus and rulebook provided.',
       ],
       coordinator: { name: 'To be announced', phone: '' },
+      rulebookUrl: '',
       isFlagship: false,
     },
     {
@@ -476,27 +482,31 @@ export const DEFAULT_CONTENT: SiteContent = {
       tagline: 'Boot Up. Skill Out. Lift The Cup.',
       date: 'January 28–29, 2027',
       time: '28 Jan (Morning) · 29 Jan Final',
-      venue: 'LU Gaming Lounge',
+      venue: 'Leading University Campus',
       teamSize: 'Individual',
       minMembers: 1,
       maxMembers: 1,
-      entryFee: 'BDT 210 / person',
+      entryFee: 'BDT 220 / person',
       regDeadline: 'January 22, 2027',
       registrationMode: 'online',
       registrationStatus: 'upcoming',
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
       announced: false,
-      paymentNumber: '01700-000008',
+      paymentNumber: '01721522090',
       prizePool: 'BDT 7,000',
       prizes: [
         { position: 'Champion', amount: 'BDT 4,000' },
         { position: 'Runner-up', amount: 'BDT 3,000' },
       ],
       highlights: [
-        'Rounds on 28 January (morning), final on 29 January.',
+        'FC 26 on PlayStation 4, on-site at Leading University.',
+        'Single-elimination knockout. Rounds on 28 January, final on 29 January.',
+        'Classic match: 3-minute halves, normal speed, World Class difficulty.',
+        'PS4 and controllers provided; you may bring your own PS4-compatible controller.',
       ],
-      coordinator: { name: 'Tanvir Ahmed', phone: '+880 1700-000008' },
+      coordinator: { name: 'Abu Shahriar Udoy', phone: '01721522090' },
+      rulebookUrl: '/rules/LU-CSE-FEST-2027-FIFA-Rulebook.pdf',
       isFlagship: false,
     },
     {
@@ -512,9 +522,9 @@ export const DEFAULT_CONTENT: SiteContent = {
       tagline: 'Drop In. Survive. Booyah.',
       date: 'January 29, 2027',
       time: 'Final',
-      venue: 'LU Gaming Lounge',
-      teamSize: '6 members',
-      minMembers: 6,
+      venue: 'Online qualifier · Final at Leading University',
+      teamSize: '4 players + 2 substitutes (optional)',
+      minMembers: 4,
       maxMembers: 6,
       entryFee: 'BDT 310 / team',
       regDeadline: 'TBA',
@@ -523,18 +533,22 @@ export const DEFAULT_CONTENT: SiteContent = {
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
       announced: false,
-      paymentNumber: '',
+      paymentNumber: '01339655203',
       prizePool: 'BDT 20,000',
       prizes: [
         { position: 'Champion', amount: 'BDT 10,000' },
-        { position: 'Runner-up', amount: 'BDT 7,000' },
-        { position: '2nd Runner-up', amount: 'BDT 3,000' },
+        { position: 'Runner-up', amount: 'BDT 5,000' },
+        { position: '3rd Place', amount: 'BDT 3,000' },
+        { position: 'Most Kills', amount: 'BDT 2,000' },
       ],
       highlights: [
-        'Team of 6 players.',
-        'Final on 29 January.',
+        'Battle Royale squad mode on mobile. Emulators are not allowed.',
+        'Online qualifier; the top 12 squads play the final on-site at Leading University on 29 January.',
+        'Open to players from or living in Sylhet Division.',
+        'Bring your own device, charger and internet connection.',
       ],
-      coordinator: { name: 'To be announced', phone: '' },
+      coordinator: { name: 'Raiyan Ahmed', phone: '01339655203' },
+      rulebookUrl: '/rules/LU-CSE-FEST-2027-Free-Fire-Rulebook.pdf',
       isFlagship: false,
     },
     {
@@ -550,7 +564,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       tagline: 'Master The Pitch. Own The Game.',
       date: 'January 28, 2027',
       time: 'Afternoon',
-      venue: 'LU Gaming Lounge',
+      venue: 'Round of 16 at Leading University',
       teamSize: 'Individual',
       minMembers: 1,
       maxMembers: 1,
@@ -561,14 +575,20 @@ export const DEFAULT_CONTENT: SiteContent = {
       showTeams: false,
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
       announced: false,
-      paymentNumber: '01700-000009',
+      paymentNumber: '01310352170',
       prizePool: 'BDT 15,000',
       prizes: [
-        { position: 'Champion', amount: 'BDT 10,000' },
+        { position: 'Champion', amount: 'BDT 7,000' },
         { position: 'Runner-up', amount: 'BDT 5,000' },
+        { position: '2nd Runner-up', amount: 'BDT 3,000' },
       ],
-      highlights: [],
-      coordinator: { name: 'Fahim Shahriar', phone: '+880 1700-000009' },
+      highlights: [
+        'Solo, on mobile. Round of 16 is played on-site at Leading University.',
+        '8-minute matches, extra time and penalties on, Smart Assist off.',
+        'The winner sends a verification video within 10 minutes of each match.',
+      ],
+      coordinator: { name: 'Imran Zaman', phone: '01880561110' },
+      rulebookUrl: '/rules/LU-CSE-FEST-2027-eFootball-Rulebook.pdf',
       isFlagship: false,
     },
     {
@@ -602,6 +622,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Prize pool: To be announced.',
       ],
       coordinator: { name: 'To be announced', phone: '' },
+      rulebookUrl: '',
       isFlagship: false,
     },
     {
@@ -635,6 +656,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Final on 29 January.',
       ],
       coordinator: { name: 'To be announced', phone: '' },
+      rulebookUrl: '',
       isFlagship: false,
     },
     {
@@ -668,6 +690,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Prize pool: To be announced.',
       ],
       coordinator: { name: 'To be announced', phone: '' },
+      rulebookUrl: '',
       isFlagship: false,
     },
   ],
@@ -682,7 +705,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { date: 'Jan 30, 2027', title: 'Day 3 — IUPC & Gala', description: 'IUPC (9 AM – 2 PM), In & Out Game, Award Ceremony.' },
   ],
   marquee: [
-    'Total Prize Pool: BDT 3,00,000',
+    'Total Prize Pool: BDT 2,50,000+',
     'IUPC — BDT 1,51,000 — Pre-Registration 12–18 Dec 2026',
     'Divisional Poster Presentation — BDT 10,000',
     'Robotics Competition (LFR) — BDT 15,000',
@@ -692,7 +715,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 28–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 13,
+  contentVersion: 14,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

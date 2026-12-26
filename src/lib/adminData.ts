@@ -89,8 +89,8 @@ function toTeam(sheet: string, label: string, headers: string[], n: number, cell
     segment: label,
     teamName: rec['Team Name'] || '—',
     institution: rec['Institution'] || '—',
-    leaderName: first('Member 1 Name') || (leaderNameKey ? rec[leaderNameKey] : '') || '—',
-    leaderPhone: fixPhone(first('Member 1 WhatsApp') || (phoneKey ? rec[phoneKey] : '')) || '—',
+    leaderName: first('Member 1 Name', 'Team Leader Name') || (leaderNameKey ? rec[leaderNameKey] : '') || '—',
+    leaderPhone: fixPhone(first('Member 1 WhatsApp', 'Team Leader WhatsApp') || (phoneKey ? rec[phoneKey] : '')) || '—',
     leaderEmail: first('Member 1 Email') || (emailKey ? rec[emailKey] : ''),
     statusText: statusText || '—',
     status: statusKey(statusText),
@@ -104,7 +104,7 @@ function toTeam(sheet: string, label: string, headers: string[], n: number, cell
         }
       : undefined,
     submittedAt: rec['Submitted At'] || '',
-    members: headers.filter((h) => /^member \d+ name$/i.test(h) && rec[h]).length || 1,
+    members: headers.filter((h) => /^(member|player|substitute) \d+ name$/i.test(h) && rec[h]).length || 1,
   };
 }
 

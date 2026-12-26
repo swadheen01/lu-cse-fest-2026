@@ -90,6 +90,8 @@ function normalizeSegment(raw: unknown, fallback?: Segment): Segment | null {
     prizes,
     highlights: strList(raw.highlights, base.highlights, 12, 240),
     coordinator: { name: str(coord.name, base.coordinator.name, 80), phone: str(coord.phone, base.coordinator.phone, 30) },
+    // Missing on content saved before per-segment rulebooks existed → default link
+    rulebookUrl: typeof raw.rulebookUrl === 'string' ? safeUrl(raw.rulebookUrl) : base.rulebookUrl,
     isFlagship: bool(raw.isFlagship, base.isFlagship),
   };
 }
@@ -133,6 +135,7 @@ export function normalizeContent(raw: unknown): SiteContent {
       .map(applyV3)
       .map((s) => (version < 10 ? { ...s, highlights: s.highlights.map(v10Text) } : s));
     if (version < 12) segments = v12Segments(segments, d.segments);
+    if (version < 14) segments = segments.map((s) => v14Segment(s, d.segments));
   }
 
   const timeline: TimelineItem[] = Array.isArray(raw.timeline) && !preV3
@@ -177,7 +180,8 @@ export function normalizeContent(raw: unknown): SiteContent {
       datesLabel: version < 13 ? d.fest.datesLabel : str(f.datesLabel, d.fest.datesLabel, 60),
       venueName: str(f.venueName, d.fest.venueName, 80),
       venueAddress: str(f.venueAddress, d.fest.venueAddress, 160),
-      totalPrizePool: str(f.totalPrizePool, d.fest.totalPrizePool, 40),
+      // v14: official poster says BDT 2,50,000+ (applied once)
+      totalPrizePool: version < 14 ? d.fest.totalPrizePool : str(f.totalPrizePool, d.fest.totalPrizePool, 40),
       universities: str(f.universities, d.fest.universities, 20),
       participants: str(f.participants, d.fest.participants, 20),
       // Old placeholder contacts (saved before the real ones existed) fall back to the defaults
@@ -214,7 +218,8 @@ export function normalizeContent(raw: unknown): SiteContent {
     },
     segments,
     timeline: timelineV13,
-    marquee: preV3 ? d.marquee : v13Marquee(strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)), d.marquee, version),
+    marquee: preV3 ? d.marquee : v13Marquee(strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)), d.marquee, version)
+      .map((m) => (version < 14 && m === 'Total Prize Pool: BDT 3,00,000' ? 'Total Prize Pool: BDT 2,50,000+' : m)),
     shuttle,
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,
@@ -245,6 +250,22 @@ function v12Segments(saved: Segment[], defaults: Segment[]): Segment[] {
   });
   const known = new Set(defaults.map((d) => d.slug));
   return out.concat(saved.filter((s) => !known.has(s.slug) && !V12_REMOVED.has(s.slug)));
+}
+
+// v14 (Dec 2026): e-sports "Tournament Outline" + rulebooks — FIFA, eFootball and Free Fire get their
+// official fee, team size, venue, prizes, key facts, coordinator, bKash number and rulebook link once.
+// Announce / registration status / date / deadline stay as the admin set them.
+const V14_SLUGS = new Set(['fifa', 'efootball', 'free-fire']);
+function v14Segment(s: Segment, defaults: Segment[]): Segment {
+  const def = V14_SLUGS.has(s.slug) ? defaults.find((x) => x.slug === s.slug) : undefined;
+  if (!def) return s;
+  return {
+    ...s,
+    venue: def.venue, teamSize: def.teamSize, minMembers: def.minMembers, maxMembers: def.maxMembers,
+    entryFee: def.entryFee, paymentNumber: def.paymentNumber, prizePool: def.prizePool,
+    prizes: structuredClone(def.prizes), highlights: [...def.highlights],
+    coordinator: { ...def.coordinator }, rulebookUrl: def.rulebookUrl,
+  };
 }
 
 // v13: marquee lines for removed segments go, the old FIFA/eFootball line is replaced by the

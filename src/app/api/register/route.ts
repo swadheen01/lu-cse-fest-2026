@@ -77,7 +77,9 @@ export async function POST(request: Request) {
   if (slug === 'iupc' && !iupcFinal && content.iupc.activePhase !== 'prereg') {
     return Response.json({ ok: false, error: 'IUPC pre-registration is closed.' }, { status: 403 });
   }
-  if (!teamName || !institution) {
+  // Free Fire is open to Sylhet Division residents, so it has no institution field
+  const noInstitution = slug === 'free-fire';
+  if (!teamName || (!institution && !noInstitution)) {
     return Response.json({ ok: false, error: 'Missing team name or institution.' }, { status: 400 });
   }
   // Once the selected team list is published, only those teams can do final registration
@@ -96,6 +98,16 @@ export async function POST(request: Request) {
     for (const [k, v] of Object.entries(body.fields).slice(0, 120)) extra[clip(k, 80)] = clip(v);
   } else {
     flatten(record, '', extra);
+  }
+  // Segment payments use the column names Admin → Payments reads, plus the number they paid to
+  if (hasPayment && slug !== 'iupc') {
+    const pay = record.payment as Record<string, unknown>;
+    delete extra['Payment Sender'];
+    delete extra['Payment Trx Id'];
+    extra['Payment Method'] = extra['Payment Method'] || clip(pay.method, 20) || 'bKash';
+    extra['Sender Number'] = extra['Sender Number'] || clip(pay.sender, 30);
+    extra['Transaction ID'] = (extra['Transaction ID'] || clip(pay.trxId, 40)).toUpperCase();
+    extra['Paid To'] = segment.paymentNumber;
   }
 
   const row: Record<string, string> = {
@@ -119,7 +131,7 @@ export async function POST(request: Request) {
     const result = await appendRegistration(sheet, row);
     if (!result.ok) {
       if (result.error === 'duplicate') {
-        return Response.json({ ok: false, error: `"${teamName}" from ${institution} is already registered for ${iupcFinal ? 'IUPC final registration' : segment.shortTitle}.` }, { status: 409 });
+        return Response.json({ ok: false, error: `"${teamName}"${institution ? ` from ${institution}` : ''} is already registered for ${iupcFinal ? 'IUPC final registration' : segment.shortTitle}.` }, { status: 409 });
       }
       console.error('[register] sheets error:', result.error);
       return Response.json({ ok: false, error: 'Could not save your registration. Please try again.' }, { status: 502 });
