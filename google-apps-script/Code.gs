@@ -27,7 +27,7 @@ function doPost(e) {
     if (!isAuthorized_(body.secret)) return json_({ ok: false, error: 'unauthorized' });
     if (body.action === 'setContent') return setContent_(body.content);
     if (body.action === 'sheetUrl') return sheetUrl_(body.segment);
-    if (body.action === 'getPrereg') return getPrereg_(body.team, body.institution, body.email);
+    if (body.action === 'getPrereg') return getPrereg_(body.team, body.institution, body.email, body.listed === true);
     if (body.action === 'listRows') return listRows_(body.sheets);
     if (body.action === 'setStatus') return setStatus_(body);
 
@@ -315,21 +315,45 @@ function testIupcFinalEmail() {
 }
 
 /** Pre-registration row of a team (Team Name + Institution), newest first; null if none. */
-function findPrereg_(team, institution) {
+/**
+ * A team's pre-registration row. The selected list spells universities like the slot list
+ * ("NORTH SOUTH UNIVERSITY") while teams typed "North South University (NSU)", so the
+ * university is compared loosely; a matching team leader email also counts.
+ */
+function findPrereg_(team, institution, email) {
   var pre = SpreadsheetApp.getActive().getSheetByName(EMAIL_SEGMENT);
   if (!pre || pre.getLastRow() < 2) return null;
   var values = pre.getDataRange().getDisplayValues();
   var h = values[0];
-  var ti = h.indexOf('Team Name'), ii = h.indexOf('Institution');
+  var ti = h.indexOf('Team Name'), ii = h.indexOf('Institution'), ei = h.indexOf('Member 1 Email');
   if (ti < 0 || ii < 0) return null;
-  var key = norm_(team) + '|' + norm_(institution);
-  for (var r = values.length - 1; r >= 1; r--) {
-    if (norm_(values[r][ti]) + '|' + norm_(values[r][ii]) !== key) continue;
+  var t = norm_(team), u = uniKey_(institution), m = norm_(email);
+  var pick = function (r) {
     var o = {};
     h.forEach(function (col, c) { if (col) o[col] = String(values[r][c]).replace(/^'/, ''); });
     return o;
+  };
+  var byEmail = -1;
+  for (var r = values.length - 1; r >= 1; r--) {
+    if (norm_(values[r][ti]) !== t) continue;
+    var v = uniKey_(values[r][ii]);
+    if (sameUni_(u, v)) return pick(r);
+    if (byEmail < 0 && m && ei >= 0 && norm_(values[r][ei]) === m) byEmail = r;
   }
-  return null;
+  return byEmail > 0 ? pick(byEmail) : null;
+}
+
+/** Same university: equal, or one ends with a place name ("Premier University, Chittagong") — not "…University of …" */
+function sameUni_(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  var s = a.length < b.length ? a : b, l = a.length < b.length ? b : a;
+  return l.indexOf(s) === 0 && l.slice(s.length).indexOf('of') !== 0;
+}
+
+/** "Military Institute of Science and Technology (MIST)" → "militaryinstituteofscienceandtechnology" */
+function uniKey_(v) {
+  return String(v || '').replace(/^'/, '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]/g, '');
 }
 
 /**
@@ -341,14 +365,16 @@ var PREREG_FIELDS = ['Coach Name', 'Coach Designation', 'Coach Email',
   'Member 1 Name', 'Member 1 WhatsApp', 'Member 1 Email', 'Member 1 T-shirt', 'Member 1 Codeforces',
   'Member 2 Name', 'Member 2 WhatsApp', 'Member 2 Email', 'Member 2 T-shirt', 'Member 2 Codeforces',
   'Member 3 Name', 'Member 3 WhatsApp', 'Member 3 Email', 'Member 3 T-shirt', 'Member 3 Codeforces'];
-function getPrereg_(team, institution, email) {
-  var row = findPrereg_(team, institution);
-  if (!row || norm_(row['Member 1 Email']) !== norm_(email) || !norm_(email)) return json_({ ok: true, found: false });
-  if (/rejected/i.test(row['Status'] || '')) return json_({ ok: true, found: false });
+function getPrereg_(team, institution, email, listed) {
+  var row = findPrereg_(team, institution, email);
+  var ok = row && norm_(email) && norm_(row['Member 1 Email']) === norm_(email) && !/rejected/i.test(row['Status'] || '');
+  // A team on the selected list (checked by the website) gets its bKash number even without a pre-registration
+  if (!ok && !listed) return json_({ ok: true, found: false });
+  // The team's own bKash number (one number per N teams, see assignBkash_), kept under the name it registers with
+  var pay = assignBkash_(team, institution);
+  if (!ok) return json_({ ok: true, found: false, bkash: pay.number, bkashFull: pay.full });
   var out = { 'Team Name': row['Team Name'], 'Institution': row['Institution'] };
   PREREG_FIELDS.forEach(function (k) { out[k] = /WhatsApp/.test(k) ? fixPhone_(row[k]) : row[k] || ''; });
-  // The team's own bKash number (one number per N teams, see assignBkash_)
-  var pay = assignBkash_(row['Team Name'], row['Institution']);
   return json_({ ok: true, found: true, team: out, bkash: pay.number, bkashFull: pay.full });
 }
 
@@ -361,7 +387,7 @@ function withPrereg_(row) {
   Object.keys(row).forEach(function (k) { out[k] = row[k]; });
   var found = 'No — check team name / university';
   try {
-    var pre = findPrereg_(row['Team Name'], row['Institution']);
+    var pre = findPrereg_(row['Team Name'], row['Institution'], row['Member 1 Email']);
     if (pre) {
       found = 'Yes';
       out['Pre-Reg Submitted At'] = pre['Submitted At'] || '';

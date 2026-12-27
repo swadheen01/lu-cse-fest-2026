@@ -136,6 +136,16 @@ export interface IupcSlotRow {
 export interface IupcSelectedRow {
   team: string;
   university: string;
+  /**
+   * Private team details from the universities' confirmation (Admin → Selected Teams CSV).
+   * Never sent to visitors (publicContent strips it); /api/iupc/prereg uses it to fill the
+   * final registration form.
+   */
+  info?: IupcTeamInfo;
+}
+export interface IupcTeamInfo {
+  coach: { name: string; designation: string; email: string; whatsapp: string };
+  members: { name: string; email: string; whatsapp: string; tshirt: string; cf: string }[];
 }
 export interface IupcSelected {
   /** Off = /iupc says "will be published soon" (rows are not sent to visitors) */
@@ -169,13 +179,67 @@ export interface IupcSlots {
   rows: IupcSlotRow[];
 }
 
+/**
+ * Selected teams confirmed by the universities (TEAM LIST CONFIRMATION, Dec 2026). Names only:
+ * coach/member details are private and are uploaded in Admin → Selected Teams (CSV), never in code.
+ */
+const IUPC_SELECTED_TEAMS: [string, string][] = [
+  ['NSU_allgood', 'NORTH SOUTH UNIVERSITY'],
+  ['NSU_NaamErDorkarKi', 'NORTH SOUTH UNIVERSITY'],
+  ['NSU_HoJoBoRoLo', 'NORTH SOUTH UNIVERSITY'],
+  ['CityU_Graduation_Pending', 'CITY UNIVERSITY'],
+  ['MIST_Jackdaw', 'MILITARY INSTITUTE OF SCIENCE & TECHNOLOGY'],
+  ['alcheMIST', 'MILITARY INSTITUTE OF SCIENCE & TECHNOLOGY'],
+  ['TC_Enigma', 'TEJGAON COLLEGE'],
+  ['Zero_solve', 'UNIVERSITY OF SCIENCE & TECHNOLOGY CHITTAGONG'],
+  ['Aiub_Elegance', 'AMERICAN INTERNATIONAL UNIVERSITY-BANGLADESH'],
+  ['AIUB_Emptyness', 'AMERICAN INTERNATIONAL UNIVERSITY-BANGLADESH'],
+  ['RU_BLACK_BULLS', 'UNIVERSITY OF RAJSHAHI'],
+  ['RU_Phoenix', 'UNIVERSITY OF RAJSHAHI'],
+  ['AUST_Simplexity', 'AHSANULLAH UNIVERSITY OF SCIENCE AND TECHNOLOGY'],
+  ['AUST_OUROBOROS', 'AHSANULLAH UNIVERSITY OF SCIENCE AND TECHNOLOGY'],
+  ['SEU_Deadlock', 'SOUTHEAST UNIVERSITY'],
+  ['SSTU_SAM_Coder', 'SUNAMGONJ SCIENCE & TECHNOLOGY UNIVERSITY'],
+  ['UFTB_Reloaded', 'UNIVERSITY OF FRONTIER TECHNOLOGY, BANGLADESH'],
+  ['PCIU_404', 'PORT CITY INTERNATIONAL UNIVERSITY'],
+  ['NEUB_LastTry', 'NORTH EAST UNIVERSITY BANGLADESH'],
+  ['EWU_Pudding', 'EAST WEST UNIVERSITY'],
+  ['KUe_Miras_Bobo', 'KHULNA UNIVERSITY'],
+  ['KU_Hollow_Purple', 'KHULNA UNIVERSITY'],
+  ['KUET_BallondOr', 'KHULNA UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['KUET_Ghost', 'KHULNA UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['Team_07', 'KHULNA UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['sorry_IIUC', 'INTERNATIONAL ISLAMIC UNIVERSITY CHITTAGONG'],
+  ['BUET_Silver_hawks', 'BANGLADESH UNIVERSITY OF ENGINEERING AND TECHNOLOGY'],
+  ['BUET_Supernova', 'BANGLADESH UNIVERSITY OF ENGINEERING AND TECHNOLOGY'],
+  ['BUET_GreyMatter', 'BANGLADESH UNIVERSITY OF ENGINEERING AND TECHNOLOGY'],
+  ['BUET_Asymptotes', 'BANGLADESH UNIVERSITY OF ENGINEERING AND TECHNOLOGY'],
+  ['BUET_Orion', 'BANGLADESH UNIVERSITY OF ENGINEERING AND TECHNOLOGY'],
+  ['UITS_Algorithm_Overflow', 'UNIVERSITY OF INFORMATION TECHNOLOGY & SCIENCES'],
+  ['Jyotichashi', 'RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['Eliminated', 'RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['Howww', 'RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['greedy_until_AC', 'RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['LuLu', 'RAJSHAHI UNIVERSITY OF ENGINEERING & TECHNOLOGY'],
+  ['BUBT_Fireflies', 'BANGLADESH UNIVERSITY OF BUSINESS AND TECHNOLOGY'],
+  ['BUBT_lastBite', 'BANGLADESH UNIVERSITY OF BUSINESS AND TECHNOLOGY'],
+  ['Team Example', 'GREEN UNIVERSITY OF BANGLADESH'],
+  ['Ruhan Azad Fan Club', 'GREEN UNIVERSITY OF BANGLADESH'],
+  ['GUB_Dragons', 'GREEN UNIVERSITY OF BANGLADESH'],
+  ['PUC_WILDCARD', 'PREMIER UNIVERSITY'],
+  ['SIU_Deadlock', 'SYLHET INTERNATIONAL UNIVERSITY'],
+  ['Three pointers', 'JAGANNATH UNIVERSITY'],
+  ['SEC_HardCode', 'SYLHET ENGINEERING COLLEGE'],
+];
+
 // ── Helpers (safe on server and client) ─────────────────────────────────────
 /** What visitors' browsers get: an unpublished IUPC slot list is left out of the page data. */
 export function publicContent(c: SiteContent): SiteContent {
   // bKash numbers are given to each team privately (one number per 10 teams)
   const iupc = { ...c.iupc, bkashNumbers: [] };
   if (!c.iupc.slots.published) iupc.slots = { ...c.iupc.slots, rows: [] };
-  if (!c.iupc.selected.published) iupc.selected = { ...c.iupc.selected, rows: [] };
+  // Team details (emails, phones) never leave the server
+  iupc.selected = { ...c.iupc.selected, rows: c.iupc.selected.published ? c.iupc.selected.rows.map(({ team, university }) => ({ team, university })) : [] };
   if (!c.iupc.waiting.published) iupc.waiting = { ...c.iupc.waiting, rows: [] };
   return { ...c, iupc };
 }
@@ -307,7 +371,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     slots: { published: false, note: '', rows: [] },
     bkashNumbers: [],
     teamsPerNumber: 10,
-    selected: { published: false, note: '', rows: [] },
+    selected: { published: true, note: '', rows: IUPC_SELECTED_TEAMS.map(([team, university]) => ({ team, university })) },
     // Committee's waiting list (Dec 2026) — Admin → Fest & IUPC → IUPC Waiting List to edit
     waiting: {
       published: true,
@@ -717,7 +781,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     'January 28–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 16,
+  contentVersion: 17,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

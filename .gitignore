@@ -46,3 +46,6 @@ next-env.d.ts
 .wrangler/
 .dev.vars*
 !.dev.vars.example
+
+# Local QA screenshots and private exports (never commit)
+/temp/

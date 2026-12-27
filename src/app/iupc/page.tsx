@@ -136,6 +136,13 @@ export default function IUPCPage() {
         </div>
       )}
 
+      {/* ── Selected teams (chosen by universities) with Paid / Unpaid — once the slot list is out ── */}
+      {(content.iupc.selected.published || content.iupc.slots.published) && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+          <IupcSelectedTeams />
+        </div>
+      )}
+
       {/* ── Slot allocation — university-wise list uploaded in admin ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         <IupcSlotList />
@@ -145,13 +152,6 @@ export default function IUPCPage() {
       {content.iupc.waiting.published && content.iupc.waiting.rows.length > 0 && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
           <IupcWaitingList />
-        </div>
-      )}
-
-      {/* ── Selected teams (chosen by universities) with Paid / Unpaid — once the slot list is out ── */}
-      {(content.iupc.selected.published || content.iupc.slots.published) && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
-          <IupcSelectedTeams />
         </div>
       )}
 

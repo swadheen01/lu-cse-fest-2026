@@ -29,7 +29,7 @@ interface Draft {
   withCoach: boolean | null;
   coach: { name: string; designation: string; email: string; whatsapp: string };
   members: [Member, Member, Member];
-  /** bKash number given to this team (from "Load my pre-registration"), and for which team. */
+  /** bKash number given to this team (from "Load my team details"), and for which team. */
   payTo: string;
   payFor: string;
   sender: string;
@@ -158,19 +158,27 @@ export default function IupcFinalRegForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ team: draft.teamName, university: draft.university, email: leaderEmail }),
       });
-      const data = (await res.json().catch(() => ({}))) as { found?: boolean; team?: Record<string, string>; error?: string; bkash?: string; bkashFull?: boolean };
-      if (!res.ok || !data.found || !data.team) {
+      const data = (await res.json().catch(() => ({}))) as {
+        found?: boolean; team?: Record<string, string>; error?: string; bkash?: string; bkashFull?: boolean;
+        partial?: boolean; source?: 'prereg' | 'list' | 'both' | 'none';
+      };
+      if (!res.ok || (!data.found && !data.bkash)) {
         setLookup({ state: 'miss', msg: data.error ?? 'Could not find your pre-registration. Check team name, university and team leader email.' });
         return;
       }
-      const t = data.team;
+      const t = data.team ?? {};
       const g = (k: string) => (t[k] ?? '').trim();
       setPayFull(!!data.bkashFull);
       set((d) => ({
         ...d,
         payTo: (data.bkash ?? '').trim(),
         payFor: teamKey(d.teamName, d.university),
-        coach: { ...d.coach, name: g('Coach Name') || d.coach.name, designation: g('Coach Designation') || d.coach.designation, email: g('Coach Email') || d.coach.email },
+        coach: {
+          name: g('Coach Name') || d.coach.name,
+          designation: g('Coach Designation') || d.coach.designation,
+          email: g('Coach Email') || d.coach.email,
+          whatsapp: g('Coach WhatsApp') || d.coach.whatsapp,
+        },
         members: [0, 1, 2].map((i) => {
           const n = i + 1;
           const m = d.members[i];
@@ -178,12 +186,20 @@ export default function IupcFinalRegForm() {
             name: g(`Member ${n} Name`) || m.name,
             whatsapp: g(`Member ${n} WhatsApp`) || m.whatsapp,
             email: g(`Member ${n} Email`) || m.email,
-            tshirt: TSHIRT_SIZES.includes(g(`Member ${n} T-shirt`)) ? g(`Member ${n} T-shirt`) : m.tshirt,
+            tshirt: TSHIRT_SIZES.includes(g(`Member ${n} T-shirt`).toUpperCase()) ? g(`Member ${n} T-shirt`).toUpperCase() : m.tshirt,
             cf: g(`Member ${n} Codeforces`) || m.cf,
           };
         }) as Draft['members'],
       }));
-      setLookup({ state: 'ok', msg: 'Pre-registration loaded. Check every field below and edit anything that changed.' });
+      if (!data.found) {
+        setLookup({ state: 'ok', msg: 'Your team is on the selected list, but we have no saved details for it. Fill in every field below.' });
+        return;
+      }
+      if (data.partial) {
+        setLookup({ state: 'ok', msg: 'Names loaded from your confirmed team list. Emails and phone numbers are not shown for privacy: enter them below, and check every field.' });
+        return;
+      }
+      setLookup({ state: 'ok', msg: data.source === 'list' ? 'Team details loaded from your confirmed team list. Check every field below and edit anything that changed.' : 'Team details loaded. Check every field below and edit anything that changed.' });
     } catch {
       setLookup({ state: 'miss', msg: 'Network error. Please try again.' });
     }
@@ -192,7 +208,7 @@ export default function IupcFinalRegForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); // native `required` checks have already passed
     setError(null);
-    if (!payTo) return setError('Press "Load my pre-registration" in step 1 to get your bKash number first.');
+    if (!payTo) return setError('Press "Load my team details" in step 1 to get your bKash number first.');
     if (draft.withCoach === null) return setError('Choose whether your team comes with a coach.');
     if (draft.withCoach && !isBdMobile(draft.coach.whatsapp)) return setError('Enter a valid WhatsApp number for the coach (e.g. 01712345678).');
     for (let i = 0; i < 3; i++) {
@@ -286,7 +302,11 @@ export default function IupcFinalRegForm() {
           <form onSubmit={submit} className="lux-card rounded-[28px] p-6 sm:p-9 space-y-7">
             <input ref={honeypot} type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] w-px h-px opacity-0" />
             <p className="text-sm text-slate-400">
-              For teams that got a slot. Use the <strong className="text-slate-200">same team name and university</strong> as in pre-registration, then load your details and check them.
+              {selected.length ? (
+                <>For selected teams. Pick your <strong className="text-slate-200">university and team</strong> from the list, then load your details and check them.</>
+              ) : (
+                <>For teams that got a slot. Use the <strong className="text-slate-200">same team name and university</strong> as in pre-registration, then load your details and check them.</>
+              )}
               <span className="text-slate-600"> · Draft saved automatically</span>
             </p>
 
@@ -312,15 +332,15 @@ export default function IupcFinalRegForm() {
                     <input id="team" required maxLength={60} value={draft.teamName} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} placeholder="e.g. LU_Null_Pointers" className={inputCls} />
                   )}
                 </Field>
-                <Field id="lemail" label="Team Leader Email *" hint="Member 1's email from pre-registration.">
+                <Field id="lemail" label="Team Leader Email *" hint="Member 1's email from pre-registration (or any team email your university sent us).">
                   <input id="lemail" type="email" required maxLength={120} autoComplete="email" value={draft.members[0].email} onChange={(e) => setMember(0, 'email', e.target.value)} className={inputCls} />
                 </Field>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <button type="button" onClick={loadPrereg} disabled={lookup.state === 'busy'} className="btn-ghost inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider disabled:opacity-60">
-                  {lookup.state === 'busy' ? <Loader2 size={14} className="animate-spin" /> : <DownloadCloud size={14} />} Load my pre-registration
+                  {lookup.state === 'busy' ? <Loader2 size={14} className="animate-spin" /> : <DownloadCloud size={14} />} Load my team details
                 </button>
-                <span className="text-[11px] text-slate-500">Fills in coach and members from your pre-registration. You can edit everything.</span>
+                <span className="text-[11px] text-slate-500">Fills in coach and members from your pre-registration and your university&apos;s confirmed list. You can edit everything.</span>
               </div>
               {lookup.msg && (
                 <p role="status" className={`text-xs ${lookup.state === 'ok' ? 'text-emerald-400' : 'text-[#F5A623]'}`}>{lookup.msg}</p>
@@ -417,7 +437,7 @@ export default function IupcFinalRegForm() {
                 ) : payFull ? (
                   <p className="text-[#F5A623]">All payment numbers are full right now. Please contact the organisers{content.fest.contactPhone ? ` (${content.fest.contactPhone})` : ''}.</p>
                 ) : (
-                  <p className="text-[#F5A623]">Your team&apos;s bKash number appears here after you press <strong>Load my pre-registration</strong> in step 1.</p>
+                  <p className="text-[#F5A623]">Your team&apos;s bKash number appears here after you press <strong>Load my team details</strong> in step 1.</p>
                 )}
                 <p className="text-[11px] text-slate-500">Each team has its own payment number — pay only to the number shown here. Keep the payment SMS until your slot is confirmed.</p>
               </div>

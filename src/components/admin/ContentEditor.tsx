@@ -20,6 +20,7 @@ import {
   blankSegment,
   photoSrc,
   slugify,
+  teamKey,
   segmentHref,
   type Segment,
   type SiteContent,
@@ -32,6 +33,7 @@ import {
   type IupcWaitingRow,
   type IupcSelected,
   type IupcSelectedRow,
+  type IupcTeamInfo,
 } from '@/lib/data';
 
 // Segments with hand-built pages: their slug must not change.
@@ -513,21 +515,53 @@ function parseSlotTable(text: string): IupcSlotRow[] {
     .filter((r) => r.university);
 }
 
+/** Optional private detail columns of the selected team list (coach + 3 members). */
+const SELECTED_DETAIL_COLS = [
+  'Coach Name', 'Coach Designation', 'Coach Email', 'Coach WhatsApp',
+  ...[1, 2, 3].flatMap((n) => [`Member ${n} Name`, `Member ${n} Email`, `Member ${n} WhatsApp`, `Member ${n} T-shirt`, `Member ${n} Codeforces`]),
+];
+const MEMBER_KEYS = ['name', 'email', 'whatsapp', 'tshirt', 'cf'] as const;
+const COACH_KEYS = ['name', 'designation', 'email', 'whatsapp'] as const;
+
+/** Detail columns → row.info (undefined when every detail cell is empty). */
+function rowInfo(get: (col: string) => string): IupcTeamInfo | undefined {
+  const coach = { name: '', designation: '', email: '', whatsapp: '' };
+  COACH_KEYS.forEach((k, i) => { coach[k] = get(SELECTED_DETAIL_COLS[i]); });
+  const members = [0, 1, 2].map((m) => {
+    const out = { name: '', email: '', whatsapp: '', tshirt: '', cf: '' };
+    MEMBER_KEYS.forEach((k, i) => { out[k] = get(SELECTED_DETAIL_COLS[4 + m * 5 + i]); });
+    return out;
+  });
+  const any = Object.values(coach).some(Boolean) || members.some((x) => Object.values(x).some(Boolean));
+  return any ? { coach, members } : undefined;
+}
+function infoCells(info: IupcTeamInfo | undefined): string[] {
+  if (!info) return SELECTED_DETAIL_COLS.map(() => '');
+  return [...COACH_KEYS.map((k) => info.coach[k]), ...[0, 1, 2].flatMap((m) => MEMBER_KEYS.map((k) => info.members[m]?.[k] ?? ''))];
+}
+
 function parseSelectedTable(text: string): IupcSelectedRow[] {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
   if (!lines.length) return [];
   const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) && !lines.some((l) => l.includes(',')) ? ';' : ',';
   const table = lines.map((l) => splitLine(l, sep).map((c) => c.trim()));
   let team = 0, uni = 1;
-  const head = table[0].map((h) => h.toLowerCase());
+  let detail: number[] = [];
+  const head = table[0].map((h) => h.toLowerCase().replace(/\s+/g, ' '));
   if (head.some((h) => /team|univ|institut/.test(h))) {
     const find = (re: RegExp) => head.findIndex((h) => re.test(h));
-    team = Math.max(0, find(/team/));
+    team = Math.max(0, find(/^team( name)?$/) >= 0 ? find(/^team( name)?$/) : find(/team/));
     uni = find(/univ|institut|college/);
+    detail = SELECTED_DETAIL_COLS.map((c) => head.indexOf(c.toLowerCase()));
     table.shift();
   }
   return table
-    .map((r) => ({ team: (r[team] ?? '').slice(0, 120), university: (uni >= 0 ? r[uni] ?? '' : '').slice(0, 160) }))
+    .map((r) => {
+      const row: IupcSelectedRow = { team: (r[team] ?? '').slice(0, 120), university: (uni >= 0 ? r[uni] ?? '' : '').slice(0, 160) };
+      const info = detail.length ? rowInfo((col) => { const i = detail[SELECTED_DETAIL_COLS.indexOf(col)]; return i >= 0 ? (r[i] ?? '').slice(0, 120) : ''; }) : undefined;
+      if (info) row.info = info;
+      return row;
+    })
     .filter((r) => r.team);
 }
 
@@ -683,14 +717,18 @@ function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected
     const rows = parseSelectedTable(text);
     if (!rows.length) { setMsg(`No rows found in ${from}. Use columns: Team Name, University.`); return; }
     if (selected.rows.length && !window.confirm(`Replace the current list (${selected.rows.length} teams) with ${rows.length} from ${from}?`)) return;
-    update((s) => { s.rows = rows; });
-    setMsg(`Loaded ${rows.length} teams from ${from}. Check them, then Save & Publish.`);
+    // A names-only upload keeps the details already saved for the same team
+    const kept = new Map(selected.rows.filter((r) => r.info).map((r) => [teamKey(r.team, r.university), r.info]));
+    const merged = rows.map((r) => (r.info || !kept.has(teamKey(r.team, r.university)) ? r : { ...r, info: kept.get(teamKey(r.team, r.university)) }));
+    update((s) => { s.rows = merged; });
+    const withInfo = merged.filter((r) => r.info).length;
+    setMsg(`Loaded ${rows.length} teams from ${from}${withInfo ? ` (${withInfo} with coach/member details)` : ''}. Check them, then Save & Publish.`);
     setPaste('');
   };
 
   const exportCsv = () => {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const csv = ['Team Name,University', ...selected.rows.map((r) => [r.team, r.university].map(esc).join(','))].join('\r\n');
+    const csv = [['Team Name', 'University', ...SELECTED_DETAIL_COLS].join(','), ...selected.rows.map((r) => [r.team, r.university, ...infoCells(r.info)].map(esc).join(','))].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv' }));
     a.download = 'iupc-selected-teams.csv';
@@ -737,7 +775,7 @@ function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected
       <div className="mt-5 pt-4 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Upload list</span>
-          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Team Name, University</span> — spelled exactly as in pre-registration.</p>
+          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Team Name, University</span> (university as in the slot list). Optional private columns fill the final registration form: <span className="font-mono text-slate-300">Coach Name/Designation/Email/WhatsApp, Member 1–3 Name/Email/WhatsApp/T-shirt/Codeforces</span> — never shown on the website. Download CSV gives the full format.</p>
           <div className="flex flex-wrap gap-2">
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] cursor-pointer">
               <Upload size={13} /> Upload CSV
@@ -782,7 +820,14 @@ function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected
                 <span className="text-[10px] font-mono text-slate-500">{i + 1}</span>
                 <Text value={r.team} onChange={(v) => update((s) => { s.rows[i].team = v; })} placeholder="Team name" aria-label="Team name" />
                 <Text value={r.university} onChange={(v) => update((s) => { s.rows[i].university = v; })} placeholder="University" aria-label="University" className="col-span-2 sm:col-span-1" />
-                <div className="col-span-2 sm:col-span-1 justify-self-end">
+                <div className="col-span-2 sm:col-span-1 justify-self-end flex items-center gap-2">
+                  <span
+                    aria-hidden={!r.info}
+                    title={r.info ? `Private details: ${[r.info.coach.name && 'coach', `${r.info.members.filter((m) => m.name || m.email).length} members`].filter(Boolean).join(', ')}` : undefined}
+                    className={`px-2 py-0.5 rounded-full border border-emerald-500/40 text-[10px] font-mono text-emerald-400 ${r.info ? '' : 'invisible'}`}
+                  >
+                    details
+                  </span>
                   <RowActions i={i} len={selected.rows.length} onMove={(to) => update((s) => { s.rows = move(s.rows, i, to); })} onRemove={() => update((s) => { s.rows.splice(i, 1); })} />
                 </div>
               </div>

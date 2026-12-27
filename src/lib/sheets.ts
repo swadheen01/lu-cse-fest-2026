@@ -119,7 +119,7 @@ export async function segmentSheetUrl(segment: string): Promise<string> {
 }
 
 export type PreregTeam = Record<string, string>;
-export interface PreregResult { team: PreregTeam; bkash: string; bkashFull: boolean }
+export interface PreregResult { team: PreregTeam | null; bkash: string; bkashFull: boolean }
 
 async function callScript<T extends { ok?: boolean; error?: string }>(payload: Record<string, unknown>, timeout = 20_000): Promise<T> {
   if (!WEBAPP_URL || !SECRET) throw new Error('not_configured');
@@ -137,10 +137,13 @@ async function callScript<T extends { ok?: boolean; error?: string }>(payload: R
   return data;
 }
 
-/** IUPC final registration: a team's pre-registration (needs the leader's email to match) + its bKash number. */
-export async function getPrereg(team: string, institution: string, email: string): Promise<PreregResult | null> {
-  const data = await callScript<{ ok?: boolean; error?: string; found?: boolean; team?: PreregTeam; bkash?: string; bkashFull?: boolean }>({ action: 'getPrereg', team, institution, email });
-  return data.found && data.team ? { team: data.team, bkash: data.bkash ?? '', bkashFull: !!data.bkashFull } : null;
+/**
+ * IUPC final registration: a team's pre-registration (needs the leader's email to match) + its bKash number.
+ * `listed` = the team is on the selected team list: it gets a bKash number even without a pre-registration.
+ */
+export async function getPrereg(team: string, institution: string, email: string, listed = false): Promise<PreregResult> {
+  const data = await callScript<{ ok?: boolean; error?: string; found?: boolean; team?: PreregTeam; bkash?: string; bkashFull?: boolean }>({ action: 'getPrereg', team, institution, email, listed });
+  return { team: data.found && data.team ? data.team : null, bkash: data.bkash ?? '', bkashFull: !!data.bkashFull };
 }
 
 export interface SheetRows { headers: string[]; rows: { n: number; cells: string[] }[] }

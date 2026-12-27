@@ -10,6 +10,8 @@ import {
   type TimelineItem,
   type ShuttleStop,
   type CommitteeMember,
+  type IupcSelectedRow,
+  type IupcTeamInfo,
   type RegistrationMode,
   type RegistrationStatus,
 } from '@/lib/data';
@@ -230,7 +232,7 @@ export function normalizeContent(raw: unknown): SiteContent {
         ? [...new Set(iupc.bkashNumbers.filter((n): n is string => typeof n === 'string').map((n) => n.replace(/[^\d+]/g, '').slice(0, 15)).filter((n) => n.length >= 11))].slice(0, 50)
         : d.iupc.bkashNumbers,
       teamsPerNumber: Math.round(num(iupc.teamsPerNumber, d.iupc.teamsPerNumber, 1, 1000)),
-      selected: normalizeSelected(iupc.selected, d.iupc.selected),
+      selected: v17Selected(normalizeSelected(iupc.selected, d.iupc.selected), d.iupc.selected, version),
       waiting: normalizeWaiting(iupc.waiting, d.iupc.waiting),
     },
     segments,
@@ -325,9 +327,35 @@ function normalizeSelected(raw: unknown, d: SiteContent['iupc']['selected']): Si
     rows: rows
       .filter(isObj)
       .slice(0, 600)
-      .map((r) => ({ team: str(r.team, '', 120).trim(), university: str(r.university, '', 160).trim() }))
+      .map((r) => {
+        const row: IupcSelectedRow = { team: str(r.team, '', 120).trim(), university: str(r.university, '', 160).trim() };
+        const info = normalizeTeamInfo(r.info);
+        if (info) row.info = info;
+        return row;
+      })
       .filter((r) => r.team),
   };
+}
+
+/** Private coach/member details of a selected team (empty = none). */
+function normalizeTeamInfo(raw: unknown): IupcTeamInfo | undefined {
+  if (!isObj(raw)) return undefined;
+  const c = isObj(raw.coach) ? raw.coach : {};
+  const t = (v: unknown, n: number) => str(v, '', n).trim();
+  const coach = { name: t(c.name, 100), designation: t(c.designation, 120), email: t(c.email, 120), whatsapp: t(c.whatsapp, 20) };
+  const members = (Array.isArray(raw.members) ? raw.members : [])
+    .slice(0, 3)
+    .map((m) => (isObj(m) ? m : {}))
+    .map((m) => ({ name: t(m.name, 100), email: t(m.email, 120), whatsapp: t(m.whatsapp, 20), tshirt: t(m.tshirt, 4), cf: t(m.cf, 24) }));
+  const any = Object.values(coach).some(Boolean) || members.some((m) => Object.values(m).some(Boolean));
+  return any ? { coach, members } : undefined;
+}
+
+// v17 (Dec 2026): the selected team list confirmed by the universities is added and published once —
+// only when no list was saved yet (an admin-made list is kept).
+function v17Selected(sel: SiteContent['iupc']['selected'], d: SiteContent['iupc']['selected'], version: number): SiteContent['iupc']['selected'] {
+  if (version >= 17 || sel.rows.length) return sel;
+  return { ...sel, published: true, rows: structuredClone(d.rows) };
 }
 
 function normalizeWaiting(raw: unknown, d: SiteContent['iupc']['waiting']): SiteContent['iupc']['waiting'] {
