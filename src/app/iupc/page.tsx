@@ -111,6 +111,11 @@ export default function IUPCPage() {
               View Registered Teams ↓
             </a>
           )}
+          {content.iupc.selected.published && content.iupc.selected.rows.length > 0 && (
+            <a href="#selected" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
+              View Selected Teams ↓
+            </a>
+          )}
           {content.iupc.slots.published && content.iupc.slots.rows.length > 0 && (
             <a href="#slots" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
               View Slot Allocation ↓
@@ -119,11 +124,6 @@ export default function IUPCPage() {
           {content.iupc.waiting.published && content.iupc.waiting.rows.length > 0 && (
             <a href="#waiting" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
               View Waiting List ↓
-            </a>
-          )}
-          {content.iupc.selected.published && content.iupc.selected.rows.length > 0 && (
-            <a href="#selected" className="btn-ghost px-7 py-3 rounded-lg font-semibold">
-              View Selected Teams ↓
             </a>
           )}
         </div>
