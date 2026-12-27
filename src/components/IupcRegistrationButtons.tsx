@@ -90,13 +90,15 @@ export default function IupcRegistrationButtons({ align = 'start' }: { align?: '
   // A phase is open only when Fest & IUPC → Active phase picks it AND the IUPC segment's registration is Open
   const st = iupcState(content);
   const { preOpen, finalOpen } = st;
+  const phase2 = content.iupc.activePhase === 'registration';
   const opens = st.finalOpenRaw.replace(/,?\s*\d{4}$/, ''); // "Dec 25" (keeps the label on one line)
   return (
     <div className={`flex flex-col gap-2.5 pt-2 ${center ? 'items-center' : ''}`}>
       <div className={`flex flex-wrap gap-3 w-full max-w-xl ${center ? 'justify-center' : ''}`}>
+        {/* Pre-registration is over once Phase 2 is active: only Final Registration is shown */}
         {preOpen ? (
           <ActiveButton href="/register/iupc" phase="Phase 1 · Open Now" label="Pre-Register" Icon={ClipboardList} />
-        ) : (
+        ) : !phase2 && (
           <LockedButton phase="Phase 1 · Closed" label="Pre-Register" />
         )}
         {finalOpen ? (
@@ -110,7 +112,7 @@ export default function IupcRegistrationButtons({ align = 'start' }: { align?: '
         )}
       </div>
       <p className={`text-[11px] font-mono text-slate-500 ${center ? 'text-center' : ''}`}>
-        Free pre-registration · Teams with a slot pay {fees.withoutCoachLabel} (no coach) or {fees.withCoachLabel} (with coach)
+        {phase2 ? 'Selected teams' : 'Free pre-registration · Teams with a slot'} pay {fees.withoutCoachLabel} (no coach) or {fees.withCoachLabel} (with coach)
       </p>
     </div>
   );
