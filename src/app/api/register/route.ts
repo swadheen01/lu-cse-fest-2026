@@ -1,7 +1,7 @@
 import { loadSiteContent } from '@/lib/content/store';
 import { revalidateTag } from 'next/cache';
 import { appendRegistration, sheetsConfigured, teamsTag } from '@/lib/sheets';
-import { teamKey } from '@/lib/data';
+import { NO_INSTITUTION_SLUGS, teamKey } from '@/lib/data';
 
 /**
  * POST /api/register — receives a registration from any segment form and
@@ -77,8 +77,8 @@ export async function POST(request: Request) {
   if (slug === 'iupc' && !iupcFinal && content.iupc.activePhase !== 'prereg') {
     return Response.json({ ok: false, error: 'IUPC pre-registration is closed.' }, { status: 403 });
   }
-  // Free Fire is open to Sylhet Division residents, so it has no institution field
-  const noInstitution = slug === 'free-fire';
+  // FIFA, eFootball and Free Fire forms ask no institution
+  const noInstitution = NO_INSTITUTION_SLUGS.includes(slug);
   if (!teamName || (!institution && !noInstitution)) {
     return Response.json({ ok: false, error: 'Missing team name or institution.' }, { status: 400 });
   }

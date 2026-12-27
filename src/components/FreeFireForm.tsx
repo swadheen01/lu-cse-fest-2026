@@ -10,19 +10,16 @@ interface Player { name: string; ign: string; uid: string }
 const emptyPlayer = (): Player => ({ name: '', ign: '', uid: '' });
 
 /**
- * Free Fire squad registration (rulebook: squad name & logo, team leader + WhatsApp,
- * Sylhet Division origin / residence, 4 players + up to 2 substitutes with in-game name
- * and Free Fire UID, bKash Send Money + TrxID). No institution: eligibility is by residence.
+ * Free Fire squad registration: squad name, team leader + WhatsApp, 4 players + up to
+ * 2 substitutes with in-game name and Free Fire UID, bKash Send Money + TrxID. No institution.
  */
 export default function FreeFireForm({ s, onDone }: { s: Segment; onDone: () => void }) {
   const players = Math.max(1, s.minMembers);
   const maxSubs = Math.max(0, s.maxMembers - players);
 
   const [squad, setSquad] = useState('');
-  const [logo, setLogo] = useState('');
   const [leader, setLeader] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [residence, setResidence] = useState('');
   const [team, setTeam] = useState<Player[]>(() => Array.from({ length: players }, emptyPlayer));
   const [subs, setSubs] = useState<Player[]>([]);
   const [sender, setSender] = useState('');
@@ -42,8 +39,6 @@ export default function FreeFireForm({ s, onDone }: { s: Segment; onDone: () => 
     const fields: Record<string, string> = {
       'Team Leader Name': leader.trim(),
       'Team Leader WhatsApp': whatsapp.trim(),
-      'Sylhet Origin / Residence': residence.trim(),
-      'Squad Logo Link': logo.trim(),
     };
     const put = (label: string, rows: Player[]) =>
       rows.forEach((p, i) => {
@@ -101,13 +96,9 @@ export default function FreeFireForm({ s, onDone }: { s: Segment; onDone: () => 
           <Shield size={18} style={{ color: s.accent }} /> Squad Details
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
+          <div className="sm:col-span-2">
             <label htmlFor="ff-squad" className={labelCls}>Squad / Team Name *</label>
             <input id="ff-squad" required value={squad} onChange={(e) => setSquad(e.target.value)} className={inputCls} />
-          </div>
-          <div>
-            <label htmlFor="ff-logo" className={labelCls}>Squad Logo Link</label>
-            <input id="ff-logo" type="url" value={logo} onChange={(e) => setLogo(e.target.value)} placeholder="https://drive.google.com/…" className={inputCls} />
           </div>
           <div>
             <label htmlFor="ff-leader" className={labelCls}>Team Leader Full Name *</label>
@@ -116,11 +107,6 @@ export default function FreeFireForm({ s, onDone }: { s: Segment; onDone: () => 
           <div>
             <label htmlFor="ff-wa" className={labelCls}>Team Leader WhatsApp Number *</label>
             <input id="ff-wa" type="tel" required value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="01XXXXXXXXX" className={`${inputCls} font-mono`} />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="ff-res" className={labelCls}>Sylhet Division Origin / Current Residence *</label>
-            <input id="ff-res" required value={residence} onChange={(e) => setResidence(e.target.value)} placeholder="Example: Sylhet Sadar, South Surma, Moulvibazar, etc." className={inputCls} />
-            <p className="mt-1.5 text-[11px] text-slate-500">Open to players who are from Sylhet Division or living there.</p>
           </div>
         </div>
       </section>

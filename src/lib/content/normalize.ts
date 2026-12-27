@@ -138,6 +138,14 @@ export function normalizeContent(raw: unknown): SiteContent {
     if (version < 14) segments = segments.map((s) => v14Segment(s, d.segments));
     // v15 (Dec 2026): every segment is announced; FIFA, Free Fire and eFootball registration opens.
     // Applied once — other segments keep their registration status; the admin can change all of it later.
+    // v16 (Dec 2026): Treasure Hunt prize pool is not decided yet; Free Fire coordinator is "MJ Raiyan" (applied once)
+    if (version < 16) {
+      segments = segments.map((s) =>
+        s.slug === 'treasure-hunt' ? { ...s, prizePool: 'To be announced', prizes: [] }
+        : s.slug === 'free-fire' && s.coordinator.name === 'Raiyan Ahmed' ? { ...s, coordinator: { ...s.coordinator, name: 'MJ Raiyan' } }
+        : s,
+      );
+    }
     if (version < 15) {
       segments = segments.map((s) => ({
         ...s,
@@ -228,7 +236,8 @@ export function normalizeContent(raw: unknown): SiteContent {
     segments,
     timeline: timelineV13,
     marquee: preV3 ? d.marquee : v13Marquee(strList(raw.marquee, d.marquee, 20, 160).map((m) => v6Swap(m, version)), d.marquee, version)
-      .map((m) => (version < 14 && m === 'Total Prize Pool: BDT 3,00,000' ? 'Total Prize Pool: BDT 2,50,000+' : m)),
+      .map((m) => (version < 14 && m === 'Total Prize Pool: BDT 3,00,000' ? 'Total Prize Pool: BDT 2,50,000+' : m))
+      .filter((m) => !(version < 16 && m === 'Treasure Hunt — BDT 20,000')),
     shuttle,
     committee: { title: str(cm.title, d.committee.title, 80), members },
     contentVersion: d.contentVersion,

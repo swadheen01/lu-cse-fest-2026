@@ -227,6 +227,9 @@ export function slugify(input: string): string {
     .slice(0, 60);
 }
 
+/** Segments whose forms ask no institution (or student ID); the server accepts them without one. */
+export const NO_INSTITUTION_SLUGS: readonly string[] = ['fifa', 'efootball', 'free-fire'];
+
 export function blankSegment(title = 'New Segment'): Segment {
   return {
     slug: slugify(title),
@@ -547,7 +550,7 @@ export const DEFAULT_CONTENT: SiteContent = {
         'Open to players from or living in Sylhet Division.',
         'Bring your own device, charger and internet connection.',
       ],
-      coordinator: { name: 'Raiyan Ahmed', phone: '01339655203' },
+      coordinator: { name: 'MJ Raiyan', phone: '01339655203' },
       rulebookUrl: '/rules/LU-CSE-FEST-2027-Free-Fire-Rulebook.pdf',
       isFlagship: false,
     },
@@ -650,7 +653,7 @@ export const DEFAULT_CONTENT: SiteContent = {
       /** Shown publicly (admin switch). Off = blurred everywhere, click says "announced soon". */
       announced: true,
       paymentNumber: '',
-      prizePool: 'BDT 20,000',
+      prizePool: 'To be announced',
       prizes: [],
       highlights: [
         'Final on 29 January.',
@@ -710,12 +713,11 @@ export const DEFAULT_CONTENT: SiteContent = {
     'Divisional Poster Presentation — BDT 10,000',
     'Robotics Competition (LFR) — BDT 15,000',
     'Free Fire — BDT 20,000',
-    'Treasure Hunt — BDT 20,000',
     'eFootball — BDT 15,000 · FIFA Tournament — BDT 7,000',
     'January 28–30, 2027 · Leading University, Sylhet',
   ],
   committee: { title: 'Executive Committee', members: [] },
-  contentVersion: 15,
+  contentVersion: 16,
   shuttle: [
     { from: 'Ambarkhana Point', time: '', note: 'Main departure hub' },
     { from: 'Subidbazar', time: '', note: '' },

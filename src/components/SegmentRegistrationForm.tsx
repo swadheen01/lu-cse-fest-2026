@@ -9,7 +9,7 @@ import FreeFireForm from './FreeFireForm';
 import { inputCls, labelCls } from './formStyles';
 import { useContent } from './ContentProvider';
 import { SegmentSoonPage } from './SegmentLock';
-import { getSegment, segmentHref, type Segment } from '@/lib/data';
+import { getSegment, NO_INSTITUTION_SLUGS, segmentHref, type Segment } from '@/lib/data';
 
 interface Member {
   name: string;
@@ -101,6 +101,8 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
   const fee = s.entryFee;
   const needsPayment = !!s.paymentNumber && !/tba|free/i.test(fee);
   const isTeam = s.maxMembers > 1;
+  // FIFA asks only name, phone and email (no institution, no student ID)
+  const noInst = NO_INSTITUTION_SLUGS.includes(s.slug);
 
   const setMember = (i: number, k: keyof Member, v: string) =>
     setMembers((m) => m.map((x, idx) => (idx === i ? { ...x, [k]: v } : x)));
@@ -114,8 +116,8 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
       segment: s.title,
       slug: s.slug,
       teamName: isTeam ? teamName : members[0].name,
-      university: institution,
-      contestants: members.map((m) => ({ ...m, tshirt: 'L' })),
+      university: noInst ? '' : institution,
+      contestants: members.map((m) => (noInst ? { name: m.name, phone: m.phone, email: m.email } : { ...m, tshirt: 'L' })),
       status: needsPayment ? 'payment_pending' : 'confirmed',
       entryFee: fee,
       regDeadline: s.regDeadline,
@@ -176,6 +178,7 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
           <h2 className="flex items-center gap-2.5 text-lg font-bold text-white font-display mb-5">
             <Users size={18} style={{ color: s.accent }} /> {isTeam ? 'Team Details' : 'Participant Details'}
           </h2>
+          {(isTeam || !noInst) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {isTeam && (
               <div>
@@ -183,27 +186,32 @@ function SegmentRegistrationFormInner({ slug }: { slug: string }) {
                 <input id="team" required value={teamName} onChange={(e) => setTeamName(e.target.value)} className={inputCls} />
               </div>
             )}
-            <div className={isTeam ? '' : 'sm:col-span-2'}>
-              <label htmlFor="inst" className={labelCls}>Institution *</label>
-              <UniversityInput id="inst" required value={institution} onChange={setInstitution} className={inputCls} />
-            </div>
+            {!noInst && (
+              <div className={isTeam ? '' : 'sm:col-span-2'}>
+                <label htmlFor="inst" className={labelCls}>Institution *</label>
+                <UniversityInput id="inst" required value={institution} onChange={setInstitution} className={inputCls} />
+              </div>
+            )}
           </div>
+          )}
 
-          <div className="mt-6 space-y-4">
+          <div className={`${isTeam || !noInst ? 'mt-6' : ''} space-y-4`}>
             {members.map((m, i) => (
               <fieldset key={i} className="rounded-2xl p-4 sm:p-5 border border-white/[0.06] bg-white/[0.015]">
                 <legend className="px-2 text-[11px] font-mono font-bold uppercase tracking-wider" style={{ color: s.accent }}>
                   {isTeam ? (i === 0 ? 'Member 1 · Team Leader' : `Member ${i + 1}`) : 'Your Details'}
                 </legend>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
+                  <div className={noInst ? 'sm:col-span-2' : ''}>
                     <label htmlFor={`n${i}`} className={labelCls}>Full Name *</label>
                     <input id={`n${i}`} required value={m.name} onChange={(e) => setMember(i, 'name', e.target.value)} className={inputCls} />
                   </div>
-                  <div>
-                    <label htmlFor={`id${i}`} className={labelCls}>Student ID *</label>
-                    <input id={`id${i}`} required value={m.studentId} onChange={(e) => setMember(i, 'studentId', e.target.value)} className={inputCls} />
-                  </div>
+                  {!noInst && (
+                    <div>
+                      <label htmlFor={`id${i}`} className={labelCls}>Student ID *</label>
+                      <input id={`id${i}`} required value={m.studentId} onChange={(e) => setMember(i, 'studentId', e.target.value)} className={inputCls} />
+                    </div>
+                  )}
                   <div>
                     <label htmlFor={`p${i}`} className={labelCls}>Phone {i === 0 ? '*' : ''}</label>
                     <input id={`p${i}`} type="tel" required={i === 0} value={m.phone} onChange={(e) => setMember(i, 'phone', e.target.value)} placeholder="+880 1XXXXXXXXX" className={inputCls} />

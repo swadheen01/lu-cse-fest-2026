@@ -1,6 +1,5 @@
 'use client';
 import { RegistrationGate, RulebookLink } from '@/components/SegmentRegistrationForm';
-import UniversityInput from '@/components/UniversityInput';
 
 import { useState } from 'react';
 import { useContent } from '@/components/ContentProvider';
@@ -22,11 +21,8 @@ function EfootballRegistrationPageForm() {
   const FEE = seg?.entryFee ?? '';
   const PAY_NO = seg?.paymentNumber ?? '';
   const [playerName, setPlayerName] = useState('');
-  const [institution, setInstitution] = useState('');
-  const [studentId, setStudentId] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [efootballUsername, setEfootballUsername] = useState('');
   const [efootballUid, setEfootballUid] = useState('');
   const [deviceModel, setDeviceModel] = useState('');
   const [deviceOs, setDeviceOs] = useState<'Android' | 'iOS'>('Android');
@@ -46,10 +42,10 @@ function EfootballRegistrationPageForm() {
       id: refCode,
       segment: 'Divisional E-Sports: eFootball Mobile',
       slug: 'efootball',
-      teamName: `${playerName} (${efootballUsername})`,
-      university: institution || 'Leading University',
-      contestants: [{ name: playerName, studentId, email, phone, tshirt: 'L' }],
-      efootballDetails: { efootballUsername, efootballUid, deviceModel, deviceOs },
+      teamName: playerName,
+      university: '',
+      contestants: [{ name: playerName, email, phone }],
+      efootballDetails: { efootballUid, deviceModel, deviceOs },
       status: 'confirmed',
       entryFee: FEE,
       regDeadline: seg?.regDeadline ?? '',
@@ -134,7 +130,7 @@ function EfootballRegistrationPageForm() {
                     1. Competitor Profile
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Student identity and WhatsApp number for match room alerts.
+                    Your name and WhatsApp number for match room alerts.
                   </p>
                 </div>
               </div>
@@ -151,29 +147,6 @@ function EfootballRegistrationPageForm() {
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-4 py-3 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#F5A623]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    Institution / University *
-                  </label>
-                  <UniversityInput
-                    id="ef-inst"
-                    required
-                    value={institution}
-                    onChange={setInstitution}
-                    className="w-full px-4 py-3 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#F5A623]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Student ID *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Student ID"
-                    value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#F5A623]"
                   />
                 </div>
                 <div>
@@ -218,19 +191,6 @@ function EfootballRegistrationPageForm() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
-                    eFootball In-Game Username *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Username in game"
-                    value={efootballUsername}
-                    onChange={(e) => setEfootballUsername(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl dark:bg-[#0D0F1A] bg-slate-50 border dark:border-slate-700 border-slate-300 dark:text-white text-slate-900 text-sm focus:outline-none focus:border-[#F5A623]"
-                  />
-                </div>
                 <div>
                   <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2">
                     eFootball User ID (UID Digits) *
@@ -314,7 +274,7 @@ function EfootballRegistrationPageForm() {
 
                 <div className="p-3 rounded-xl dark:bg-[#161D2E] bg-amber-50/70 border border-[#F5A623]/30 text-xs font-mono dark:text-slate-300 text-slate-800">
                   <p>Send Money ({FEE}) to: <strong className="text-[#F5A623]">{PAY_NO}</strong> ({paymentMethod} Personal)</p>
-                  <p className="text-[11px] text-slate-400 mt-1">Reference: Use your eFootball Username as reference.</p>
+                  <p className="text-[11px] text-slate-400 mt-1">Reference: use your name as the reference.</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

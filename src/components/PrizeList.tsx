@@ -27,7 +27,7 @@ export default function PrizeList({ prizes: rows, pool, className = '' }: { priz
         <h2 className="flex items-center gap-2 text-sm font-bold text-white font-display">
           <Trophy size={15} className="text-[#F5A623]" /> Prize Money
         </h2>
-        {pool && <span className="text-xs font-mono font-bold text-[#F5A623] whitespace-nowrap">Total {pool}</span>}
+        {/\d/.test(pool) && <span className="text-xs font-mono font-bold text-[#F5A623] whitespace-nowrap">Total {pool}</span>}
       </div>
       {prizes.length > 0 ? (
         <ol className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
