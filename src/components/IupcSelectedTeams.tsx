@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { BadgeCheck, Building2, CalendarClock, Search, Users } from 'lucide-react';
+import { CalendarClock, Search } from 'lucide-react';
 import { useContent } from '@/components/ContentProvider';
 import { teamKey } from '@/lib/data';
 
@@ -41,8 +41,6 @@ export default function IupcSelectedTeams() {
     const q = query.trim().toLowerCase();
     return q ? rows.filter((r) => `${r.team} ${r.university}`.toLowerCase().includes(q)) : rows;
   }, [rows, query]);
-  const paidCount = payments ? rows.filter((r) => pay(r.team, r.university) === 'paid').length : null;
-  const universities = useMemo(() => new Set(rows.map((r) => r.university.trim().toLowerCase())).size, [rows]);
 
   return (
     <section id="selected" className="scroll-mt-28" aria-labelledby="selected-title">
@@ -68,22 +66,6 @@ export default function IupcSelectedTeams() {
           </div>
         )}
       </div>
-
-      {ready && (
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6 lg:max-w-3xl">
-          {[
-            { Icon: Users, value: rows.length, label: 'Teams', color: '#F5A623' },
-            { Icon: BadgeCheck, value: paidCount ?? '–', label: 'Paid', color: '#10B981' },
-            { Icon: Building2, value: universities, label: 'Universities', color: '#38BDF8' },
-          ].map(({ Icon, value, label, color }) => (
-            <div key={label} className="lux-card rounded-[24px] p-4 sm:p-6" style={{ ['--lux-accent' as string]: color }}>
-              <Icon size={20} style={{ color }} />
-              <p className="mt-3 sm:mt-4 text-3xl sm:text-5xl font-black font-mono text-white leading-none">{value}</p>
-              <p className="mt-2 text-[9px] sm:text-[11px] font-mono uppercase tracking-[0.08em] sm:tracking-[0.2em] text-slate-400 truncate">{label}</p>
-            </div>
-          ))}
-        </div>
-      )}
 
       <div className="lux-card overflow-hidden rounded-[32px]" style={{ ['--lux-accent' as string]: '#10B981' }}>
         {!ready ? (

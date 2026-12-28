@@ -713,16 +713,33 @@ function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected
   const [paste, setPaste] = useState('');
   const [msg, setMsg] = useState('');
 
+  /** Adds the uploaded teams to the list. Teams already on it (same team + university) are skipped,
+   *  so uploading 2 new teams never removes the others. To start over: Clear list, then upload. */
   const load = (text: string, from: string) => {
     const rows = parseSelectedTable(text);
     if (!rows.length) { setMsg(`No rows found in ${from}. Use columns: Team Name, University.`); return; }
-    if (selected.rows.length && !window.confirm(`Replace the current list (${selected.rows.length} teams) with ${rows.length} from ${from}?`)) return;
-    // A names-only upload keeps the details already saved for the same team
-    const kept = new Map(selected.rows.filter((r) => r.info).map((r) => [teamKey(r.team, r.university), r.info]));
-    const merged = rows.map((r) => (r.info || !kept.has(teamKey(r.team, r.university)) ? r : { ...r, info: kept.get(teamKey(r.team, r.university)) }));
-    update((s) => { s.rows = merged; });
-    const withInfo = merged.filter((r) => r.info).length;
-    setMsg(`Loaded ${rows.length} teams from ${from}${withInfo ? ` (${withInfo} with coach/member details)` : ''}. Check them, then Save & Publish.`);
+    const have = new Map(selected.rows.map((r, i) => [teamKey(r.team, r.university), i]));
+    const added: IupcSelectedRow[] = [];
+    const fill: [number, IupcTeamInfo][] = [];
+    let skipped = 0;
+    for (const r of rows) {
+      const k = teamKey(r.team, r.university);
+      const i = have.get(k);
+      if (i === undefined) { have.set(k, -1); added.push(r); continue; }
+      skipped++;
+      // Same team already listed: keep it as it is; only fill details it does not have yet
+      if (i >= 0 && r.info && !selected.rows[i].info) fill.push([i, r.info]);
+    }
+    update((s) => {
+      fill.forEach(([i, info]) => { s.rows[i] = { ...s.rows[i], info }; });
+      s.rows = [...s.rows, ...added];
+    });
+    const withInfo = added.filter((r) => r.info).length;
+    setMsg(
+      `${from}: ${added.length} new team${added.length === 1 ? '' : 's'} added${withInfo ? ` (${withInfo} with coach/member details)` : ''}` +
+        `${skipped ? ` · ${skipped} already on the list, skipped` : ''}${fill.length ? ` (details added to ${fill.length})` : ''}` +
+        ` · ${selected.rows.length + added.length} teams now. Check them, then Save & Publish.`,
+    );
     setPaste('');
   };
 
@@ -775,7 +792,7 @@ function SelectedTeamsCard({ selected, slots, update }: { selected: IupcSelected
       <div className="mt-5 pt-4 border-t border-slate-800 grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>
           <span className="block text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-1">Upload list</span>
-          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Team Name, University</span> (university as in the slot list). Optional private columns fill the final registration form: <span className="font-mono text-slate-300">Coach Name/Designation/Email/WhatsApp, Member 1–3 Name/Email/WhatsApp/T-shirt/Codeforces</span> — never shown on the website. Download CSV gives the full format.</p>
+          <p className="text-[11px] text-slate-500 mb-2">CSV with columns <span className="font-mono text-slate-300">Team Name, University</span> (university as in the slot list). Optional private columns fill the final registration form: <span className="font-mono text-slate-300">Coach Name/Designation/Email/WhatsApp, Member 1–3 Name/Email/WhatsApp/T-shirt/Codeforces</span> — never shown on the website. Download CSV gives the full format. <strong className="text-slate-300">Uploading adds teams</strong>: teams already on the list are skipped, nothing is removed. To replace the whole list, Clear list first.</p>
           <div className="flex flex-wrap gap-2">
             <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 text-xs font-mono font-bold text-slate-300 hover:border-[#F5A623] hover:text-[#F5A623] cursor-pointer">
               <Upload size={13} /> Upload CSV

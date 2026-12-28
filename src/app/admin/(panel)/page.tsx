@@ -25,6 +25,7 @@ import {
   Loader2,
   RotateCcw,
   Info,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 import { logoutAdmin, useAdminSession, ROLE_LABELS } from '@/lib/adminAuth';
@@ -44,11 +45,13 @@ import {
 } from '@/lib/adminData';
 import { useContent } from '@/components/ContentProvider';
 import ContentEditor from '@/components/admin/ContentEditor';
+import SummaryTab from '@/components/admin/SummaryTab';
 
-type Tab = 'overview' | 'teams' | 'payments' | 'content';
+type Tab = 'overview' | 'summary' | 'teams' | 'payments' | 'content';
 
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'summary', label: 'Summary', icon: BarChart3 },
   { id: 'teams', label: 'Teams', icon: Users },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'content', label: 'Site Content', icon: Pencil },
@@ -238,6 +241,7 @@ export default function AdminDashboardPage() {
             </div>
           )}
           {tab === 'overview' && <Overview teams={teams} labels={labels} onNavigate={setTab} />}
+          {tab === 'summary' && <SummaryTab teams={teams} assignments={assignments} labels={labels} loading={loading} />}
           {tab === 'teams' && <TeamsTab teams={teams} labels={labels} onStatus={changeStatus} />}
           {tab === 'payments' && <PaymentsTab teams={teams} assignments={assignments} onStatus={changeStatus} />}
           {tab === 'content' && <ContentEditor />}
