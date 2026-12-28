@@ -84,7 +84,9 @@ export async function listTeams(segment: string): Promise<PublicTeam[]> {
   url.searchParams.set('segment', segment);
   const res = await fetch(url, {
     redirect: 'follow',
-    next: { revalidate: 60, tags: [teamsTag(segment)] },
+    // 30 min: each refresh is a Workers KV write (free plan: 1,000/day). New registrations and admin
+    // status changes refresh it at once (revalidateTag); only edits typed straight into the sheet wait.
+    next: { revalidate: 1800, tags: [teamsTag(segment)] },
     signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) throw new Error(`sheets_http_${res.status}`);

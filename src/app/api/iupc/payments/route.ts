@@ -4,7 +4,7 @@ import { teamKey } from '@/lib/data';
 
 /**
  * GET /api/iupc/payments — payment state of the published selected IUPC teams.
- * Reads only Team Name / Institution / Status of the "iupc-final" sheet (cached 60 s,
+ * Reads only Team Name / Institution / Status of the "iupc-final" sheet (cached 30 min,
  * refreshed on each final registration and admin status change).
  * Returns { payments: { "<team|university>": "paid" | "pending" } } — every other selected team is unpaid.
  */
