@@ -118,6 +118,9 @@ export async function POST(request: Request) {
     'Fee': clip(record.entryFee, 80),
     ...extra,
   };
+  // IUPC final: the team may rename itself; Team Name stays the listed name (payments and bKash numbers match on it)
+  const newTeamName = iupcFinal ? clip(record.newTeamName, 60).trim() : '';
+  if (newTeamName && newTeamName !== teamName) row['New Team Name'] = newTeamName;
 
   if (!sheetsConfigured()) {
     if (process.env.NODE_ENV === 'development') {

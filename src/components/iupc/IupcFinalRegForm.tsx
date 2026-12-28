@@ -26,6 +26,8 @@ interface Member {
 interface Draft {
   university: string;
   teamName: string;
+  /** The team's name as it wants it now (starts as the listed name; editable). */
+  newName: string;
   withCoach: boolean | null;
   coach: { name: string; designation: string; email: string; whatsapp: string };
   members: [Member, Member, Member];
@@ -43,6 +45,7 @@ const emptyMember = (): Member => ({ name: '', whatsapp: '', email: '', tshirt: 
 const emptyDraft = (): Draft => ({
   university: '',
   teamName: '',
+  newName: '',
   withCoach: null,
   coach: { name: '', designation: '', email: '', whatsapp: '' },
   members: [emptyMember(), emptyMember(), emptyMember()],
@@ -226,6 +229,8 @@ export default function IupcFinalRegForm() {
       phase: 'final',
       segment: iupc?.title ?? 'IUPC',
       teamName: draft.teamName.trim(),
+      // A changed name is saved in its own column; Team Name stays the listed name (payments and bKash match on it)
+      newTeamName: selected.length && draft.newName.trim() !== draft.teamName.trim() ? draft.newName.trim() : '',
       university: draft.university.trim(),
       entryFee: amount,
     };
@@ -313,7 +318,7 @@ export default function IupcFinalRegForm() {
             <Section n={1} title="Find Your Team" Icon={Building2}>
               <Field id="uni" label="University Name *" hint={selected.length ? 'Universities with selected teams.' : slotUnis.length ? 'Universities that got a slot.' : undefined}>
                 {slotUnis.length ? (
-                  <select id="uni" required value={draft.university} onChange={(e) => set((d) => ({ ...d, university: e.target.value, teamName: selected.length ? '' : d.teamName }))} className={inputCls}>
+                  <select id="uni" required value={draft.university} onChange={(e) => set((d) => ({ ...d, university: e.target.value, teamName: selected.length ? '' : d.teamName, newName: selected.length ? '' : d.newName }))} className={inputCls}>
                     <option value="" disabled>Select your university</option>
                     {slotUnis.map((u) => <option key={u} value={u}>{u}</option>)}
                   </select>
@@ -324,7 +329,7 @@ export default function IupcFinalRegForm() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field id="team" label="Team Name *" hint={selected.length ? 'Selected teams of your university.' : 'As in pre-registration.'}>
                   {selected.length ? (
-                    <select id="team" required value={draft.teamName} disabled={!draft.university} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value }))} className={`${inputCls} disabled:opacity-60`}>
+                    <select id="team" required value={draft.teamName} disabled={!draft.university} onChange={(e) => set((d) => ({ ...d, teamName: e.target.value, newName: e.target.value }))} className={`${inputCls} disabled:opacity-60`}>
                       <option value="" disabled>{draft.university ? 'Select your team' : 'Select university first'}</option>
                       {selTeams.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
@@ -336,6 +341,19 @@ export default function IupcFinalRegForm() {
                   <input id="lemail" type="email" required maxLength={120} autoComplete="email" value={draft.members[0].email} onChange={(e) => setMember(0, 'email', e.target.value)} className={inputCls} />
                 </Field>
               </div>
+              {selected.length > 0 && draft.teamName && (
+                <Field
+                  id="newname"
+                  label="Team Name (edit if needed)"
+                  hint={
+                    draft.newName.trim() && draft.newName.trim() !== draft.teamName
+                      ? `Listed as “${draft.teamName}”. Your new name is sent to the organisers with this registration.`
+                      : 'Your team name as on the selected list. Change it here only if your team uses a different name now.'
+                  }
+                >
+                  <input id="newname" maxLength={60} value={draft.newName} onChange={(e) => set((d) => ({ ...d, newName: e.target.value }))} placeholder={draft.teamName} className={inputCls} />
+                </Field>
+              )}
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <button type="button" onClick={loadPrereg} disabled={lookup.state === 'busy'} className="btn-ghost inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider disabled:opacity-60">
                   {lookup.state === 'busy' ? <Loader2 size={14} className="animate-spin" /> : <DownloadCloud size={14} />} Load my team details

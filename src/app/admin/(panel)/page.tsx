@@ -402,7 +402,7 @@ function TeamsTab({ teams, labels, onStatus }: { teams: AdminTeam[]; labels: Rec
       (t) =>
         (sheet === 'all' || t.sheet === sheet) &&
         (status === 'all' || t.status === status) &&
-        (!query || [t.teamName, t.institution, t.leaderName, t.leaderPhone, t.leaderEmail, t.payment?.trxId ?? ''].some((v) => v.toLowerCase().includes(query))),
+        (!query || [t.teamName, t.newName, t.institution, t.leaderName, t.leaderPhone, t.leaderEmail, t.payment?.trxId ?? ''].some((v) => v.toLowerCase().includes(query))),
     );
   }, [teams, q, sheet, status]);
 
@@ -458,6 +458,7 @@ function TeamsTab({ teams, labels, onStatus }: { teams: AdminTeam[]; labels: Rec
                 <tr key={t.id} className="border-b border-slate-800/70 last:border-0 hover:bg-[#161D2E]/60 transition-colors">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-white">{t.teamName}</p>
+                    {t.newName && <p className="text-[11px] font-mono text-[#F5A623]">New name: {t.newName}</p>}
                     <p className="text-[11px] font-mono text-slate-500">{t.institution}</p>
                   </td>
                   <td className="px-4 py-3 text-slate-300">{t.segment}<span className="block text-[11px] font-mono text-slate-500">row {t.row}</span></td>
@@ -507,6 +508,7 @@ function PaymentCard({ t, dup, onStatus }: { t: AdminTeam; dup: boolean; onStatu
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0">
           <p className="font-bold text-white truncate">{t.teamName}</p>
+          {t.newName && <p className="text-[11px] font-mono text-[#F5A623] truncate">New name: {t.newName}</p>}
           <p className="text-[11px] font-mono text-slate-500 truncate">{t.institution}</p>
           <p className="text-[11px] font-mono text-slate-600">{t.segment} · row {t.row}{t.submittedAt ? ` · ${t.submittedAt}` : ''}</p>
         </div>

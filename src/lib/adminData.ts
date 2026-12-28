@@ -20,6 +20,8 @@ export interface AdminTeam {
   segmentSlug: string;
   segment: string;
   teamName: string;
+  /** IUPC final: the name the team asked for ("New Team Name" column), if it changed it. */
+  newName: string;
   institution: string;
   leaderName: string;
   leaderPhone: string;
@@ -88,6 +90,7 @@ function toTeam(sheet: string, label: string, headers: string[], n: number, cell
     segmentSlug: sheet,
     segment: label,
     teamName: rec['Team Name'] || '—',
+    newName: rec['New Team Name'] || '',
     institution: rec['Institution'] || '—',
     leaderName: first('Member 1 Name', 'Team Leader Name') || (leaderNameKey ? rec[leaderNameKey] : '') || '—',
     leaderPhone: fixPhone(first('Member 1 WhatsApp', 'Team Leader WhatsApp') || (phoneKey ? rec[phoneKey] : '')) || '—',
@@ -150,10 +153,10 @@ export function formatBDT(n: number): string {
 }
 
 export function teamsToCsv(teams: AdminTeam[]): string {
-  const header = ['Segment', 'Team Name', 'Institution', 'Leader', 'Phone', 'Email', 'Status', 'Amount', 'Paid To', 'Sender', 'TrxID', 'Submitted'];
+  const header = ['Segment', 'Team Name', 'New Team Name', 'Institution', 'Leader', 'Phone', 'Email', 'Status', 'Amount', 'Paid To', 'Sender', 'TrxID', 'Submitted'];
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = teams.map((t) =>
-    [t.segment, t.teamName, t.institution, t.leaderName, t.leaderPhone, t.leaderEmail, t.statusText, t.fee, t.payment?.paidTo ?? '', t.payment?.sender ?? '', t.payment?.trxId ?? '', t.submittedAt]
+    [t.segment, t.teamName, t.newName, t.institution, t.leaderName, t.leaderPhone, t.leaderEmail, t.statusText, t.fee, t.payment?.paidTo ?? '', t.payment?.sender ?? '', t.payment?.trxId ?? '', t.submittedAt]
       .map(esc)
       .join(','),
   );
