@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   // Once the selected team list is published, only those teams can do final registration
   const sel = content.iupc.selected;
   if (iupcFinal && sel.published && sel.rows.length && !sel.rows.some((r) => teamKey(r.team, r.university) === teamKey(teamName, institution))) {
-    return Response.json({ ok: false, error: `"${teamName}" from ${institution} is not on the selected team list. Choose your team from the list, or contact the organisers.` }, { status: 403 });
+    return Response.json({ ok: false, error: `"${teamName}" from ${institution} is not on the selected team list. Pick your listed team name in step 1 (a new team name goes in "Team Name (edit if needed)"), or contact the organisers.` }, { status: 403 });
   }
 
   // Status is decided by the server, never by the browser

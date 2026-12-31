@@ -72,6 +72,18 @@ function loadDraft(): Draft {
   return emptyDraft();
 }
 
+/**
+ * A draft saved before the selected list was ON can hold a typed team name that is not on the list.
+ * The dropdown cannot show it (it looks as if a listed team is picked) and the server refuses it, so clear it.
+ */
+function fitToList(d: Draft, sel: { published: boolean; rows: { team: string; university: string }[] }): Draft {
+  if (!sel.published || !sel.rows.length) return d;
+  const uniOk = sel.rows.some((r) => r.university === d.university);
+  const teamOk = sel.rows.some((r) => r.university === d.university && r.team === d.teamName);
+  if (uniOk && (teamOk || !d.teamName)) return d;
+  return { ...d, university: uniOk ? d.university : '', teamName: '', newName: '', payTo: '', payFor: '' };
+}
+
 const cleanPhone = (v: string) => v.replace(/[\s()-]/g, '');
 const teamKey = (team: string, uni: string) => `${team.trim().toLowerCase()}|${uni.trim().toLowerCase()}`;
 const isBdMobile = (v: string) => /^(\+?88)?01[3-9]\d{8}$/.test(cleanPhone(v));
@@ -107,7 +119,7 @@ function Section({ n, title, Icon, children }: { n: number; title: string; Icon:
 export default function IupcFinalRegForm() {
   const content = useContent();
   const iupc = getSegment(content, 'iupc');
-  const [draft, setDraft] = useState<Draft>(loadDraft);
+  const [draft, setDraft] = useState<Draft>(() => fitToList(loadDraft(), content.iupc.selected));
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -211,6 +223,7 @@ export default function IupcFinalRegForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); // native `required` checks have already passed
     setError(null);
+    if (selected.length && !selTeams.includes(draft.teamName)) return setError('Choose your university and team from the lists in step 1. To use a new team name, type it in "Team Name (edit if needed)".');
     if (!payTo) return setError('Press "Load my team details" in step 1 to get your bKash number first.');
     if (draft.withCoach === null) return setError('Choose whether your team comes with a coach.');
     if (draft.withCoach && !isBdMobile(draft.coach.whatsapp)) return setError('Enter a valid WhatsApp number for the coach (e.g. 01712345678).');
